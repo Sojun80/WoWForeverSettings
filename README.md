@@ -24,10 +24,27 @@ Install Git:
 winget install --id Git.Git -e
 ```
 
+Make an SSH key for this PC and print it:
+
+```powershell
+ssh-keygen -t ed25519 -f "$HOME\.ssh\id_ed25519_gitea" -N '""'; Get-Content "$HOME\.ssh\id_ed25519_gitea.pub"
+```
+
+Add the printed key in Gitea under Settings → SSH / GPG Keys. Then add this to `%USERPROFILE%\.ssh\config`:
+
+```
+Host gitea
+    HostName wilkinsnas.local
+    User git
+    Port 30009
+    IdentityFile ~/.ssh/id_ed25519_gitea
+    IdentitiesOnly yes
+```
+
 Clone this repo:
 
 ```powershell
-git clone http://192.168.1.158:30008/sojun/WoWForeverSettings.git "$HOME\WoWSync"
+git clone gitea:sojun/WoWForeverSettings.git "$HOME\WoWSync"
 ```
 
 Start WoW Sync:
