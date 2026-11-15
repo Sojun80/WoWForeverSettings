@@ -1,0 +1,1305 @@
+**8.0.10** - Z-Perl Unit Frames Forever - By Chairface Chippendale
+* Forever: a Hide Surnames option (general settings, under Show AFK Flag) shows players by first name only. Frames that were widened for full names go back to their own widths with it on
+* No more chat messages at login about disabling PerlButton, WT_ZoningTimeFix, CT_PartyBuffs and XPerl_GrimReaper. Z-Perl checked for these old addons on every login and, on clients where the addon check answers differently, reported them disabled even when they weren't installed. The checks are gone, along with a silent one for XPerl_TeamSpeak and an unused list of old module names
+* Forever: getting hit or healed in combat no longer throws Lua errors from the player, target, party and pet frames ("attempt to compare local 'amount' (a secret number value, while execution tainted by 'ZPerl_Player')" in CombatFeedback.lua). The client keeps the amount secret in combat, and Blizzard's hit indicator code compares it. With a secret amount the number on the portrait is skipped; the hit and heal flash still shows
+
+**8.0.9** - Z-Perl Unit Frames Forever - By Chairface Chippendale
+* Forever: the whole Z-Perl target frame is back, laid over Blizzard's target frame instead of a portrait square, so Blizzard's buffs and debuffs show around it in combat. It covers all of Blizzard's art (bar backing, portrait ring, level badge): the portrait becomes a square as tall as that art and the health and mana box fills the height beside it, at your own Z-Perl scale. Aura icons above or below Blizzard's frame are never covered. Z-Perl's own target buff and debuff icons stay hidden there (the client freezes them in combat). The portrait keeps the golden border for elites
+* Forever: /zperl layout edits the target frame's layout by hand: each part (name, stats, portrait, level, type icons) gets a box. Click one to select it, then type its X, Y, W and H in the panel or bump it with the arrow keys (Shift resizes, Ctrl moves 10); boxes can also be dragged, resized from the corner or nudged with the mouse wheel. Several boxes can be selected at once by dragging a box around them on empty screen or Shift/Ctrl-clicking them; arrows, the wheel and dragging then move them together. Save (or /zperl layout again) keeps it; a saved layout replaces the automatic fit
+* Forever: the target frame ships with a hand-placed layout over Blizzard's target frame: name and health/mana boxes on the left, a square portrait beside them with the class icon (or creature type) on its top right corner and the level under it. A part missing from a layout saved with /zperl layout keeps its shipped spot
+* Forever: the target of target and target of target of target frames show no buffs or debuffs (the client would freeze them at the start of a fight); Blizzard's target of target frame stays hidden
+* Forever: the Z-Perl target frame laid over Blizzard's takes no mouse clicks: clicks go to Blizzard's frame underneath (targeting, right-click menu), so nothing of Z-Perl's has to be handled in combat. The layout boxes still take clicks while editing
+* Forever: the Z-Perl target and focus frames follow Blizzard's frames: changing Frame Size or Use Larger Frame in Edit Mode resizes the Z-Perl layer to match at once, keeping the same layout; the 3D portrait only grows or shrinks, its camera stays where the 3D portrait settings put it. With Buffs on Top on, the layer has a layout of its own: the whole layer sits 16 lower and the portrait, class icon and level a little higher (shipped). /zperl layout saves into whichever mode is showing, leaving the other alone; the whole layer can also be set higher or lower by its own amount: /zperl layout shows a blue "whole frame" bar above it, moved up and down with the arrow keys, the mouse wheel or a typed Y The Target Scale slider is hidden, as are the target's buff, debuff and debuff highlight settings and the target of target's buff and debuff settings
+* Forever: the focus frame works like the target frame: Blizzard's focus frame stays, the Z-Perl focus frame is laid over it in the same layout and proportions (click-through, sized by Blizzard's frame), and Blizzard's buffs and debuffs show around it. /zperl layout covers it too (marked Focus). The Focus Scale slider and the focus's buff, debuff and highlight settings are hidden; the focus target shows no buffs or debuffs and its buff settings are hidden, and Blizzard's focus target stays hidden
+
+**8.0.8** - Z-Perl Unit Frames Forever - By Chairface Chippendale
+* Forever: Blizzard's own target frame is used in place of Z-Perl's, so the target's debuffs show in combat. The client keeps a target's auras from addons in combat, so Z-Perl's target frame could only show the debuffs that were up when the fight began; only Blizzard's frame can still draw them. Z-Perl lays a square portrait in its own frame style over Blizzard's round portrait and level badge: the 3D model (using the 3D portrait camera settings), or the flat picture when the target is too far away for one, with the level in the top right corner (colored by difficulty, + for elites, a skull for bosses). Elites get a golden border. Z-Perl's own target of target frame stays
+
+**8.0.7** - Z-Perl Unit Frames Forever - By Chairface Chippendale
+* Forever: fixed an error on load ("attempt to index local 'combo' (a nil value)" in ZPerl_Target.lua). The October client patch removed Blizzard's old combo point frame, which the target frame's Blizzard Combo Points option moves into place; without it the option now does nothing
+* Forever: player, target, target of target, party and raid frames show a player's full name, first name and surname. The client gives the surname where other clients give the realm, so only the first name showed. In combat, when the client hides the name, the frame draws both parts if it can and the first name if not
+* Forever: those frames are wider where the full name needs it: at least 160 for player, target and target of target, 158 for party, 110 for raid. A width you set larger in the options still wins. Other clients keep their old widths
+
+**8.0.6** - Z-Perl Unit Frames Forever - By Chairface Chippendale
+* Forever: Z-Perl no longer defines the global GetSpellBookItemInfo. Other addons that check whether it exists were picking up Z-Perl's stand-in, which returns different values from the original. It is now XPerl_GetSpellBookItemInfo
+
+**8.0.5** - Z-Perl Unit Frames Forever - By Chairface Chippendale
+* Forever: the incoming-heal bar no longer floods BugSack in a group ("attempted to index a table that cannot be indexed with secret keys" in LibHealComm, thousands of times a session). The client can keep a group member's GUID secret, and the heal library files its heals under GUIDs; with a secret GUID the bar simply hides
+* Forever: every GUID LibHealComm reads now comes through one guard that turns a secret GUID into "unknown", so UNIT_PET and the roster updates stop erroring too; the talent cache is skipped where the talent APIs are missing
+* Forever: LibHealComm never asks for the combat log there (the client protects it, and reports the request as a forbidden action however it is wrapped); its other events go through a guard, and the zone, spell-info and spell-power lookups it needs are taken from C_PvP / C_Spell or default to zero where the old globals are missing
+* Forever: LibHealComm no longer errors on login ("attempt to call a nil value" in PLAYER_EQUIPMENT_CHANGED): IsEquippedItem lives in C_Item there, and the ranged slot and inventory link lookups are guarded the same way
+* Forever: casting a heal no longer throws Lua errors in LibHealComm ("attempt to call a nil value" when Healing Touch went off, "Auras cannot be accessed when secret" in combat, and secret spell power on Regrowth and Healing Touch). The client has no CastingInfo, so your own cast is read through UnitCastingInfo; aura checks the client refuses in combat count as no aura; spell power it keeps secret counts as zero. The library's secret-GUID guard also looked for the wrong function name and now actually works
+
+**8.0.4** - Z-Perl Unit Frames Forever - By Chairface Chippendale
+* Blizzard's buff frame is hidden only by Hide Default Buffs. With that off and Player Buffs on, both show at once
+* Forever: fixed an error when hovering the target of target frame in combat ("attempt to perform boolean test on a secret boolean value" in GameTooltip_UnitColor). Blizzard's name-color picker tests unit flags the client keeps secret then; the name keeps the tooltip's own color instead
+
+**8.0.3** - Z-Perl Unit Frames Forever - By Chairface Chippendale
+* Forever: the Player Buffs option shows buffs and debuffs on the player frame again. The client has no secure aura header, so Z-Perl now draws them itself the way the target frame does, and they refresh when your auras change (after combat ends, where the client keeps auras hidden). A right-click still cancels a buff. Flash Expiring has no effect there
+* Forever: a sweep for the errors still waiting to happen. A static check of every Z-Perl file found each place a value the client can keep secret is compared, tested, added up, joined into text or used as a table key; all of them are now guarded. What changes when the client hides something:
+  * Range checks: a unit the client won't give a distance for is treated as in range, so frames don't fade wrongly
+  * Connected and visible: an unknown answer counts as yes, so group members aren't greyed out as Offline
+  * Other players' casts read as nothing (as cast bars already did)
+  * Names, levels, reactions and power types still show; they just aren't compared, colored or used to look things up
+  * The XP bar still fills if your XP is hidden, without the text
+* Forever: fixed the party pet frame erroring in combat ("attempt to compare field 'petmana'"). Frames remember the last health and mana they drew to tell when to redraw, and what they remembered could be secret; the same comparison in the party, party pet, raid pet, target of target and party target frames is fixed
+* Forever: the sweep now also follows values a frame keeps between updates, values handed back by Z-Perl's own functions, and the width of text that holds a secret name
+  * A name too long for its frame, when the name is secret, is shown whole rather than measured and shortened
+  * Buffs and debuffs: nothing secret leaves Z-Perl's own aura reader, so the buff code can compare and add up what it gets
+  * A raid roster row with one hidden field keeps its other fields; a hidden name reads as the unit's slot ("raid7") in the raid admin lists
+  * The whisper entry is left out of the right-click menu when the name can't be read
+* Forever: asked the client itself which of the functions Z-Perl calls it does not have, and covered the ones that could still be reached:
+  * Range finder set to check by item or by distance: IsItemInRange is gone, so every check errored. It now uses the client's newer call, or falls back to the distance check
+  * Class icon portraits: SetPortraitToTexture is gone; the class icon is now set directly (square rather than round)
+  * Right-click menu: Invite works again (InviteUnit moved), and is left out when it can't work
+  * Options: spell links in the buff and range finder settings (GetSpellLink moved)
+  * Hiding Blizzard's raid frames no longer errors where the client has dropped parts of them
+
+**8.0.2** - Z-Perl Unit Frames Forever - By Chairface Chippendale
+* Raid Helper: Target Counters, Count Healers Only for self and Enemy Targeting are now off by default (characters that already saved these settings keep them)
+* Forever: the party frame no longer errors when a member shows as Offline, Dead or Ghost (the client can keep the percent text's width secret)
+* Forever: the party frame's target box no longer errors in a group when a party member's target has a secret name, PvP flag or faction (the name still shows; the PvP icon stays hidden)
+* Forever: fixed a flood of combat errors across the player, target, target of target, party, pet, raid and raid helper frames. In combat the client keeps AFK, PvP and combat flags, creature type, classification and unit GUIDs secret; Z-Perl now reads a secret flag or type as unknown instead of erroring, and frames whose unit's GUID is secret refresh twice a second
+* Forever: the target of target frames no longer error when a frame has no settings (the focus target)
+* Forever: highlights (heals, HoTs, aggro, shields) no longer error when a frame's unit has a secret GUID, such as a new target picked with Tab in combat; that frame shows no highlight until its GUID is readable
+
+**8.0.1** - Z-Perl Unit Frames Forever - By Chairface Chippendale
+* Forever: target, target of target, pet, party, party pet, raid and raid helper frames no longer error checking whether a unit is charmed (the client can keep that secret; the charmed warning icon then stays hidden)
+* Forever: the pet frame's threat readout no longer errors when you attack (your pet's threat is secret; the readout is left off)
+* Forever: other players' and mobs' casts no longer error in the target, focus and party cast bars (the client keeps them secret, so those bars stay hidden and the name shows); your own cast bar is unchanged
+* Forever: the hunter pet frame no longer errors looking up pet happiness, which Forever doesn't have
+
+**8.0.0** - Z-Perl Unit Frames Forever - By Chairface Chippendale
+* Options: the tooltip settings popup no longer errors every frame (MouseIsOver is gone from newer clients)
+* Options window: fixed errors from raid class rows with no saved class, the range finder's spell icon (GetSpellTexture from C_Spell on Forever), and locking frames with no player buff frame
+* Removed the ZPerl_BigDebuffs module (Z-Perl's own "big debuffs" option on each frame is unchanged)
+* The minimap button sits on the minimap's edge whatever size the minimap is, follows it when it changes, and drags around it correctly (it assumed the old 140px minimap)
+* Forever: the combat log is not touched at all (unregistering it is refused too); without Blizzard's SecureAuraHeaderTemplate there are no Z-Perl player buffs, and Blizzard's own stay up
+* Forever: GetItemInfo and GetItemCount come from C_Item (fixes the range-spell list failing to load); the combat log, which Forever refuses to addons, is no longer registered (HoT highlights and own-damage combat text do without it); health updates use UNIT_HEALTH, as UNIT_HEALTH_FREQUENT doesn't exist there; incoming-heal prediction is skipped while LibHealComm isn't loaded
+* Forever reports itself as the retail game; Z-Perl now treats it as Classic (vanilla), so it no longer takes the retail paths whose retail-only spells broke loading ("table index is nil", then XPerl_Highlight missing in every frame)
+* Spell lists keyed by spell name no longer break when a client doesn't have one of the spells
+* Loads on WoW Forever: every Z-Perl addon has its own TOC for Forever (interface 16001) beside the TBC one (_TBC.toc)
+* Each Blizzard frame is hidden exactly while its Z-Perl stand-in is on, and comes back when you turn that off: player, pet, target, target of target (both its names), focus, party (old PartyMemberFrame1-4, the newer PartyFrame and Blizzard's raid-style party frames), raid (Blizzard's raid frames and manager, which were never hidden before), your cast bar (hidden while Z-Perl's player cast bar is on, instead of only when 'use original' was off) and your buffs (hidden while Z-Perl shows your buffs)
+* Blizzard frames are moved out of sight rather than made to run their own code, and a change made in combat waits for combat to end
+* Forever keeps health and power secret from addons: bars and 'current/max' text are drawn straight from the secret values, percentages come from the client, and what can't be worked out (health-shaded bar colours, deficits, low-health flash, raid health and mana averages, incoming heal and absorb overlays) is left plain or hidden instead of erroring
+* Forever refuses aura reads in combat: buff icons keep what they last showed instead of erroring or emptying
+* Range finder uses C_Spell.IsSpellInRange where the old IsSpellInRange is gone; specialization checks are skipped where GetSpecialization is gone
+
+**7.7.5** - TBC Classic Anniversary Edition
+* Fixed Blizzard's default buff icons reappearing next to ZPerl buffs after the latest patch (the new Edit Mode re-shows them), including expired buffs frozen at 0 until reload; hiding now survives Edit Mode, and the new separate debuff frame is hidden too
+* Fixed the Target Counters button appearing stranded at the center of the screen; counter buttons now re-attach to the player/target frames whenever they are shown
+
+**7.7.4** - TBC Classic Anniversary Edition
+* Fixed login-time crash in the player mana bar when a talent update fires before player data is available (nil power type); hardened the power type lookup for all unit frames
+
+**7.7.3** - TBC Classic Anniversary Edition
+* Fixed crash drawing debuff type borders on target/party frames (client removed DebuffTypeColor; recreated with classic colors)
+* Fixed cast bar error when a cast is interrupted or fails (client removed CASTING_BAR_HOLD_TIME); same fix for raid monitor cast bar fading
+* Fixed party pet frames erroring while a pet doesn't exist yet (roster churn, entering world)
+* Fixed inverted health/mana fallback logic in party pets and raid pets
+* Fixed your own pet never getting highlight effects in the party pet frame
+* Fixed hunter pet happiness crash when happiness isn't available yet
+* Fixed raid pets not updating on max health changes (event name typo)
+* Fixed error when party frames are created during combat
+* Fixed master looter icons appearing on the wrong party frames and not clearing
+* Fixed rare crash in the target frame master-looter check
+* Raid range finder now sweeps the whole roster every 0.2s instead of one member per tick
+* Fixed BigDebuffs integration never attaching to party frames
+* Fixed assist frame sorting and updating (comparator typo, aborted update loop)
+* Item Check (Raid Admin) works again: fixed drag-and-drop crash, roster load timeout, free-floater ordering, and query answers
+* Fixed right-click unit menu rendering the whole menu inside the raid icon submenu
+* Priest/mage shield highlight amounts corrected from retail values to TBC values
+* Re-enabled the threat gauge and combat-time features that were needlessly disabled on TBC
+* Fixed combat-queued frame updates clobbering each other (only the last frame updated)
+* Fixed unit tooltips showing the wrong buff when buff filtering is active
+* Smaller fixes: absorb color option, power bar color guards, gradient API compatibility, config-upgrade crash, dead code removal
+
+**7.7.2** - TBC Classic Anniversary Edition
+* Fixed GetWatchedFactionInfo nil error when entering battlegrounds
+* Fixed weapon enchant duration display (Windfury now shows 30m instead of 10m)
+* Fixed weapon enchant border display (removed broken purple squares)
+* Fixed button textures in options panel (Align Top, etc.)
+* Disabled stealable buff indicators to prevent visual overlap issues
+* Added Text Color option in Colour settings to customize all unit frame text
+* Added Countdown Color option in Global Buffs settings
+* Improved buff cooldown initialization for target frames
+
+**7.7.1** - TBC Classic Anniversary Edition
+* Fixed blocked action errors when setting focus or logging out (removed CreateFrame hook causing taint)
+* Fixed RegisterForClicks error in PlayerBuffs during combat
+* Fixed BuffFrame_Update nil error in options
+* Fixed version comparison to properly compare numeric values
+* Fixed debuff border texture coordinates (red square outline issue)
+* Removed combat status icons from Target and Target of Target frames for cleaner UI
+* Set party buff/debuff frames to MEDIUM strata to prevent overlap with other party members
+* Added Camera tab with rotation, zoom, and pan controls for 3D portraits
+* Extended camera zoom range (0.1 to 3.0)
+* Updated author attribution to Chairface (originally Resike)
+* Renamed addon to "Z-Perl Unit Frames BCC"
+
+**6.3.3**
+* Fix for highlighing issues on Retail.
+* Various party and raid pet optimizations for Classic.
+* Fix for raid pets sometimes not updating on Classic.
+* Updated libraries, and fixed Heal Communication issues on Classic.
+
+**6.3.2**
+* Fix for player not shown in raids.
+
+**6.3.1**
+* Fix for raid pets on Classic.
+
+**6.3.0**
+* Fixed raid pet health updates on Classic.
+* Fixed heal prediction for raid pet frames.
+* Fixed raid pet target highlight.
+* More optimisations for all target and pet frame updates.
+
+**6.2.9**
+* Updated for 1.14.1.
+* Fixed reseting settings.
+* Fixed pet happiness not beeing disableable.
+* Fixed some tooltips and their options.
+* Updated locales.
+
+**6.2.8**
+* Fixes issues from previous release.
+* Some party pet optimisations.
+
+**6.2.7**
+* Fixed heal prediction for party pet frames.
+* Fixed cast prediction on classic.
+* More fixes regarding party pet health on Classic.
+* Fix initial party pet detection.
+
+**6.2.6**
+* Updated for 9.1.5.
+* Updated for 1.14.0.
+* Attempt to fix party pet health on Classic.
+* Raid health percet fixes.
+
+**6.2.5**
+* Updated LibHealComm.
+* Party pet health fixes.
+
+**6.2.4**
+* Fixed 10y range finder in BCC.
+* Party pet related fixes.
+* LibHealComm workaround for non-english clients.
+
+**6.2.3**
+* Totem frame fix (again).
+* Bump LibHealComm.
+
+**6.2.2**
+* Totem frame fix.
+* Library updates and fixes.
+
+**6.2.1**
+* Classic combo fixes.
+* Aura duartion fixes.
+
+**6.2.0**
+* Updated LibHealComm.
+
+**6.1.9**
+* Fixed druid forms in classic.
+* Raid frame related fixes with classes.
+
+**6.1.8**
+* Focus target fix.
+
+**6.1.7**
+* Initial support for Burning Crusade Classic.
+* Update Classic for 1.13.7.
+* Updated libraries.
+
+**6.1.6**
+* Update Retail for 9.0.5.
+* Raid health bar tweaks.
+
+**r1266**
+* Some combo point fixes.
+
+**r1258**
+* Fixed some highlight issues.
+* Update for Classic 1.13.6.
+
+**r1256**
+* Update for 9.0.2.
+
+**r1254**
+* Fixed some issues with status highlighting.
+* Fixed phasing indicator on Classic.
+* Removed RealMobHealth wrapper.
+
+**r1252**
+* Fixed some errors from previous release.
+
+**r1248**
+* Updated codebase to match with Classic.
+* Raid casting monitor fixes and tweaks.
+
+**r1246**
+* Fixed target incoming heals and absorb prediction.
+
+**r1244**
+* Fixed color picker.
+* Fixed shaman extra bars.
+
+**r1228**
+* Some minimap and settings related fixes.
+* Update libraries.
+
+**r1224**
+* Various buff/debuff related fixes.
+
+**r1218**
+* Fixed enemy player buffs on Classic.
+
+**r1209**
+* Update for Classic 1.13.5.
+* Update libraries.
+
+**r1208**
+* Add assist icon on target frame
+* Don't defer rendering the assist/lead icon on target swap, the performance hit is no longer there
+
+**r1204**
+* Fixed callback handler.
+
+**r1200**
+* Added LibClassicCasterino, LibHealComm library support for Classic and incoming resurrect status. (Thanks for pelder78)
+* Other various fixes.
+
+**r1196**
+* Update for Classic 1.13.4.
+* Party Pet fixes.
+
+**r1194**
+* Removed debug prints.
+
+**r1190**
+* Fixed curable class dispels.
+
+**r1180**
+* Update for Classic 1.13.3.
+
+**r1176**
+* Healer mode precision fixes.
+* Elite texture fixes.
+* Inspecting fixes for classic.
+
+**r1172**
+* Fixed range finder item.
+* Buff tooltip helper should work properly again.
+* Dispel fixes for classic.
+* Highlight fixes for classic.
+* Casting fixes for classic.
+* Various other smaller fixes.
+
+**r1168**
+* Fixed player pet hit indicators.
+* Reset defaults will properly reset the position of the additional extra info panels.
+* Broken custom highlight zone fixes.
+* Some other smaller fixes.
+
+**r1160**
+* Fixed custom highlighting.
+* Fixed debuff curable checker.
+* Fixed connected realm main tank names.
+* Various tooltip and other fixes.
+
+**r1158**
+* Fixed some issues with player frame states for druids/priests/shamans.
+* Target cast bar should work when the target is the player.
+* Fixed channel spells.
+
+**r1157**
+* TOC fixes.
+
+**r1153**
+* Fixed hidden but clickable raid frame movers.
+
+**r1149**
+* Fixed pvp icons for classic.
+* Added hunter pet happiness support. (untested)
+* Fixed status highlighting extra sparkles texture.
+* Various fixes for both classic and retail.
+
+**r1141**
+* Compatibility update for World of Warcraft Classic with RealMobHealth support.
+* Added Clique support for party pet frame.
+* Various fixes for retail.
+
+**r1139**
+* Fixing various issues with the default Blizzard buff frame.
+* Raid Pets anchoring fixes.
+
+**r1137**
+* Updated for 8.2.0.
+
+**r1135**
+* Edit box fixes.
+
+**r1133**
+* Fixing a dropdown error.
+
+**r1131**
+* Unit health workarounds.
+* Some other smaller fixes.
+
+**r1129**
+* Dropdown fixes.
+
+**r1128**
+* Packager changes.
+
+**r1127**
+* Updated for 8.1.5.
+
+**r1123**
+* Fixing a minor issues with assist frames.
+
+**r1121**
+* Health update fixes.
+
+**r1119**
+* Updated for 8.1.0.
+
+**r1117**
+* Fixed an issue with AFK status for the player frame.
+
+**r1115**
+* Fixed FrameXML errors with the player frame.
+* Some fixes related to assist frames.
+
+**r1113**
+* Fixed an issue with the Raid Helper frames.
+
+**r1111**
+* Fixed an issue with the player portrait reseting.
+
+**r1109**
+* More Target hit indicator fixes.
+
+**r1107**
+* Target hit indicator fixes for healing spells.
+* Hot spell fixes.
+
+**r1105**
+* Secure frame fixes.
+
+**r1103**
+* Debuff highlight fixes.
+
+**r1102**
+* Target hit indicator fixes.
+
+**r1100**
+* Status highlight fixes.
+
+**r1098**
+* Fixed an issue with target hit indicators.
+* Readded custom dropdown handlers.
+
+**r1096**
+* Version bump.
+
+**r1094**
+* Fixed castbar related issues.
+
+**r1092**
+* Combo point fixes.
+* Removed prestige related code.
+* Target should show the proper class icons.
+* Feign Death status is broken for now. (Gonna fix that later)
+
+**r1090**
+* Fixed an issue with the target's target.
+
+**r1088**
+* Updated for 8.0.1.
+
+**r1084**
+* Added Antorus, the Burning Throne and Tomb of Sargeras spells for custom highlighting. (Thanks for Dainslaif63534)
+* Player portrait model fixes.
+* Powerbar percentage is no longer hidden for dead targets.
+* Version broadcast tweaks.
+* Removed getglobal calls.
+* Couple of other fixes.
+
+**r1083**
+* Player power value changes.
+
+**r1082**
+* Reputation bar fixes.
+
+**r1080**
+* Library fix.
+* Warlock power bar fixes.
+
+**r1078**
+* Raid anchor fixes.
+* Refactor version notifications.
+
+**r1076**
+* Party and Raid anchor dropdowns are usable again, even with other older dropdown library addons loaded.
+
+**r1074**
+* Party and Raid anchor dropdowns are usable again.
+
+**r1072**
+* PlaySound fix for the dropdowns.
+
+**r1070**
+* Updated for patch 7.3.0.
+
+***r1068*
+* 7.3.0 statement.
+
+**r1066**
+* Fixed multiple issues with party and party target incoming heals and absorbs.
+* Protected and children element fixes in the options frame.
+
+**r1064**
+* Tagging as release.
+
+**r1063**
+* Range check should work properly at the Desolate Host encounter.
+* Party target absorbs and heal predictions should get updated properly.
+* Party pet power bar fixes.
+* Fixed some addon dependencies.
+
+
+**r1061**
+* Party pet and party target tweaks.
+* Protected and children element fixes in the options frame.
+* Some other minor fixes.
+
+**r1059**
+* Added a 45 yard range check.
+* Fixed Restoration Shaman's frame squish.
+* The Hide Default Buffs options now should work independently from the Player Buffs.
+* Removed a deprecated event from every unit frame.
+
+**r1057**
+Tagging as release.
+
+**r1056**
+* Revision bump.
+
+**r1055**
+* Raid Monitor settings will get loaded/saved properly.
+* Fixed an issue about loading the Raid Admin module.
+
+**r1053**
+* Rested XP should show up again as a number.
+* XP and rested XP text coord fixes.
+* Protected widget statuses will properly get updated when showing/hiding the options frame or changing tabs while in combat.
+* Code clean up.
+
+**r1052**
+* Sync the revision number with actual value in the repo, r1049 is not exist, no code changes(only the revision number), sorry again.
+
+**r1051**
+* Added to the Changelog file about r1050 change, I forgot that, sorry.
+
+**r1050**
+* zhTW updates for the Option UI
+
+**r1048**
+* Fixed resto shaman's duplicate mana bar.
+* Some other buff related fixes.
+
+**r1046**
+* Buff related fixes.
+
+**r1044**
+* Securely updating player frame height and buff positions when shape shifting in combat.
+* Shamans and Priests can hide the extra mana bar in the options now.
+* Added !NoTaint library, to prevent taints while opening the spell book.
+
+**r1041**
+* Dropdown updates.
+
+**r1039**
+* Dropdown updates.
+
+**r1036**
+* Fixed party target range updates.
+
+**r1034**
+* Party header visibility fixes.
+* Party pet attribute and update fixes.
+
+**r1032**
+* Added a new option to show the player on the party frames.
+* Warlock now can enable/disable the totem bar too.
+* Party layout fixes.
+* Party pet optimizations.
+* Fixed a major issue with raid attributes.
+* Raid pets will properly show up when raid in party is enabled.
+
+**r1030**
+* Force load party layout on load, to prevent some protected issues.
+* PVP timer is now visible for prestige icons too.
+* Some optimizations with the pvp timer functions.
+* Fixed an issue with registering textures with LibSharedMedia.
+
+**r1028**
+* Updated for 7.2.0.
+* Temporary removed the voice chat functions.
+* Fixed an issue with reputation tracking.
+
+**r1026**
+* Added support for prestige icons.
+
+**r1024**
+* Fixed some lua error with the meta tables.
+
+**r1022**
+* Force disabling Raid in Party options. (Anyone who would like to use this feature reenable it again.)
+* Fixed an issue with target and target's target frames.
+
+**r1021**
+* Raid in Party is disabled by default.
+* Force disabling Raid in Party options. (Anyone who would like to use this feature reenable it again.)
+* Some GUI fixes.
+
+**r1020**
+* Added an option to show the raid frames while in a party.
+* Localization fixes.
+* Other smaller fixes.
+
+**r1019**
+* Fixed an another issue with the Raid Helper.
+
+**r1018**
+* Securely Hiding raid pets in pet battles.
+* Fixed a health issue for raid pets.
+* Raid pets now can be enabled/disabled independently from raid frames.
+* Dead raid pets should have their health bar colored properly.
+* Raid pets should properly update after loading screens.
+* Raid pets now use frequent health updates.
+* Party pets should properly update after loading screens.
+* Target and focus frames should get properly updated when using a leveling stone on a battle pet while targeting/focusing it.
+* Healer mode health text fixes.
+* Added Atonement for the pom spells.
+* Warrior's portrait should properly get updated after using Sky Jump.
+* Fixed an issue with the Raid Helper.
+* Loads of other smaller fixes.
+
+**r1017**
+* zhCN update for r1015 change, mainland China use Simplified Chinese so I changed for them. But again, zhCN still needed to do other locale updates since 2009, someone who played CN realm should helps please. :)
+
+**r1016**
+* Wake the repo server up.
+
+**r1015**
+* Workaround for proper power type bars for the Xavius fight.
+* Reverted health text values and prefixes back to the original Chinese system.
+
+**r1014**
+* Wake the repo server up.
+
+**r1013**
+* Health text fixes.
+* Healer mode text fixes.
+
+**r1012**
+* Clear up all locales of ZPerl\localization*.lua for recently health text/value changes.
+* Update zhTW/zhCN locale files for the new health text/value strings.
+
+**r1011**
+* Fixed a typo with health text.
+
+**r1010**
+* Health text updates.
+* Securely handing pet battle visibility for player and player pet frames.
+* Fixed a nasty taint with player buffs.
+
+**r1009**
+* Option UI's zhTW locale file updates.
+
+**r1008**
+* Added an option to enable/disable the lock position for the player's special bar.
+* Fixed an issue with the buff location for druids and rogues.
+* Some other smaller fixes.
+
+**r1007**
+* Readded hit indicators on player, player pet, target, focus and party frames.
+* Hit indicator should properly work on party frames.
+* Some other hit indicator related fixes.
+* Combo points are back on target.
+* Combo points on target now support up to 8 combo points.
+* Combo points scale fixes.
+* Special bars should stay at one point, and properly follow it's frames width changes.
+* Player buff position should get updated properly on talent changes based on if the current specialization has a specal bar.
+* Removed ZPerl Usage entirely until i can properly rewrite it.
+
+**r1006**
+* Added Demon Hunters to the raid and monitor functions.
+* Fixed some issues with raid group saved variables.
+* Fixed a GUI bug with the player's level.
+* Offline party member health fix.
+* Fixed a bug with reset settings.
+* Removed the Usage functions.
+
+**r1005**
+* Fixed an issue with saved variables.
+* Toc version bump.
+
+**r1004**
+* Added Astral Power and Pain as power types.
+* Added a safeguard option to reset colors if needed to prevent bigger issues.
+* Added an option to disable the combo point indicator on the target tab.
+
+**r1003**
+* deDE locale updates for Option UI, thanks CanRanBan@Curse.
+
+**r1002**
+* Various special bar fixes for every class.
+* Added fury for Demon Hunters.
+* Druid max mana fix.
+* Target combo indicator should work properly again.
+* Fixed some more leaks.
+* Some cleanups.
+
+**r1001**
+* Fixed a major leak.
+* Maelstrom bar should be colored properly.
+* Added secondary manabar for Shamans and Priests.
+* Some coloring safeguards.
+* Bar texture safeguard fix.
+* Buff tooltip helper fixes.
+* Mages and Rogues have access to the Player/Show special bar features too.
+
+**r1000**
+* Updated for 7.0.3.
+* Fixed a major issue with channel spells.
+* Health changes in pet battle for the target and focus frame will trigger properly.
+
+**r999**
+* Fixed a potential error.
+
+**r998**
+* Portrait frames won't get updated unnecessary.
+* Party target health update fixes.
+* Removed some old pet functions.
+* Toc version fix.
+
+**r997**
+* Fixed an issue which potentially could cause lag spikes when players joining/leaving your group.
+* Fixed an issue with castbars, where a castbar could fail for no reason, while using a macro with multiple spells.
+* Some other smaller fixes.
+
+**r996**
+* Removed some old workarounds.
+* Party attribute fixes.
+
+**r995**
+* Wake the repo server up.
+
+**r994**
+* Party attribute fixes.
+* Party incoming heals and absorbs should get updated properly.
+
+**r993**
+* Raid markers should properly work on vehicles.
+* The threat checks in the options should get validated properly.
+* Fixes with the balance druid bar.
+
+**r992**
+* Securely showing/hiding party frames.
+* Properly hiding party frames while in a pet battle.
+* Properly hiding raid frames while in a pet battle.
+* Party attribute function refactoring.
+
+**r991**
+* Fixed a major issue with the raid handling tables.
+* Raid onattribute changes will be changed based on the unit's GUID instead of the unit's name.
+* AFK status should work again on the raid frames for every unit.
+* The texture of the power bar on the raid frames should properly set by the selected profile's texture.
+* Some other smaller fixes.
+
+**r990**
+* Clique functions for the player's pet should be working again.
+
+**r989**
+* Player, pet and vehicle swap fixes.
+
+**r988**
+* Player and pet frame fixes.
+* Player, pet and vehicle frames should properly update their attributes even in combat.
+* Entering and leaving vehicle with summoned pet should be a lot more smoother.
+
+**r987**
+* Version bump.
+
+**r986**
+* Target, focus and pet target update fixes.
+
+**r985**
+* Version bump.
+
+**r984**
+* Friendly targets will no longer shown as tapped.
+* Player pet will ignore the target highlight option.
+* Player pet will properly be hidden during pet battles.
+* Fixed another taint issue.
+* Some other smaller fixes.
+
+**r983**
+* Fixed an issue with the class portrait.
+* Vehicle combat fix.
+* Fixed a taint with the Raid Helper module.
+* Some other smaller fixes.
+
+**r982**
+* Rune bar width fix.
+* Cast bar flash strata fix.
+* Added some higher resolution textures.
+* Removed some broken unused textures.
+* Some other smaller fixes.
+
+**r981**
+* Tagging as release.
+
+**r980**
+* Added Beacon of Insight to the highlight functions.
+* Fixed an issue with the highlight function.
+* Some other smaller fixes.
+
+**r979**
+* zhTW updates for r978 changes on Option UI.
+
+**r978**
+* Highlight fixes.
+* Added an option to customize the Absorb and Heal Prediction bar's color and alpha.
+* Some other smaller fixes.
+
+**r977**
+* Readjust the XPERL_CONF_PLAYER_PET_VALUES_DESC string's position on ZPerl_Options/localization.lua.
+* zhTW updates, no actual code change.
+
+**r976**
+* 10 and 30 yards range check should be more accurate.
+* Added 20 yard tracker for range checker.
+* 40 yard tracker should properly work for attackable and assistable targets even outside party/raid.
+* Spell range checker should only work for assistable targets as before. (Spell check for enemy targets are coming soon.)
+* Range checker should no longer fade out targets in vehicle or any other vehicle type encounter mechanic.
+* Fixed some weird layering issues.
+* Toggling cast bar options should update it's status immediately.
+* Some other smaller fixes.
+
+**r975**
+* Range finder should properly work on every type of mobs now.
+* Raid and raid pet fixes and optimisations.
+* Raid pet right click menu will work again.
+* Raid pet GUIDs should update properly.
+* Target defer redraw and 30 yard range indicator should work again.
+
+**r974**
+* Removed all hit indicators.
+* Removed the class colors to guild list option.
+* Hopefully fixed the major FPS degradements over time for good.
+* Drastically increased performance globally.
+* Fixed an issue which caused excessive memory usage for the target frame.
+* Heal prediction and absorbs optimisations and fixes for every frame.
+* Fixed an issue with raid marker icons layering when elite graphic is enabled for the target and focus frame.
+* Party frames should properly update then the party member becomes online/offline.
+* Party and party pet optimisations.
+* Added a stagger bar for brewmaster monks.
+* Reverted the combo bar and combo point changes from the last release.
+* Some combo bar update fixes.
+* Pet frames should align to the raid properly, when the roster changes by any way.
+* Some raid and a lot of raid pet optimisations.
+* The target and focus frame should properly update when you target a group member and you lose visibility with that member.
+* A lot of pettarget, targettarget, targettargettarget, and focustarget optimisations.
+* All the other stuff i missed out.
+
+**r973**
+* Binding fixes, removed some useless saved variables.
+* Hovering the mouse over an unit frames, should instantly update it's reaction color in it's tooltip.
+* Added absorb tracking for each frame.
+* Fixed a layering issue with the expected health bars, which caused them to show up under the frame's health bar.
+* Added Renewing Mist highlight tracking for Monks.
+* Some other highlighting fixes.
+* Fixed an issue which caused the target counter and the assists counter frames not to update their colors and transparency properly.
+* Cast Time Inside option should properly get applied for every frames.
+* Disabling the Custom Highlight option should properly clear all the highlight effects.
+* Automatically enable the heal prediction and absorb bars for every frames. (You can disable them the the All tab, or individually for each frames options.)
+* Virtual party frames color should get updated properly.
+* Fixed an issue with every frame's combat icon which caused some graphical glitches.
+* A lot of party pet optimisations.
+* Party and raid pet's heal prediction should work properly. (Currently inheriting it's settings from the party/raid heal prediction.)
+* Fixed an issue which caused some pet errors if you was in a party/raid with someone from a different game region in the PTR.
+* Added an option to individually disable the target's target and focus target's target debuffs.
+* Disabling the debuffs for every target frames should get applied instantly.
+* Moved the raid pet options to it's own GUI segment.
+* A lot of other GUI fixes.
+* The player level should have it's proper color now.
+* Removed some irrelevant player events.
+* Should gain faster control over your player frame when exiting from a vehicle.
+* Some raid target icon layering fixes.
+* Fixed an issue which caused excessive CPU usage when opened the options without an existing pet frames.
+* Pet and pet target frames should be transparent when opening the options without an existing pet.
+* Removed the Anticipation support from the target's combo bar frame.
+* Created an extra combo bar frame for the Anticipation combo point tracking.
+* Combo points should also support color blind mode.
+* Target and focus debuff highlight option should get disabled instantly.
+* Focus debuff highlight should work properly.
+* Target pvp icon layering fixes.
+* Fixed some target's target target issues.
+
+**r972**
+* More possible FPS issue fixes.
+* Fixed an issue with range finder spells/items.
+* Fixed a layer issue with expected health bars.
+* In the "Helper" tab, disabling "Enemy Targeting" will also disable "Aggro Warning" as it should.
+* Flipped party frames with pet frames enabled will have their debuff position fixed.
+* Flipped party frames will have their debuff grow position fixed.
+* The level and the class frame is no longer party of the party's secure unit frame, also the highlight will exclude this frames.
+* Party pet power bars are properly updated again.
+* Party pets are no longer clamped to screen.
+* Party and raid pets are getting a full update when the pet becomes targetable/untargetable.
+* Fixed a taint with player frame for druids.
+* Some other smaller player frame fixes.
+* Fixed an issue with raid/raid pet frames what caused excessive frame updates and performance degradements.
+* Removed some outdated events from the "Raid Monitor" module.
+* A lot of other smaller fixes, clean ups and optimizations.
+
+**r971**
+* Updated for 6.2.0.
+* Tagging as 4.0.3 release.
+
+**r970**
+* Binding fixes.
+
+**r969**
+* The mouse over highlight will exlcude the class and level frames for the player, target, focus and party frames.
+* More taint fixes for balance druids. (The damn boomkinz.)
+* The focus target indicator is now anchored to the right side on the focuses name fame, to prevent overlapping with the pvp indicator.
+* Feign death status fixes.
+* AFK status fixes.
+* AFK status should get updated instantly.
+
+**r968**
+* Fixed an error with the party "Feign Death" status.
+
+**r967**
+* Fixed a major issue with party roster updates.
+* More possible FPS fixes.
+* Fixed the "Feign Death" status for every frame.
+* Logging in with invalid bar texture, will auto reset it to it's default value.
+* Added a dropdown to delete profiles. (You cannot delete the currently loaded profile.)
+* "One Group Raid" party should properly hide the raid frames.
+* Fixed an issue with the "Raid Helper" module.
+* Fixed a taint with the "Raid Frames" module, when loggin into combat.
+* Fixed some global leaks.
+
+**r966**
+* zhTW update for recently new Option UI strings.
+
+**r965**
+* Wake up the repo server.
+
+**r964**
+* Elite text/graphic can be disabled completely for target and focus frames.
+
+**r963**
+* Fixed a major issue with group detection.
+* More FPS related fixes.
+* Meta-table kills.
+* Player highlight fixes for druids after changing forms.
+* Fixed a taint with the player frame for Balance Druids.
+
+**r962**
+* Version fix.
+* Raid fixes.
+* Some clean ups.
+
+**r961**
+* Fixed a saved variable issue with the raid size.
+
+**r960**
+* Some FPS issue fixes.
+* Fixed an on load issue.
+* Added an option to change the raid frame's width.
+* Raid gap is now a saved variable.
+* The cast bar check boxes should be properly disabled when it's handler module is disabled.
+* Killing meta-tables.
+* A lot of smaller GUI fixes.
+
+**r959**
+* Tagging as 4.0.1 release.
+
+**r958**
+* Wake up the repo server.
+
+**r957**
+* "Raid Helper" module optimizations.
+
+**r956**
+* Fixed the excessive metatable FPS issues caused by the "Raid Helper" module.
+
+**r955**
+* Raid Manager strata fix.
+* Some other smaller chanes.
+
+**r954**
+* zhTW update for r953's new option.
+
+**r953**
+* Added the "Big Stealable Buffs" option for the focus frame.
+* Some other fixes.
+
+**r952**
+* Fixed the Compact Unit Profile taint.
+
+**r951**
+* Event fix for Compact UnitFrame Profiles.
+
+**r950**
+* Layout fixes.
+* Should no longer create excessive number of combat icon textures in the options frame.
+* Auto disable Compact UnitFrame Profiles when the raid frames are enabled.
+* Death Knight rune position fix for docked runes.
+* Death Knight runes should properly be gradient after login.
+* Fixed some leaks.
+* Some other smaller fixes.
+
+**r949**
+* Maximum frame scaling no longer should flip out some frame elements.
+* Addon communication fixes and updates.
+* The "/zperl" command should properly toggle the options frame.
+* Some other smaller fixes.
+
+**r948**
+* Properly loading the layout for profiles.
+* Reverted the new raid dropdowns, since it still taints up to the roof.
+* ScrollBar fixes.
+* Some other GUI fixes.
+
+**r947**
+* Removed the "Set Focus" options from the non-secure raid unit dropdown.
+* Reverted "ZPerl_FrameOptions.lua" to r945.
+* More secure taint-free dropdown changes.
+* The target assist frame should no longer change locations when changing focus, there will be an assist frame for focus only later.
+* Some smaller GUI fixes.
+
+**r946**
+* Absorb highlight fixes.
+* Absorb highlights should properly fall off when the absorb buff is removed by any source.
+* Buff helper tooltip fixes.
+* Frame options tweaks.
+* The druid bar should properly update in combat too.
+* The extra druid bar's values should properly hide when the player values ar disabled.
+* The extra druid bar's percentages should properly hide when the player percentages ar disabled.
+* Added a proper dropdown handler for the stat part of the raid frames.
+
+**r945**
+* zhTW update(for options added on r944), no actual change.
+
+**r944**
+* Added 2D Class Portrait option for every portrait frame.
+* Some other smaller fixes.
+
+**r943**
+* "One group raid" party fix.
+
+**r942**
+* Some smaller taint fix.
+* Party/raid fix with the "One group raid" setting.
+* Party and raid frames will only show/hide when out of combat with "One group raid" enabled.
+* Party frames are now should be as wide as the player/target frames by default.
+* Some other smaller fixes.
+
+**r941**
+* zhTW update, no actual code change.
+
+**r940**
+* Wake up the repo server.
+
+**r939**
+* Fixed Clique support.
+* Some raid pet fix.
+
+**r938**
+* Party frames can be securely shown/hidden while in combat too.
+* The addon usage information for tooltips should properly work again.
+* The class icon for the party frames from now can be disabled properly.
+* Added an option to toggle Heal Prediction bars for each frame.
+* Added an option to enable/disable party frames.
+* Enabling/disabling the party and raid frames should also show/hide their mover frame too.
+* Increased Combat Flashing Frame's flash time to 1.2 second.
+* The settings upgrade functions should properly work with global profiles too.
+* The 30 yard indicator icon for the target frame should be on a proper layer level.
+* Some raid pet fixes.
+* Removed all CTRA parser.
+* Fixed some leaks.
+* Localization updates.
+* A lot of other smaller fixes.
+
+**r937**
+* Updated for 6.1.0.
+* Reenabled Combat Flashing Frames and Highlight Debuff support for raid and raid pet frames.
+* Combat Flashing Frames should no longer cause FPS issues while in bigger raid groups.
+* Combat Flashing Frames should work as intended for raid frames too.
+* Additional Combat Flashing Frame optimizations.
+* Raid buff/debuff optimizations.
+* Added an option to enable/disable "Blizzard Cooldown Text" support for buffs/debuffs.
+* Loads of other GUI tweaks for player, target, targettarget, targettargettarget, focus, focustarget, party, partytargets and raid frames.
+
+**r936**
+* Heal prediction fixes.
+* Some other smaller fixes.
+
+**r935**
+* Wake up the repo server.
+
+**r934**
+* Combo point and bar fixes.
+
+**r933**
+* Some more possible FPS related issue fixes.
+* Target Highlighting will only work on party and raid frames, as they should.
+* Force Death Knight rune frame creation.
+* Raid buff/debuff fix.
+
+**r932**
+* More FPS fixes with the raid frames.
+* Keybinding options fixes.
+* Removed CTRA parser.
+* Removed some debug code.
+
+**r931**
+* Wake up the repo server.
+
+**r930**
+* Raid group fixes.
+
+**r929**
+* Fixed the FPS issues in combat.
+* Temporary disabled combat flashing for raid and raid pet frames.
+* Raid pet align fixes.
+* Some performance optimizations.
+
+**r928**
+* Party event fixes.
+
+**r927**
+* Say goodbye to Secure Header taints.
+* Event fixes for target and focus frames.
+* Event tweaks for party members.
+* Raid pet frame fixes.
+* Buffs and debuffs SetDrawEdge is disabled.
+* Loads of other smaller tweaks.
+
+**r926**
+* Wake up the repo server.
+
+**r925**
+* Fixed an abusive frame creation with the Voice module.
+
+**r924**
+* Wake up the repo server.
+
+**r923**
+* Added a toggle button for OmniCC support.
+* Combat lockdown button fixes, after combat fades.
+* Combat lockdown icon texture fix.
+* A lot of GUI fixes.
+
+**r922**
+* Focus can be set from raid frames taint free.
+* Raid pet frames target dropdown fix.
+* Raid pet frames can have target markers.
+* Some other smaller fixes.
+
+**r921**
+* Full raid update after leaving combat with tainted frames.
+* Reaction highlight enable/disable fix.
+* Added Monk's Resuscitate.
+
+**r920**
+* Version bump.
+
+**r919**
+* File fixes.
+
+**r918**
+* Say goodbye to CompactRaidFrame taints.
+* Say goodbye to DropDown taints.
+* Loads of other tweaks/fixes.
+* Client restart required.
+
+**r917**
+* Version bump.
+* Auto version increment is still not working for some reason.
+
+**r916**
+* Version bump.
+
+**r915**
+* Toc updates.
+* Version bump.
+
+**r914**
+* Testing the auto packaging.
+* Some GUI fixes.
+
+**r913**
+* Stop updating party buffs, when the party is not visible for any reason.
+* Focus highlighting on the target frame should be updated properly on target change too.
+* Color pickers text color can be set to disabled/gray.
+
+**r912**
+* Re-enabled OmniCC support.
+* Anticipation support for the combo bar frame.
+* Raid role icons should update properly after enable/disable.
+* Virtual raid frames should not appear in configuration mode, when the group is disabled.
+* Removed old combo-like debuffs functions.
+* Some other smaller fixes.
+
+**r911**
+* Player buffs/debuffs should showing/hiding when enabling/disabling them immediately.
+* Coloring options should apply to the options frame immediately.
+* GUI cleanup.
+
+**r910**
+* Added Totem frame for warriors.
+* Totem GUI fixes.
+* Custom Highlight GUI fixes.
+* Some other smaller fixes.
+
+**r909**
+* Priest totem fix.
+* Removed debug code.
+
+**r908**
+* Monk totem fix. (Thanks to: Sadia)
+
+**r907**
+* Disabling OmniCC support for buffs, to check performance issues without it.
+* Fix for users with disabled "CompactRaidFrame".
+
+**r906**
+* Auto fixing tainted/unclickable frames after combat end.
+* Increased "CompactRaidFrameManager" strata to "HIGH".
+* Load/unload addon modules should properly work again.
+* Removed some useless events.
+
+**r905**
+* Reverting the last fixes, need to look into this more.
+
+**r904**
+* Fixed combat raid taints.
+
+**r903**
+* Custom Highlight fixes. (Thanks to Muz01699.)
+
+**r902**
+* Fixed the degrading FPS issues with the raid frames.
+
+**r901**
+* Shield fix.
+
+**r900**
+* More fixes on the degrading FPS issues.
+* Fixed some taints.
+
+**r899**
+* Version bump.
+
+**r898**
+* Vehicle event fixes.
+* Boss icon fix.
+* Range detection fixes.
+
+**r897**
+* Fixed degrading FPS issues, had to temporary remove Status Highlighting/Shields functionality for this.
+* Some event handler updates.
+* Fixed the tooltip issues.
+* Some other smaller fixes.
+
+**r896**
+* Event fixes for target and focus frames.
+
+**r895**
+* Proper buff/debuff wrapping fixes for every frame.
+* Fixed the degrading fps issues is heavy combats.
+* Changing the extra width of target and focus frames should properly update buffs and debuffs.
+* Some other minor fixes.
+
+**r894**
+* Fixed the damn fishing pole error.
+* Fixed the redisplaying portrait issues.
+* Focus target changes should be much more faster.
+* Changing targets should properly update focus target too.
+* Setting/changing focus should no longer pointlessly update the target frame.
+* Pet target taint fix.
+
+**r893**
+* Status highlighting fixes. (Thanks to: dvyn.)
+* More buff/debuff wrapping issues fixed on: player, target, targettarget, targettargettarget, focus, focustarget. (Not yet on party frames.)
+* Target's target taint fix in combat.
+* CompactUnitFrames are no longer killed on load.
+* Added upvalues.
+* Absorb error fix.
+* Fixed a lot of leaks.
+
+**r892**
+* Buff/debuff wrapping fix.
+* Raid leak fixes.
+* Slider ondrag value fixes.
+* Loads of smaller GUI tweaks.
+* A lot of other smaller fixes.
+
+**r891**
+* Pet target fixes.
+* Some other various fixes.
+
+**r890**
+* Texture path fixes.
+
+**r889**
+* Slash command fix.
+* Status Highlight is enabled for all classes. (It's partially broken still.)
+* Custom Highlight fixes.
+
+**r888**
+* More check button fixes.
+* Aggro warning should work again while not grouped.
+
+**r887**
+* Fixed DK rune swipe.
+* DK rune swipe has round texture now.
+* DK rune cooldowns now ignores the default cooldown numbers.
+
+**r886**
+* TargetTarget module updates and bugfixes.
+
+**r885**
+* Fix for last commit.
+
+**r884**
+* Removed a buggy dev command.
+* Global fixes.
+
+**r883**
+* More global scope fixes.
+
+**r882**
+* Global scope fixes.
+
+**r881**
+* Importing updates.
+* De-xperlializing, round one.
+
+**r880**
+* Importing updates.
+
+**r879**
+* Initial fork.

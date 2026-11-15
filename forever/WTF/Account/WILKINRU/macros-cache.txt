@@ -1,0 +1,63 @@
+VER 3 0000000000000001 "AutoTaunt" "136080"
+#showtooltip Taunt
+/cast Taunt
+/startattack
+END
+VER 3 0000000000000002 "ChargeRend" "132337"
+#showtooltip Charge
+/cast Charge
+/cast Rend
+/startattack
+END
+VER 3 0000000000000003 "chicken" "132111"
+/chicken
+END
+VER 3 0000000000000004 "Decursive" "134400"
+/stopcasting
+/cast [@mouseover,nomod,exists] Remove Lesser Curse;  [@mouseover,exists,mod:ctrl] Polymorph; [@mouseover,exists,mod:shift] Remove Lesser Curse
+END
+VER 3 0000000000000005 "HeroicStroke" "132282"
+#showtooltip Heroic Strike
+/startattack
+/cast Heroic Strike
+END
+VER 3 0000000000000006 "NewExecute" "132169"
+#showtooltip Execute
+/startattack
+/cast Execute
+END
+VER 3 0000000000000007 "NewHamstring" "132316"
+#showtooltip Hamstring
+/startattack
+/cast Hamstring
+END
+VER 3 0000000000000008 "NewRetailation" "132336"
+#showtooltip Retaliation
+/startattack
+/cast Retaliation
+END
+VER 3 0000000000000009 "NewShieldBash" "132357"
+#showtooltip Shield Bash
+/startattack
+/cast Shield Bash
+END
+VER 3 000000000000000A "NewSunder" "132363"
+#showtooltip Sunder Armor
+/startattack
+/cancelaura Greater Blessing of Salvation
+/cancelaura Blessing of Salvation
+/cast Sunder Armor
+END
+VER 3 000000000000000B "NewSweeping" "132306"
+#showtooltip Sweeping Strikes
+/startattack
+/cast Sweeping Strikes
+END
+VER 3 000000000000000C "NewThunderClap" "132326"
+#showtooltip Thunder Clap
+/startattack
+/cast Thunder Clap
+END
+VER 3 000000000000000D "self bandage" "132093"
+/use [@mouseover] Heavy Runecloth Bandage
+END

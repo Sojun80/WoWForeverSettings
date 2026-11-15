@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: ForeverPort
+## Notes: One-time import of macros, keybinds and basic settings from the Classic Era install. Rerun with /fport.
+## SavedVariables: ForeverPortDB
+## SavedVariablesPerCharacter: ForeverPortCharDB
+
+ForeverPort.lua

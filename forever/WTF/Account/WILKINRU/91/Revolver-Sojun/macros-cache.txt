@@ -1,0 +1,41 @@
+VER 3 0100000000000001 "Backstab" "132090"
+#showtooltip Backstab
+/cast [stealth] Pick Pocket
+/cast Backstab
+/startattack [nostealth]
+END
+VER 3 0100000000000006 "cold dagger" "132114"
+#showtooltip Coldrage Dagger
+/equipslot 17 Coldrage Dagger
+/equipslot 17 Core Hound Tooth
+END
+VER 3 0100000000000003 "new ambush" "132090"
+#showtooltip Ambush
+/cast [stealth] Pick Pocket
+/cast Ambush
+END
+VER 3 0100000000000004 "new cheap" "132353"
+#showtooltip Cheap Shot
+/cast [stealth] Pick Pocket
+/cast Cheap Shot
+END
+VER 3 0100000000000009 "new garrote" "134400"
+#showtooltip Garrote
+/cast [stealth] Pick Pocket
+/cast Garrote
+END
+VER 3 0100000000000005 "pocket n run" "132159"
+/cast Pick Pocket
+/cast Ambush
+END
+VER 3 0100000000000002 "SS" "132157"
+#showtooltip Sinister Strike
+/startattack
+/cast Sinister Strike
+END
+VER 3 0100000000000007 "vael1" "132116"
+/castsequence reset=target Backstab, Backstab, Backstab, Backstab, Slice and Dice, Vanish, Ambush
+END
+VER 3 0100000000000008 "vael2" "132147"
+/castsequence reset=target Sinister Strike, Sinister Strike, Sinister Strike, Sinister Strike, Sinister Strike, Eviscerate
+END

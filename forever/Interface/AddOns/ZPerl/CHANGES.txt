@@ -1,0 +1,61 @@
+tag 3fff958ce8cc64769e753de7d5dd7d619ff52d42 v8.0.10
+Author:	Chairface30 <chairfaceserverop@gmail.com>
+Date:	Wed Nov 4 18:59:57 2026 -0500
+
+Z-Perl Unit Frames Forever v8.0.10
+
+commit f5cd47832d4bd106d0dba4764534fc90d65dcb39
+Author: Chairface30 <chairfaceserverop@gmail.com>
+Date:   Wed Nov 4 18:59:57 2026 -0500
+
+    Z-Perl Unit Frames Forever 8.0.10
+    
+    Co-Authored-By: Chairface Chippendale <chairfaceserverop@gmail.com>
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+commit 27bc4110962e707b54f07588859788413d75c567
+Author: Chairface30 <chairfaceserverop@gmail.com>
+Date:   Wed Nov 4 18:59:42 2026 -0500
+
+    Forever: no Lua errors from the hit indicator in combat
+    
+    UNIT_COMBAT hands over a secret amount in combat, and Blizzard's
+    CombatFeedback_OnCombatEvent compares it, throwing under ZPerl's taint;
+    the frames' own "damage > 0" flash check would have thrown next. The
+    player, target, party and pet frames now go through XPerl_CombatFeedback,
+    which skips the portrait number for a secret amount and still reports a
+    hit or heal for the flash.
+    
+    Co-Authored-By: Chairface Chippendale <chairfaceserverop@gmail.com>
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+commit 3886bc6fe2e930ad7f6a4893ecdd2295b6362f06
+Author: Chairface30 <chairfaceserverop@gmail.com>
+Date:   Mon Oct 12 13:03:18 2026 -0400
+
+    Remove the old-addon disabling and its leftovers
+    
+    ZPerl_Globals disabled PerlButton, WT_ZoningTimeFix, CT_PartyBuffs and
+    XPerl_GrimReaper at load. Through the C_AddOns GetAddOnInfo stand-in a
+    missing addon reads as enabled, so every login printed four "Disabled"
+    notices. The block is removed, with ZPerl_Init's silent
+    DisableAddOn("XPerl_TeamSpeak") and the unused XPerlUsageNameList in the
+    localization files.
+    
+    Co-Authored-By: Chairface Chippendale <chairfaceserverop@gmail.com>
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+commit 4b0436872921cef21edb86225a58c7f7ecb256ff
+Author: Chairface30 <chairfaceserverop@gmail.com>
+Date:   Mon Oct 12 12:57:35 2026 -0400
+
+    Forever: Hide Surnames option
+    
+    XPerlDB.hideSurname (unset = shown, so existing settings keep full
+    names): XPerl_SetUnitNameText shows the first name only and
+    XPerl_NameRoom stops widening frames for the surname. The checkbox sits
+    under the other general options and is hidden off Forever.
+    
+    Co-Authored-By: Chairface Chippendale <chairfaceserverop@gmail.com>
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+

@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="FOREVERPORT_TOGGLEFPS" header="FOREVERPORT">
+		ForeverPort_ToggleFPS()
+	</Binding>
+</Bindings>

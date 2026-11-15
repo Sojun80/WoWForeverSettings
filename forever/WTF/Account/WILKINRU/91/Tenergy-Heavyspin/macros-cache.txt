@@ -1,0 +1,6 @@
+VER 3 0100000000000001 "MB FrostBolt" "135846"
+#showtooltip Frostbolt
+/target Revolver
+/follow Revolver
+/cast [@targettarget,harm] [] Frostbolt
+END

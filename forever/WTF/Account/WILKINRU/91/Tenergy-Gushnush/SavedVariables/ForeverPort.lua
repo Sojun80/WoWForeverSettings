@@ -1,0 +1,4 @@
+
+ForeverPortCharDB = {
+["imported"] = true,
+}
