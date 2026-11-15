@@ -27,7 +27,7 @@ winget install --id Git.Git -e
 Clone this repo:
 
 ```powershell
-git clone http://wilkinsnas.local:30008/sojun/WoWForeverSettings.git "$HOME\WoWSync"
+git clone http://192.168.1.158:30008/sojun/WoWForeverSettings.git "$HOME\WoWSync"
 ```
 
 Start WoW Sync:
