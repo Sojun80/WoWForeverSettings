@@ -75,6 +75,11 @@ function Count-Commits([string]$range) { [int](Invoke-Git -Quiet rev-list --coun
 function Assert-Ready {
     $running = Get-Process -Name $GameProcs -ErrorAction SilentlyContinue
     if ($running) { throw 'World of Warcraft is running. Close the game first (it rewrites settings when it exits).' }
+    # Give this clone its own identity and fast-forward-only pulls, so a manual
+    # "git pull" never stops to ask for a name or tries to merge snapshots.
+    & git -C $Repo config user.name WoWSync
+    & git -C $Repo config user.email "wowsync@$env:COMPUTERNAME"
+    & git -C $Repo config pull.ff only
     $s = Load-Settings
     if (-not $s.GameDir -or -not (Test-Path (Join-Path $s.GameDir 'Wow.exe'))) {
         throw 'The game folder is not set. Pick your _forever_ folder first.'
