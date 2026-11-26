@@ -1,40 +1,10 @@
 local _, GQ = ...
+local L = GQ.L
 
 GQ.Data = GQ.Data or {}
 
--- A few Forever pins that stay in the hunt beside the scored lists.
--- Paladin and warrior levels 1-9 come from the scorer, same as the other classes.
-
-local SPEC_HOLY = { holy = true }
-local SPEC_SHADOW = { shadow = true }
-local HORDE = { Horde = true }
-local SHAMAN_CLASS = { SHAMAN = true }
-local SPEC_ELEMENTAL = { elemental = true }
-local SPEC_ENHANCEMENT = { enhancement = true }
-local SPEC_ENHANCEMENT_TANK = { enhancement_tank = true }
-local SPEC_ENHANCEMENT_ALL = { enhancement = true, enhancement_tank = true }
-local SPEC_RESTORATION = { restoration = true }
-local MAGE_CLASS = { MAGE = true }
-local SPEC_MAGE_ALL = { frost = true, fire = true, arcane = true }
-local SPEC_FROST = { frost = true }
-local SPEC_FIRE = { fire = true }
-local SPEC_ARCANE = { arcane = true }
-local WARLOCK_CLASS = { WARLOCK = true }
-local SPEC_WARLOCK_ALL = { affliction = true, demonology = true, destruction = true }
-local SPEC_AFF_DEMO = { affliction = true, demonology = true }
-local SPEC_DESTRUCTION = { destruction = true }
-local DRUID_CLASS = { DRUID = true }
-local SPEC_DRUID_ALL = { bear = true, feral = true, balance = true, restoration = true }
-local SPEC_BEAR_BALANCE = { bear = true, balance = true }
-local SPEC_BALANCE = { balance = true }
-local SPEC_DRUID_RESTO = { restoration = true }
-local SPEC_BAL_RESTO = { balance = true, restoration = true }
-local ROGUE_CLASS = { ROGUE = true }
-local PRIEST_CLASS = { PRIEST = true }
-local SPEC_DISC = { discipline = true }
-local SPEC_HOLY_DISC = { holy = true, discipline = true }
-local HUNTER_CLASS = { HUNTER = true }
-local SPEC_HUNTER_ALL = { beast_mastery = true, marksmanship = true, survival = true }
+-- Hunt rows live in the class addons. The old Horde starter pins
+-- (foreverDelta) duplicated items the scorer already emits.
 
 -- Second ring-slot milestone: level 10 band adds more Finger upgrades.
 GQ.Data.RING_SLOT_2_MILESTONE_LEVEL = 10
@@ -65,993 +35,7 @@ local PROFESSION_ITEM_NAMES = {
     [254009] = "Golden Slippers",
     [254007] = "Black Slippers",
 }
-
-GQ.Data.entries = {
-    -- Forever phase-4 deltas (Horde shaman). Seen in the beta notebook with
-    -- item IDs + tooltips. foreverDelta keeps them in the hunt across generated
-    -- per-level bands; Compare still takes the top 3 by pipelineScore.
-    {
-        id = "forever_horde_shaman_ranged_windcarved_effigy",
-        itemId = 263412,
-        slot = "Ranged",
-        minLevel = 1,
-        maxLevel = 51,
-        classes = SHAMAN_CLASS,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.5,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Shen'dar Village on Zephras Isle. Shaman totem: Lightning Bolt costs 5 less mana. Fills the relic slot until Totem of Rage (52).",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_waist_skychain_belt",
-        itemId = 257272,
-        slot = "Waist",
-        minLevel = 1,
-        maxLevel = 9,
-        classes = SHAMAN_CLASS,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.38,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Thendal Village on Zephras Isle. Mail waist, 38 armor — more armor than the Classic grey/white belts in this band.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_feet_thendal_ranger_shoes",
-        itemId = 257257,
-        slot = "Feet",
-        minLevel = 1,
-        maxLevel = 9,
-        classes = SHAMAN_CLASS,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.46,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Thendal Village on Zephras Isle. Mail feet, 46 armor — beats the Classic 1–9 leather greys on armor alone.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_legs_highlands_mail",
-        itemId = 263423,
-        slot = "Legs",
-        minLevel = 1,
-        maxLevel = 4,
-        classes = SHAMAN_CLASS,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.71,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Shen'dar Village on Zephras Isle. Mail legs, 71 armor. Burnt Leather Breeches take over at 5.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_ele_waist_arcanist_sash",
-        itemId = 253885,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 19,
-        classes = SHAMAN_CLASS,
-        specs = SPEC_ELEMENTAL,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 5.74,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Arcanist's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Mana Potion. +3 Intellect, +3 Stamina, +4 spell power. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_ele_waist_ardent_sash",
-        itemId = 253887,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 17,
-        classes = SHAMAN_CLASS,
-        specs = SPEC_ELEMENTAL,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 3.69,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Ardent's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 12 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Healing Potion. +3 Intellect, +3 Spirit, +6 healing / +2 spell damage. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_resto_waist_ardent_sash",
-        itemId = 253887,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 35,
-        classes = SHAMAN_CLASS,
-        specs = SPEC_RESTORATION,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 9.39,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Ardent's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 12 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Healing Potion. +3 Intellect, +3 Spirit, +6 healing / +2 spell damage. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_resto_waist_arcanist_sash",
-        itemId = 253885,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 17,
-        classes = SHAMAN_CLASS,
-        specs = SPEC_RESTORATION,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 3.24,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Arcanist's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Mana Potion. +3 Intellect, +3 Stamina, +4 spell power. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_ele_feet_strange_copper",
-        itemId = 250621,
-        slot = "Feet",
-        minLevel = 10,
-        maxLevel = 26,
-        classes = SHAMAN_CLASS,
-        specs = SPEC_ELEMENTAL,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 5.95,
-        sourceType = "profession",
-        profession = "Blacksmithing",
-        instructions = "Craft Strange Copper Boots (Blacksmithing). Recipe in Shen'dar Village, Zephras Isle. 2 Copper Bar, 2 Light Leather. +4 Stamina, +5 spell power. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_ele_feet_glowing_copper",
-        itemId = 250482,
-        slot = "Feet",
-        minLevel = 10,
-        maxLevel = 26,
-        classes = SHAMAN_CLASS,
-        specs = SPEC_ELEMENTAL,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 5.35,
-        sourceType = "profession",
-        profession = "Blacksmithing",
-        instructions = "Craft Glowing Copper Boots (Blacksmithing). Recipe in Shen'dar Village, Zephras Isle. 2 Copper Bar, 2 Light Leather. +4 Intellect, +9 healing / +3 spell damage. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_resto_feet_glowing_copper",
-        itemId = 250482,
-        slot = "Feet",
-        minLevel = 10,
-        maxLevel = 44,
-        classes = SHAMAN_CLASS,
-        specs = SPEC_RESTORATION,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 12.65,
-        sourceType = "profession",
-        profession = "Blacksmithing",
-        instructions = "Craft Glowing Copper Boots (Blacksmithing). Recipe in Shen'dar Village, Zephras Isle. 2 Copper Bar, 2 Light Leather. +4 Intellect, +9 healing / +3 spell damage. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_resto_feet_strange_copper",
-        itemId = 250621,
-        slot = "Feet",
-        minLevel = 10,
-        maxLevel = 13,
-        classes = SHAMAN_CLASS,
-        specs = SPEC_RESTORATION,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 2.45,
-        sourceType = "profession",
-        profession = "Blacksmithing",
-        instructions = "Craft Strange Copper Boots (Blacksmithing). Recipe in Shen'dar Village, Zephras Isle. 2 Copper Bar, 2 Light Leather. +4 Stamina, +5 spell power. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_enh_feet_gemmed_copper",
-        itemId = 250620,
-        slot = "Feet",
-        minLevel = 10,
-        maxLevel = 14,
-        classes = SHAMAN_CLASS,
-        specs = SPEC_ENHANCEMENT_ALL,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 4.15,
-        sourceType = "profession",
-        profession = "Blacksmithing",
-        instructions = "Craft Gemmed Copper Boots (Blacksmithing). Recipe in Shen'dar Village, Zephras Isle. 2 Copper Bar, 2 Malachite, 4 Light Leather. +4 Strength, +4 Stamina. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_shaman_enh_feet_strange_copper",
-        itemId = 250621,
-        slot = "Feet",
-        minLevel = 10,
-        maxLevel = 10,
-        classes = SHAMAN_CLASS,
-        specs = SPEC_ENHANCEMENT,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 1.15,
-        sourceType = "profession",
-        profession = "Blacksmithing",
-        instructions = "Craft Strange Copper Boots (Blacksmithing). Recipe in Shen'dar Village, Zephras Isle. 2 Copper Bar, 2 Light Leather. +4 Stamina, +5 spell power. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-
-    -- Forever phase-4 deltas (Horde mage). Cloth only. Mail copper boots
-    -- and armor-only Skyborne whites do not beat the Classic cloth list.
-    {
-        id = "forever_horde_mage_waist_arcanist_sash",
-        itemId = 253885,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 19,
-        classes = MAGE_CLASS,
-        specs = SPEC_MAGE_ALL,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 5.72,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Arcanist's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Mana Potion. +3 Intellect, +3 Stamina, +4 spell power. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_mage_waist_ardent_sash",
-        itemId = 253887,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 17,
-        classes = MAGE_CLASS,
-        specs = SPEC_MAGE_ALL,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 3.72,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Ardent's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 12 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Healing Potion. +3 Intellect, +3 Spirit, +6 healing / +2 spell damage. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_mage_frost_feet_frothing",
-        itemId = 254003,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 44,
-        classes = MAGE_CLASS,
-        specs = SPEC_FROST,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 16.25,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Frothing Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Mageweave, 4 Heavy Silken Thread, 2 Magenta Dye, 2 Cerulean Dye. +7 Intellect, +6 Stamina, +4 Spirit, +13 Frost damage. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_mage_arcane_feet_frothing",
-        itemId = 254003,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 37,
-        classes = MAGE_CLASS,
-        specs = SPEC_ARCANE,
-        factions = HORDE,
-        curatedRank = 3,
-        foreverDelta = true,
-        pipelineScore = 9.19,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Frothing Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Mageweave, 4 Heavy Silken Thread, 2 Magenta Dye, 2 Cerulean Dye. +13 Frost damage also scores for Arcane. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_mage_fire_feet_fiery",
-        itemId = 254005,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 43,
-        classes = MAGE_CLASS,
-        specs = SPEC_FIRE,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 16.25,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Fiery Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Mageweave, 4 Heavy Silken Thread, 2 Magenta Dye, 2 Cerulean Dye. +7 Intellect, +6 Stamina, +4 Spirit, +13 Fire damage. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_mage_feet_gilded",
-        itemId = 254001,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 39,
-        classes = MAGE_CLASS,
-        specs = SPEC_MAGE_ALL,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 11.29,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Gilded Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Mageweave, 4 Heavy Silken Thread, 2 Magenta Dye, 2 Cerulean Dye. +7 Intellect, +6 Stamina, +4 Spirit, +7 spell power. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_mage_arcane_feet_golden",
-        itemId = 254009,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 39,
-        classes = MAGE_CLASS,
-        specs = SPEC_ARCANE,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 11.14,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Golden Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Mageweave, 4 Heavy Silken Thread, 2 Magenta Dye, 2 Cerulean Dye. +7 Intellect, +6 Stamina, +4 Spirit, +13 Arcane damage. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-
-    -- Forever phase-4 deltas (Horde warlock). Cloth only; 1-9 has no notebook winner.
-    {
-        id = "forever_horde_warlock_waist_arcanist_sash",
-        itemId = 253885,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 19,
-        classes = WARLOCK_CLASS,
-        specs = SPEC_WARLOCK_ALL,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 5.81,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Arcanist's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Mana Potion. +3 Intellect, +3 Stamina, +4 spell power. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_warlock_waist_ardent_sash",
-        itemId = 253887,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 17,
-        classes = WARLOCK_CLASS,
-        specs = SPEC_WARLOCK_ALL,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 3.72,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Ardent's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 12 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Healing Potion. +3 Intellect, +3 Spirit, +6 healing / +2 spell damage. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_warlock_shadow_feet_black",
-        itemId = 254007,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 44,
-        classes = WARLOCK_CLASS,
-        specs = SPEC_AFF_DEMO,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 16.18,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Black Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. +7 Intellect, +6 Stamina, +4 Spirit, +13 Shadow damage. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_warlock_dest_feet_black",
-        itemId = 254007,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 39,
-        classes = WARLOCK_CLASS,
-        specs = SPEC_DESTRUCTION,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 12.42,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Black Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. +7 Intellect, +6 Stamina, +4 Spirit, +13 Shadow damage. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_warlock_feet_gilded",
-        itemId = 254001,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 39,
-        classes = WARLOCK_CLASS,
-        specs = SPEC_WARLOCK_ALL,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 11.62,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Gilded Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Mageweave, 4 Heavy Silken Thread, 2 Magenta Dye, 2 Cerulean Dye. +7 Intellect, +6 Stamina, +4 Spirit, +7 spell power. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_warlock_dest_feet_fiery",
-        itemId = 254005,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 37,
-        classes = WARLOCK_CLASS,
-        specs = SPEC_DESTRUCTION,
-        factions = HORDE,
-        curatedRank = 3,
-        foreverDelta = true,
-        pipelineScore = 9.17,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Fiery Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Mageweave, 4 Heavy Silken Thread, 2 Magenta Dye, 2 Cerulean Dye. +13 Fire damage is the Destruction off-school. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-
-    -- Forever phase-4 deltas (Horde druid). Idol fills an empty relic slot.
-    -- Cloth rares are Balance/Restoration only; feral/bear keep leather.
-    {
-        id = "forever_horde_druid_ranged_windcharged_leaf",
-        itemId = 263411,
-        slot = "Ranged",
-        minLevel = 1,
-        maxLevel = 51,
-        classes = DRUID_CLASS,
-        specs = SPEC_DRUID_ALL,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.5,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Shen'dar Village on Zephras Isle. Druid idol: shapeshifting costs 40 less mana. Fills the relic slot until the Classic idols (52+).",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_druid_ranged_windcharged_leaf_late_casters",
-        itemId = 263411,
-        slot = "Ranged",
-        minLevel = 52,
-        maxLevel = 59,
-        classes = DRUID_CLASS,
-        specs = SPEC_BEAR_BALANCE,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.5,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Shen'dar Village on Zephras Isle. Druid idol: shapeshifting costs 40 less mana. Bear and Balance have no Classic idol until 60.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_druid_ranged_windcharged_leaf_late_resto",
-        itemId = 263411,
-        slot = "Ranged",
-        minLevel = 52,
-        maxLevel = 56,
-        classes = DRUID_CLASS,
-        specs = SPEC_DRUID_RESTO,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.5,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Shen'dar Village on Zephras Isle. Druid idol: shapeshifting costs 40 less mana. Restoration's first Classic idol is 57.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_druid_balance_waist_arcanist_sash",
-        itemId = 253885,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 19,
-        classes = DRUID_CLASS,
-        specs = SPEC_BALANCE,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 5.46,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Arcanist's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Mana Potion. +3 Intellect, +3 Stamina, +4 spell power. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_druid_resto_waist_arcanist_sash",
-        itemId = 253885,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 17,
-        classes = DRUID_CLASS,
-        specs = SPEC_DRUID_RESTO,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 3.10,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Arcanist's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Mana Potion. +3 Intellect, +3 Stamina, +4 spell power. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_druid_resto_waist_ardent_sash",
-        itemId = 253887,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 35,
-        classes = DRUID_CLASS,
-        specs = SPEC_DRUID_RESTO,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 9.33,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Ardent's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 12 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Healing Potion. +3 Intellect, +3 Spirit, +6 healing / +2 spell damage. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_druid_balance_waist_ardent_sash",
-        itemId = 253887,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 17,
-        classes = DRUID_CLASS,
-        specs = SPEC_BALANCE,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 3.50,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Ardent's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 12 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Healing Potion. +3 Intellect, +3 Spirit, +6 healing / +2 spell damage. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_druid_resto_feet_gilded",
-        itemId = 254001,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 50,
-        classes = DRUID_CLASS,
-        specs = SPEC_DRUID_RESTO,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 27.61,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Gilded Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Mageweave, 4 Heavy Silken Thread, 2 Magenta Dye, 2 Cerulean Dye. +7 Intellect, +6 Stamina, +4 Spirit, +20 healing / +7 spell damage. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_druid_balance_feet_gilded",
-        itemId = 254001,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 39,
-        classes = DRUID_CLASS,
-        specs = SPEC_BALANCE,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 10.72,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Gilded Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Mageweave, 4 Heavy Silken Thread, 2 Magenta Dye, 2 Cerulean Dye. +7 Intellect, +6 Stamina, +4 Spirit, +7 spell power. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-
-    -- Forever phase-4 deltas (Horde rogue). Leather only; cloth/mail and
-    -- white 2.0-dps weapons lose to Early 1-9. No 10+ notebook winner.
-    {
-        id = "forever_horde_rogue_chest_bandits_jerkin",
-        itemId = 263421,
-        slot = "Chest",
-        minLevel = 1,
-        maxLevel = 2,
-        classes = ROGUE_CLASS,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.205,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Shen'dar Village on Zephras Isle. Leather chest, 41 armor — more than the Classic grey vests in this band.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_rogue_chest_bandits_jerkin_l3",
-        itemId = 263421,
-        slot = "Chest",
-        minLevel = 3,
-        maxLevel = 3,
-        classes = ROGUE_CLASS,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 0.205,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Shen'dar Village on Zephras Isle. Leather chest, 41 armor. Rank 2 at 3 behind Handstitched Leather Vest.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_rogue_wrist_vuldren_hide",
-        itemId = 257280,
-        slot = "Wrist",
-        minLevel = 1,
-        maxLevel = 2,
-        classes = ROGUE_CLASS,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.075,
-        sourceType = "quest_reward",
-        instructions = "Binds when picked up. Leather wrist, 15 armor — more than the Classic grey bracers in this band. Seen in Shen'dar Village on Zephras Isle.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_rogue_wrist_vuldren_hide_l3",
-        itemId = 257280,
-        slot = "Wrist",
-        minLevel = 3,
-        maxLevel = 3,
-        classes = ROGUE_CLASS,
-        factions = HORDE,
-        curatedRank = 3,
-        foreverDelta = true,
-        pipelineScore = 0.075,
-        sourceType = "quest_reward",
-        instructions = "Binds when picked up. Leather wrist, 15 armor. Rank 3 at 3 behind the first +stat bracers.",
-        zone = "Zephras Isle",
-    },
-
-    -- Forever phase-4 deltas (Horde priest). Cloth only; 1-9 has no notebook
-    -- winner (armor-only whites lose to the Classic cloth list). Radiant /
-    -- Fiery / Frothing / Golden slippers are the wrong school.
-    {
-        id = "forever_horde_priest_holy_waist_ardent_sash",
-        itemId = 253887,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 37,
-        classes = PRIEST_CLASS,
-        specs = SPEC_HOLY,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 10.27,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Ardent's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 12 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Healing Potion. +3 Intellect, +3 Spirit, +6 healing / +2 spell damage. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_priest_disc_waist_ardent_sash",
-        itemId = 253887,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 43,
-        classes = PRIEST_CLASS,
-        specs = SPEC_DISC,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 10.06,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Ardent's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 12 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Healing Potion. +3 Intellect, +3 Spirit, +6 healing / +2 spell damage. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_priest_heal_waist_arcanist_sash",
-        itemId = 253885,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 16,
-        classes = PRIEST_CLASS,
-        specs = SPEC_HOLY_DISC,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 3.16,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Arcanist's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Mana Potion. +3 Intellect, +3 Stamina, +4 spell power. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_priest_shadow_waist_arcanist_sash",
-        itemId = 253885,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 19,
-        classes = PRIEST_CLASS,
-        specs = SPEC_SHADOW,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 5.57,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Arcanist's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Mana Potion. +3 Intellect, +3 Stamina, +4 spell power. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_priest_shadow_waist_ardent_sash",
-        itemId = 253887,
-        slot = "Waist",
-        minLevel = 10,
-        maxLevel = 17,
-        classes = PRIEST_CLASS,
-        specs = SPEC_SHADOW,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 3.87,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Novice Ardent's Sash (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 12 Bolt of Linen Cloth, 2 Fine Thread, 2 Minor Healing Potion. +3 Intellect, +3 Spirit, +6 healing / +2 spell damage. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_priest_heal_feet_gilded",
-        itemId = 254001,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 50,
-        classes = PRIEST_CLASS,
-        specs = SPEC_HOLY_DISC,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 29.17,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Gilded Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Mageweave, 4 Heavy Silken Thread, 2 Magenta Dye, 2 Cerulean Dye. +7 Intellect, +6 Stamina, +4 Spirit, +20 healing / +7 spell damage. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_priest_shadow_feet_black",
-        itemId = 254007,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 44,
-        classes = PRIEST_CLASS,
-        specs = SPEC_SHADOW,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 16.69,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Black Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. +7 Intellect, +6 Stamina, +4 Spirit, +13 Shadow damage. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_priest_shadow_feet_gilded",
-        itemId = 254001,
-        slot = "Feet",
-        minLevel = 30,
-        maxLevel = 39,
-        classes = PRIEST_CLASS,
-        specs = SPEC_SHADOW,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 11.34,
-        sourceType = "profession",
-        profession = "Tailoring",
-        instructions = "Craft Gilded Slippers (Tailoring). Recipe in Shen'dar Village, Zephras Isle. 8 Bolt of Mageweave, 4 Heavy Silken Thread, 2 Magenta Dye, 2 Cerulean Dye. +7 Intellect, +6 Stamina, +4 Spirit, +7 spell power. Requires level 30.",
-        zone = "Zephras Isle",
-    },
-
-    -- Forever phase-4 deltas (Horde hunter). Mail whites win 1–9 on armor;
-    -- leather Jerkin/bracers still beat the grey pile. Ranged/melee whites
-    -- lose to Classic bows and 2H. No caster sash. Copper boots win at 10.
-    {
-        id = "forever_horde_hunter_waist_skychain_belt",
-        itemId = 257272,
-        slot = "Waist",
-        minLevel = 1,
-        maxLevel = 9,
-        classes = HUNTER_CLASS,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.19,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Thendal Village on Zephras Isle. Mail waist, 38 armor — more armor than the Classic grey/white belts in this band.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_hunter_feet_thendal_ranger_shoes",
-        itemId = 257257,
-        slot = "Feet",
-        minLevel = 1,
-        maxLevel = 9,
-        classes = HUNTER_CLASS,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.23,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Thendal Village on Zephras Isle. Mail feet, 46 armor — beats the Classic 1–9 leather greys on armor alone.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_hunter_legs_highlands_mail",
-        itemId = 263423,
-        slot = "Legs",
-        minLevel = 1,
-        maxLevel = 4,
-        classes = HUNTER_CLASS,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.355,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Shen'dar Village on Zephras Isle. Mail legs, 71 armor. Burnt Leather Breeches take over at 5.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_hunter_chest_watchers_mail",
-        itemId = 263410,
-        slot = "Chest",
-        minLevel = 1,
-        maxLevel = 4,
-        classes = HUNTER_CLASS,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.335,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Thendal Village on Zephras Isle. Mail chest, 67 armor. +stat leather vests take over at 5.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_hunter_chest_bandits_jerkin",
-        itemId = 263421,
-        slot = "Chest",
-        minLevel = 1,
-        maxLevel = 2,
-        classes = HUNTER_CLASS,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 0.199,
-        sourceType = "quest_reward",
-        instructions = "Quest reward in Shen'dar Village on Zephras Isle. Leather chest, 41 armor. Rank 2 behind Watcher's Mail Chest.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_hunter_wrist_vuldren_hide",
-        itemId = 257280,
-        slot = "Wrist",
-        minLevel = 1,
-        maxLevel = 2,
-        classes = HUNTER_CLASS,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 0.073,
-        sourceType = "quest_reward",
-        instructions = "Binds when picked up. Leather wrist, 15 armor — more than the Classic grey bracers in this band. Seen in Shen'dar Village on Zephras Isle.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_hunter_wrist_vuldren_hide_l3",
-        itemId = 257280,
-        slot = "Wrist",
-        minLevel = 3,
-        maxLevel = 3,
-        classes = HUNTER_CLASS,
-        factions = HORDE,
-        curatedRank = 3,
-        foreverDelta = true,
-        pipelineScore = 0.073,
-        sourceType = "quest_reward",
-        instructions = "Binds when picked up. Leather wrist, 15 armor. Rank 3 at 3 behind the first +stat bracers.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_hunter_feet_gemmed_copper",
-        itemId = 250620,
-        slot = "Feet",
-        minLevel = 10,
-        maxLevel = 10,
-        classes = HUNTER_CLASS,
-        specs = SPEC_HUNTER_ALL,
-        factions = HORDE,
-        curatedRank = 1,
-        foreverDelta = true,
-        pipelineScore = 1.145,
-        sourceType = "profession",
-        profession = "Blacksmithing",
-        instructions = "Craft Gemmed Copper Boots (Blacksmithing). Recipe in Shen'dar Village, Zephras Isle. 2 Copper Bar, 2 Malachite, 4 Light Leather. +4 Strength, +4 Stamina, 109 armor. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_hunter_feet_glowing_copper",
-        itemId = 250482,
-        slot = "Feet",
-        minLevel = 10,
-        maxLevel = 10,
-        classes = HUNTER_CLASS,
-        specs = SPEC_HUNTER_ALL,
-        factions = HORDE,
-        curatedRank = 2,
-        foreverDelta = true,
-        pipelineScore = 1.145,
-        sourceType = "profession",
-        profession = "Blacksmithing",
-        instructions = "Craft Glowing Copper Boots (Blacksmithing). Recipe in Shen'dar Village, Zephras Isle. 2 Copper Bar, 2 Light Leather. +4 Intellect, 109 armor. Requires level 10.",
-        zone = "Zephras Isle",
-    },
-    {
-        id = "forever_horde_hunter_feet_gemmed_copper_l11",
-        itemId = 250620,
-        slot = "Feet",
-        minLevel = 11,
-        maxLevel = 12,
-        classes = HUNTER_CLASS,
-        specs = SPEC_HUNTER_ALL,
-        factions = HORDE,
-        curatedRank = 3,
-        foreverDelta = true,
-        pipelineScore = 1.145,
-        sourceType = "profession",
-        profession = "Blacksmithing",
-        instructions = "Craft Gemmed Copper Boots (Blacksmithing). Recipe in Shen'dar Village, Zephras Isle. 2 Copper Bar, 2 Malachite, 4 Light Leather. +4 Strength, +4 Stamina, 109 armor. Rank 3 at 11–12 behind Agility-suffix boots.",
-        zone = "Zephras Isle",
-    },
-
-    -- Forever phase-4 deltas (Horde paladin). Mail whites are close on the
-    -- 0.02 armor weight. No Forever libram in the notebook (empty relic until
-    -- Classic librams). Holy takes cloth sashes / Gilded; ret/prot take copper boots.
-                                                        
-    -- Forever phase-4 deltas (Horde warrior). Mail whites on the 0.03 armor
-    -- weight. Gemmed Copper Boots for all specs; prot also keeps Strange.
-    -- Cloth sashes and white weapons lose. No relic slot.
-                                    
-}
+GQ.Data.entries = {}
 
 local SLOT_TO_INVENTORY = {
     Head = 1,
@@ -1217,7 +201,7 @@ function GQ.Data:AppendDatamineNotice(tooltip, entry)
     if not tooltip or not self:NeedsDatamineNotice(entry) then
         return
     end
-    tooltip:AddLine("Has not been datamined yet", 1, 0.82, 0)
+    tooltip:AddLine(L["Has not been datamined yet"], 1, 0.82, 0)
 end
 
 function GQ.Data:PruneMissingForever()
@@ -1239,8 +223,18 @@ function GQ.Data:BuildIndex()
     self:PruneMissingForever()
     self.bySlot = {}
     self.byItemId = {}
-    self.byId = {}
-    self.byClass = {}
+    -- Curated/custom IDs are indexed directly. Generated IDs are resolved from
+    -- the existing item bucket when first used, then cached until the rebuild.
+    -- This keeps legacy saved hunt IDs without storing every generated string.
+    self.byId = setmetatable({}, {
+        __index = function(index, id)
+            local entry = self:ResolveGeneratedEntryId(id)
+            if entry then
+                rawset(index, id, entry)
+            end
+            return entry
+        end,
+    })
     self.byClassSlot = {}
     self.byClassSlotSpec = {}
     for _, entry in ipairs(self.entries) do
@@ -1249,13 +243,12 @@ function GQ.Data:BuildIndex()
         table.insert(self.bySlot[slot], entry)
         self.byItemId[entry.itemId] = self.byItemId[entry.itemId] or {}
         table.insert(self.byItemId[entry.itemId], entry)
-        if entry.id then
+        local mt = getmetatable(entry)
+        if not (mt and mt.__gqCompact) and entry.id then
             self.byId[entry.id] = entry
         end
         if entry.classes then
             for classFile in pairs(entry.classes) do
-                self.byClass[classFile] = self.byClass[classFile] or {}
-                table.insert(self.byClass[classFile], entry)
                 self.byClassSlot[classFile] = self.byClassSlot[classFile] or {}
                 self.byClassSlot[classFile][slot] = self.byClassSlot[classFile][slot] or {}
                 table.insert(self.byClassSlot[classFile][slot], entry)
@@ -1292,8 +285,15 @@ function GQ.Data:GetClassSlotEntryList(slotName)
     if specMap then
         local spec = GQ.GetEffectiveSpec and GQ:GetEffectiveSpec()
         local cacheKey = tostring(spec or "")
-        if specMap._lookup and specMap._lookupKey == cacheKey then
-            return specMap._lookup
+        -- One list per spec. The other-spec tooltip ranks ask for several
+        -- specs in a row, and one shared slot rebuilt the copy on each ask.
+        local lookups = specMap._lookups
+        if not lookups then
+            lookups = {}
+            specMap._lookups = lookups
+        end
+        if lookups[cacheKey] then
+            return lookups[cacheKey]
         end
         local specList = spec and specMap[spec]
         local anyList = specMap._any
@@ -1309,8 +309,7 @@ function GQ.Data:GetClassSlotEntryList(slotName)
         else
             lookup = specList or anyList or {}
         end
-        specMap._lookup = lookup
-        specMap._lookupKey = cacheKey
+        lookups[cacheKey] = lookup
         return lookup
     end
     if classFile and self.byClassSlot and self.byClassSlot[classFile] then
@@ -1324,6 +323,71 @@ function GQ.Data:GetEntriesByItemId(itemId)
         return {}
     end
     return self.byItemId and self.byItemId[itemId] or {}
+end
+
+-- At most `limit` generic world drops for one slot at this level, class,
+-- faction, and spec. Packed catalogs replace this with a scan that builds
+-- only those rows. This fallback is the already-loaded class arrays.
+function GQ.Data:WorldDropSlotEntries(slotName, limit)
+    limit = limit or 10
+    local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
+    local spec = GQ.GetEffectiveSpec and GQ:GetEffectiveSpec()
+    local level = (GQ.GetEffectiveLevel and GQ:GetEffectiveLevel()) or 1
+    local ranges = self.genericWorldDropRanges
+    if not classFile or not spec or type(ranges) ~= "table" then
+        return {}
+    end
+    local best = {}
+    local seen = {}
+    local function consider(entry)
+        if not entry or not entry.itemId or seen[entry.itemId] then
+            return
+        end
+        if type(ranges[entry.itemId]) ~= "table" then
+            return
+        end
+        if not self:EntryMatchesPlayer(entry) then
+            return
+        end
+        if level < (entry.minLevel or 1) or level > (entry.maxLevel or level) then
+            return
+        end
+        local fact = self:GetItemFact(entry.itemId)
+        local req = fact and fact.reqLevel
+        if type(req) == "number" and req > 1 and req > level then
+            return
+        end
+        seen[entry.itemId] = true
+        local score = entry.pipelineScore or 0
+        if #best >= limit and score <= (best[#best].pipelineScore or 0) then
+            return
+        end
+        best[#best + 1] = entry
+        table.sort(best, function(a, b)
+            return (a.pipelineScore or 0) > (b.pipelineScore or 0)
+        end)
+        if #best > limit then
+            best[limit + 1] = nil
+        end
+    end
+    local map = self.byClassSlotSpec and self.byClassSlotSpec[classFile]
+    local keys = self:GetCandidateSlotKeys(slotName) or { slotName }
+    for i = 1, #keys do
+        local slotMap = map and map[self:NormalizeSlotName(keys[i])]
+        local rows = slotMap and slotMap[spec]
+        if rows then
+            for r = 1, #rows do
+                consider(rows[r])
+            end
+        end
+        local anyRows = slotMap and slotMap._any
+        if anyRows then
+            for r = 1, #anyRows do
+                consider(anyRows[r])
+            end
+        end
+    end
+    return best
 end
 
 -- Searched in this order. Names, not a table built per call: list building
@@ -1434,25 +498,24 @@ function GQ.Data:GetItemDisplayName(itemId)
         return clientName
     end
 
+    local localized = GQ.LocaleActive and GQ.LocaleItemNames and GQ.LocaleItemNames[itemId]
+    if localized then
+        return localized
+    end
+
     local fact = self:GetItemFact(itemId)
     if fact and fact.name and not self:IsPlaceholderItemName(fact.name, itemId) then
-        return fact.name
+        return GQ.TN("item", fact.name)
     end
 
     local audit = self:GetForeverAudit(itemId)
     if audit and audit.name and not self:IsPlaceholderItemName(audit.name, itemId) then
-        return audit.name
+        return GQ.TN("item", audit.name)
     end
 
     local prof = PROFESSION_ITEM_NAMES[itemId]
     if prof and not self:IsPlaceholderItemName(prof, itemId) then
-    local clientName
-    if GetItemInfo then
-        local ok, name = pcall(GetItemInfo, itemId)
-        if ok then
-            clientName = name
-        end
-    end
+        return GQ.TN("item", prof)
     end
 
     return nil
@@ -1466,13 +529,51 @@ function GQ.Data:GetEntryDisplayName(entry)
     local base = self:GetItemDisplayName(entry.itemId) or ("Item " .. tostring(entry.itemId))
     local suffix = entry.suffix
     if suffix and suffix ~= "" then
-        suffix = tostring(suffix)
-        if suffix:sub(1, 1) == " " then
-            return base .. suffix
-        end
+        suffix = L[(tostring(suffix):gsub("^%s+", ""))]
         return base .. " " .. suffix
     end
 
+    return base
+end
+
+-- The name to print when a language pack is on. Matching a looted item
+-- still uses GetEntryDisplayName, which follows the client.
+function GQ.Data:LocaleItemName(itemId)
+    if not itemId or not GQ.LocaleActive then
+        return nil
+    end
+    local localized = GQ.LocaleItemNames and GQ.LocaleItemNames[itemId]
+    if type(localized) == "string" and localized ~= "" and not self:IsPlaceholderItemName(localized, itemId) then
+        return localized
+    end
+    local fact = self.GetItemFact and self:GetItemFact(itemId)
+    local english = fact and fact.name
+    if (not english or english == "") and self.GetForeverAudit then
+        local audit = self:GetForeverAudit(itemId)
+        english = audit and audit.name
+    end
+    if english and not self:IsPlaceholderItemName(english, itemId) then
+        local translated = GQ.TN("item", english)
+        if translated and translated ~= english then
+            return translated
+        end
+    end
+    return nil
+end
+
+function GQ.Data:ShownEntryName(entry)
+    if not entry then
+        return nil
+    end
+    local base = self:LocaleItemName(entry.itemId) or self:GetItemDisplayName(entry.itemId)
+    if not base or base == "" then
+        return nil
+    end
+    local suffix = entry.suffix
+    if suffix and suffix ~= "" then
+        suffix = L[(tostring(suffix):gsub("^%s+", ""))]
+        return base .. " " .. suffix
+    end
     return base
 end
 
@@ -1532,12 +633,16 @@ function GQ.Data:SanitizeText(text)
     text = text:gsub("\226\128\152", "'") -- left single quote
     text = text:gsub("\226\128\153", "'") -- right single quote
     text = text:gsub("\194\160", " ")
-    text = text:gsub("\147", "'") -- cp1252 left double quote
-    text = text:gsub("\148", "'") -- cp1252 right double quote
-    text = text:gsub("\145", "'")
-    text = text:gsub("\146", "'")
-    text = text:gsub("\151", "-")
-    text = text:gsub("\150", "-")
+    -- Stray cp1252 bytes, only after an ASCII byte. The same bytes are UTF-8
+    -- continuation bytes inside French letters (oe ligature C5 93, O circumflex C3 94).
+    text = "\0" .. text
+    text = text:gsub("([%z\1-\127])\147", "%1'") -- cp1252 left double quote
+    text = text:gsub("([%z\1-\127])\148", "%1'") -- cp1252 right double quote
+    text = text:gsub("([%z\1-\127])\145", "%1'")
+    text = text:gsub("([%z\1-\127])\146", "%1'")
+    text = text:gsub("([%z\1-\127])\151", "%1-")
+    text = text:gsub("([%z\1-\127])\150", "%1-")
+    text = text:sub(2)
     -- Wowhead quest text keeps HTML entities. &nbsp; is a space, and
     -- &lt;name&gt; is the character. Decode those before the parchment draws.
     local named = {
@@ -2053,7 +1158,7 @@ function GQ.Data:AddForeverTooltipLines(tooltip, lines, displayName, auditName)
 
     for _, line in ipairs(lines) do
         if type(line) == "table" then
-            tooltip:AddDoubleLine(line.left or "", line.right or "", 1, 1, 1, 1, 1, 1)
+            tooltip:AddDoubleLine(GQ.TL(line.left or ""), GQ.TL(line.right or ""), 1, 1, 1, 1, 1, 1)
             lastBlank = false
         else
             local isHeader = self:IsSetHeaderLine(line)
@@ -2095,6 +1200,11 @@ function GQ.Data:AddForeverTooltipLines(tooltip, lines, displayName, auditName)
                 end
 
                 local wrap = isBonus or (not isHeader and setPhase ~= "pieces" and not isTail)
+                if setPhase == "pieces" and not isHeader then
+                    text = text:gsub("^(%s*)(.-)$", function(pad, name) return pad .. GQ.TN("item", name) end)
+                else
+                    text = GQ.TL(text)
+                end
                 addText(text, lr, lg, lb, wrap)
                 lastBlank = false
             end
@@ -2463,7 +1573,7 @@ function GQ.Data:AppendImbueOrProc(tooltip, entry)
     end
     if entry.proc and entry.proc ~= "" and not self:TooltipAlreadySays(tooltip, entry.proc) then
         tooltip:AddLine(" ")
-        tooltip:AddLine(entry.proc, 1, 1, 1, true)
+        tooltip:AddLine(GQ.TL(entry.proc), 1, 1, 1, true)
     end
 end
 
@@ -2519,7 +1629,9 @@ function GQ.Data:ApplyImbueTooltipLines(tooltip, itemId)
     end
 end
 
--- Paint the Wowhead Forever tooltip. The client still shows Classic Equip:
+-- Stored Wowhead tip. The hunt hover does not call this. It uses the
+-- client tooltip. Kept for a caller that still wants the stored lines.
+-- The client still shows Classic Equip:
 -- "Increases damage and healing done by up to N" for items that Wowhead
 -- already prints as +N Spell Power / Damage Done / Healing Done.
 function GQ.Data:ShowForeverItemTooltip(tooltip, entry)
@@ -2531,7 +1643,8 @@ function GQ.Data:ShowForeverItemTooltip(tooltip, entry)
         return false
     end
 
-    local displayName = self:GetEntryDisplayName(entry) or audit.name or ("Item " .. tostring(entry.itemId))
+    local displayName = (self.ShownEntryName and self:ShownEntryName(entry))
+        or self:GetEntryDisplayName(entry) or audit.name or ("Item " .. tostring(entry.itemId))
     local quality = self:GetItemQualityForDisplay(entry.itemId)
     local r, g, b = 1, 0.82, 0
     local c = ITEM_QUALITY_COLORS and quality and ITEM_QUALITY_COLORS[quality]
@@ -2545,7 +1658,7 @@ function GQ.Data:ShowForeverItemTooltip(tooltip, entry)
     tooltip:SetText(displayName, r, g, b)
 
     if audit.status == "missing" then
-        tooltip:AddLine("Not found on Wowhead Forever", 1, 0.2, 0.2)
+        tooltip:AddLine(L["Not found on Wowhead Forever"], 1, 0.2, 0.2)
     end
 
     local lines = self:ForeverTooltipLines(audit.tip)
@@ -2566,7 +1679,7 @@ function GQ.Data:ShowForeverItemTooltip(tooltip, entry)
     local suffixHint = self:GetSuffixHint(entry)
     if suffixHint then
         tooltip:AddLine(" ")
-        tooltip:AddLine("Target random enchant: " .. suffixHint, 0.7, 0.9, 1)
+        tooltip:AddLine(L["Target random enchant: "] .. suffixHint, 0.7, 0.9, 1, true)
     end
     self:AppendDatamineNotice(tooltip, entry)
     self:ApplyImbueTooltipLines(tooltip, entry.itemId)
@@ -2578,23 +1691,23 @@ function GQ.Data:GetSuffixHint(entry)
         return nil
     end
 
-    local parts = { entry.suffix }
+    local parts = { L[entry.suffix] }
     if entry.suffixRange and entry.suffixRange ~= "" then
-        parts[#parts + 1] = entry.suffixRange
+        parts[#parts + 1] = GQ.TL(self:FormatSuffixRangeText(entry.suffixRange) or entry.suffixRange)
     elseif entry.suffixId then
-        parts[#parts + 1] = "tier " .. tostring(entry.suffixId)
+        parts[#parts + 1] = string.format(L["tier %s"], tostring(entry.suffixId))
     end
 
     local hint = table.concat(parts, ", ")
     if entry.suffixChance then
-        hint = hint .. " (slim ~" .. tostring(entry.suffixChance) .. "% roll -- BiS if you get it)"
+        hint = hint .. string.format(L[" (slim ~%s%% roll -- BiS if you get it)"], tostring(entry.suffixChance))
     end
 
     return hint
 end
 
 -- Novelty on-use effects (fall damage/speed, drunk, party-only buffs, etc.) are not
--- real upgrades for the level band — hide them from picks and notables.
+-- real upgrades for the level band — hide them from picks.
 local NOVELTY_PROC_PATTERNS = {
     "fall speed",
     "fall damage",
@@ -2693,6 +1806,17 @@ GQ.Data.RUNE_BROKER_INSTRUCTIONS = {
         .. "and in Orgrimmar, Thunder Bluff, Undercity, Durotar, Mulgore, and Tirisfal Glades.",
 }
 
+-- Capitals only. A both-faction quest can start in the Barrens or Elwynn.
+-- A pin inside the other faction's city still stays off that side.
+GQ.Data.FACTION_CITY_DENY = {
+    Alliance = {
+        ["Orgrimmar"] = true, ["Thunder Bluff"] = true, ["Undercity"] = true,
+    },
+    Horde = {
+        ["Stormwind City"] = true, ["Ironforge"] = true, ["Darnassus"] = true,
+    },
+}
+
 -- One-faction maps (mirrors pipeline ALLIANCE_MAPS / HORDE_MAPS). A pin in the
 -- other faction's city is never shown, even when the spot was tagged wrong.
 GQ.Data.FACTION_ZONE_DENY = {
@@ -2712,11 +1836,16 @@ GQ.Data.FACTION_ZONE_DENY = {
 
 -- A dungeon door, a boss, a rare, or a farm is the place itself. Wailing
 -- Caverns is in the Barrens and both factions walk in, so that pin is not
--- a Horde leveling pin. Quest starts and city vendors stay on the deny list.
+-- a Horde leveling pin. A quest start ignores that leveling-zone list, and
+-- still hides a pin inside the other faction's capital. City vendors stay.
 function GQ.Data:PinIgnoresFactionZone(row)
     local note = row and row.note
+    if note == "beginning of the quest or chain" then
+        return "quest"
+    end
     if note == "where this rare spawns"
         or note == "a farming spot"
+        or note == "where the recipe drops"
         or note == "entrance to dungeon or raid"
         or note == "where this boss spawns"
         or note == "one of the spots to farm it" then
@@ -2747,7 +1876,12 @@ function GQ.Data:SpotVisible(spot, faction, ignoreMapDeny)
     if not spot then
         return false
     end
-    if not ignoreMapDeny then
+    if ignoreMapDeny == "quest" then
+        local cities = faction and self.FACTION_CITY_DENY and self.FACTION_CITY_DENY[faction]
+        if cities and spot.map and cities[spot.map] then
+            return false
+        end
+    elseif not ignoreMapDeny then
         local deny = faction and self.FACTION_ZONE_DENY[faction]
         if deny and spot.map and deny[spot.map] then
             return false
@@ -2789,40 +1923,29 @@ function GQ.Data:EntryMatchesPlayerFaction(entry)
         return false
     end
 
-    -- Open-world rares stay listed for both factions. The patrol may sit in
-    -- the other side's leveling zone (Rohh the Silent, Redridge Mountains).
-    -- A generic world drop names no creature. The catalog zone is one example,
-    -- so Westfall does not hide Frayed Cloak from Horde. A named creature stays
-    -- in the zone it actually lives in.
+    -- A faction zone is not a lock on every hunt. The Barrens is the example.
+    -- Elwynn does not hide a wolf from Horde, and the Barrens does not hide a
+    -- drop or a both-faction quest from Alliance. A Horde-only hunt stays off
+    -- Alliance, and an Alliance-only hunt stays off Horde.
     local zone = entry.zone
-    local genericDrop = entry.sourceType == "world_drop"
-        and (not entry.npc or entry.npc == "")
-        and type(entry.instructions) == "string"
-        and entry.instructions:sub(1, 10) == "World drop"
-    if not genericDrop and not entry.zoneOpen and entry.sourceType ~= "rare_npc" and zone and self.FACTION_ZONE_DENY[faction] and self.FACTION_ZONE_DENY[faction][zone] then
+    local openHunt = entry.sourceType == "world_drop" or entry.sourceType == "rare_npc"
+        or entry.sourceType == "quest_reward"
+    if not openHunt and not entry.zoneOpen and zone and self.FACTION_ZONE_DENY[faction] and self.FACTION_ZONE_DENY[faction][zone] then
         return false
     end
 
-    local locked = self.questFaction and entry.itemId and self.questFaction[entry.itemId]
-    if locked and locked ~= faction then
+    local function lockedSide(tbl)
+        local side = tbl and itemId and tbl[itemId]
+        return side and side ~= faction
+    end
+    if lockedSide(self.questFaction) or lockedSide(self.vendorSide) or lockedSide(self.dropFaction) then
         return false
     end
 
     -- A quest whose every pin is the other faction's city is not this side's quest.
-    if entry.sourceType == "quest_reward" and entry.itemId and self.coordinates then
-        local row = self.coordinates[entry.itemId]
-        if row and row.spots and #row.spots > 0 then
-            local any = false
-            for i = 1, #row.spots do
-                if self:SpotVisible(row.spots[i], faction) then
-                    any = true
-                    break
-                end
-            end
-            if not any then
-                return false
-            end
-        end
+    if entry.sourceType == "quest_reward" and entry.itemId
+        and not self:CoordinateAllowsFaction(entry.itemId, faction) then
+        return false
     end
 
     return true
@@ -3035,16 +2158,16 @@ function GQ.Data:AccessLine(entry)
     local function onyxiaLine()
         local faction = GQ.GetEffectiveFaction and GQ:GetEffectiveFaction()
         if faction == "Horde" then
-            return "Onyxia's Lair requires the Drakefire Amulet. That chain ends with Blood of the Black Dragon Champion."
+            return L["Onyxia's Lair requires the Drakefire Amulet. That chain ends with Blood of the Black Dragon Champion."]
         end
-        return "Onyxia's Lair requires the Drakefire Amulet. That chain ends with Drakefire Amulet."
+        return L["Onyxia's Lair requires the Drakefire Amulet. That chain ends with Drakefire Amulet."]
     end
     local function dalaranLine()
         local faction = GQ.GetEffectiveFaction and GQ:GetEffectiveFaction()
         if faction == "Horde" then
-            return "City of Dalaran has an attunement. Start with Key to the City from Magus Wordeen Voidglare in Tarren Mill. Heart of Disruption awards the Dalaran Sewer Key for the entrance on the northwest side of the city. One person in the group needs it. Defeating Shade of the Archmage and finishing Shrewd Negotiations makes the city guards neutral. Most citizens still will not offer their services."
+            return L["City of Dalaran has an attunement. Start with Key to the City from Magus Wordeen Voidglare in Tarren Mill. Heart of Disruption awards the Dalaran Sewer Key for the entrance on the northwest side of the city. One person in the group needs it. Defeating Shade of the Archmage and finishing Shrewd Negotiations makes the city guards neutral. Most citizens still will not offer their services."]
         end
-        return "City of Dalaran has an attunement. Pick up An Alarming Request from Emissary Jacques at the Southshore Town Hall in Hillsbrad Foothills. The Alliance entrance is in front of the city in Alterac Mountains. Image of Archmage Modera teleports you in, and the dungeon pipe is inside at Cantrips & Crows. The outside sewer on the northwest shore is the Horde entrance."
+        return L["City of Dalaran has an attunement. Pick up An Alarming Request from Emissary Jacques at the Southshore Town Hall in Hillsbrad Foothills. The Alliance entrance is in front of the city in Alterac Mountains. Image of Archmage Modera teleports you in, and the dungeon pipe is inside at Cantrips & Crows. The outside sewer on the northwest shore is the Horde entrance."]
     end
     local function accessFor(name)
         if name == "Onyxia's Lair" then
@@ -3101,14 +2224,18 @@ function GQ.Data:AccessLine(entry)
     return nil
 end
 
-function GQ.Data:QuestChainSteps(entry)
+function GQ.Data:QuestChainSteps(entry, minSteps)
     local row = self.questChain and entry and entry.itemId and self.questChain[entry.itemId]
     if type(row) ~= "table" then
         return nil
     end
+    -- The chain filter wants two steps. No Dungeons also reads a one-step row.
+    if type(minSteps) ~= "number" or minSteps < 1 then
+        minSteps = 2
+    end
     local function usable(steps)
         local first = type(steps) == "table" and steps[1]
-        return type(steps) == "table" and #steps >= 2
+        return type(steps) == "table" and #steps >= minSteps
             and type(first) == "table" and type(first[2]) == "string" and first[2] ~= ""
     end
     if row.Alliance or row.Horde then
@@ -3153,10 +2280,291 @@ end
 
 function GQ.Data:QuestChainLines(entry)
     local steps = self.questChain and entry and entry.itemId and self.questChain[entry.itemId]
-    if type(steps) ~= "number" or steps < 2 then
+    if type(steps) ~= "number" then
         return nil, nil
     end
-    return "Part of a quest chain.", string.format("%d quests until you get this.", math.floor(steps))
+    if steps < 2 then
+        if steps == 1 then
+            return L["No prequests. You can pick this quest up without finishing another quest first."], nil
+        end
+        return nil, nil
+    end
+    return L["Part of a quest chain."], string.format(L["%d quests until you get this."], math.floor(steps))
+end
+
+-- The title the installed client uses for this quest. The stored Forever
+-- title is the fallback when the client has not loaded that quest yet.
+function GQ.Data:QuestStepTitle(questId, englishName)
+    questId = tonumber(questId)
+    if questId and C_QuestLog and C_QuestLog.GetTitleForQuestID then
+        local ok, title = pcall(C_QuestLog.GetTitleForQuestID, questId)
+        if ok and type(title) == "string" and title ~= "" then
+            return title
+        end
+    end
+    local byId = GQ.LocaleQuestTitle
+    local stored = byId and questId and byId[questId]
+    if type(stored) == "string" and stored ~= ""
+        and not (stored:sub(1, 1) == "[" and stored:sub(-1) == "]" and stored:find("%[", 2) == nil) then
+        return stored
+    end
+    if type(englishName) == "string" and englishName ~= "" then
+        if GQ.TN then
+            return GQ.TN("quest", englishName)
+        end
+        return englishName
+    end
+    return nil
+end
+
+function GQ.Data:RewardQuestTitle(entry)
+    local name = entry and entry.questName
+    if type(name) ~= "string" or name == "" then
+        return nil
+    end
+    if self.QuestChainSteps and self.QuestStepTitle then
+        local steps = self:QuestChainSteps(entry)
+        if steps then
+            for i = #steps, 1, -1 do
+                local step = steps[i]
+                if type(step) == "table" and step[2] == name then
+                    return self:QuestStepTitle(tonumber(step[1]), name)
+                end
+            end
+        end
+    end
+    if GQ.TN then
+        return GQ.TN("quest", name)
+    end
+    return name
+end
+
+-- The quest that hands over this reward. A one-step hunt stores no id, so
+-- the title of the completed quest is the other way to recognize it.
+function GQ.Data:RewardQuestId(entry)
+    local name = entry and entry.questName
+    if type(name) ~= "string" or name == "" or not self.QuestChainSteps then
+        return nil
+    end
+    local steps = self:QuestChainSteps(entry, 1)
+    if not steps then
+        return nil
+    end
+    for i = #steps, 1, -1 do
+        local step = steps[i]
+        if type(step) == "table" and step[2] == name then
+            return tonumber(step[1])
+        end
+    end
+    return nil
+end
+
+-- A title that shows up twice in one stored chain. Completing the earlier
+-- step must not close the hunt that the last step rewards.
+function GQ.Data:SharedQuestTitles()
+    if self._sharedQuestTitles then
+        return self._sharedQuestTitles
+    end
+    local shared = {}
+    local function consume(steps)
+        if type(steps) ~= "table" then
+            return
+        end
+        local counts = {}
+        for i = 1, #steps do
+            local step = steps[i]
+            if type(step) == "table" and type(step[2]) == "string" then
+                local key = self:QuestTitleKey(step[2])
+                if key then
+                    counts[key] = (counts[key] or 0) + 1
+                end
+            end
+        end
+        for key, n in pairs(counts) do
+            if n >= 2 then
+                shared[key] = true
+            end
+        end
+    end
+    local chains = self.questChain
+    if type(chains) == "table" then
+        for _, row in pairs(chains) do
+            if type(row) == "table" then
+                if row.Alliance or row.Horde then
+                    consume(row.Alliance)
+                    consume(row.Horde)
+                elseif type(row[1]) == "table" and type(row[1][1]) == "string" and type(row[1][2]) == "table" then
+                    for i = 1, #row do
+                        local chain = row[i]
+                        if type(chain) == "table" then
+                            consume(chain[2])
+                        end
+                    end
+                else
+                    consume(row)
+                end
+            end
+        end
+    end
+    self._sharedQuestTitles = shared
+    return shared
+end
+
+function GQ.Data:QuestTitleKey(name)
+    if type(name) ~= "string" then
+        return nil
+    end
+    name = name:lower()
+    name = name:gsub("|c%x%x%x%x%x%x%x%x", "")
+    name = name:gsub("|r", "")
+    name = name:gsub("[\"'`]", "")
+    name = name:gsub("%s+", " ")
+    name = name:match("^%s*(.-)%s*$")
+    if not name or name == "" then
+        return nil
+    end
+    return name
+end
+
+function GQ.Data:CompletedQuestMarks()
+    if self._doneQuestTitles and self._doneQuestIds then
+        return self._doneQuestIds, self._doneQuestTitles
+    end
+    local ids = {}
+    local titles = {}
+    local resolved = 0
+    local count = 0
+    local function addTitle(title)
+        local key = self:QuestTitleKey(title)
+        if key then
+            titles[key] = true
+            resolved = resolved + 1
+        end
+    end
+    local function addId(id)
+        id = tonumber(id)
+        if not id or ids[id] then
+            return
+        end
+        ids[id] = true
+        count = count + 1
+        if C_QuestLog and C_QuestLog.GetTitleForQuestID then
+            local ok, title = pcall(C_QuestLog.GetTitleForQuestID, id)
+            if ok then
+                addTitle(title)
+            end
+        end
+    end
+    local listed = false
+    if C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs then
+        local ok, list = pcall(C_QuestLog.GetAllCompletedQuestIDs)
+        if ok and type(list) == "table" and #list > 0 then
+            listed = true
+            for i = 1, #list do
+                addId(list[i])
+            end
+        end
+    end
+    if not listed and GetQuestsCompleted then
+        local ok, map = pcall(GetQuestsCompleted)
+        if ok and type(map) == "table" then
+            for id, done in pairs(map) do
+                if done == true or done == 1 then
+                    addId(id)
+                end
+            end
+        end
+    end
+    self._doneQuestIds = ids
+    self._doneQuestTitles = titles
+    self._doneQuestCount = count
+    self._doneQuestTitlesWeak = (count > 0 and resolved == 0) or nil
+    return ids, titles
+end
+
+function GQ.Data:QuestTitleDone(name, titles)
+    local key = self:QuestTitleKey(name)
+    if key and titles[key] then
+        return true
+    end
+    if GQ.TN and type(name) == "string" and name ~= "" then
+        local shown = self:QuestTitleKey(GQ.TN("quest", name))
+        if shown and titles[shown] then
+            return true
+        end
+    end
+    return false
+end
+
+function GQ.Data:QuestRewardClosed(entry)
+    if not entry or entry.sourceType ~= "quest_reward" then
+        return false
+    end
+    local questId = self:RewardQuestId(entry)
+    if questId then
+        if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
+            local ok, flagged = pcall(C_QuestLog.IsQuestFlaggedCompleted, questId)
+            if ok then
+                return flagged and true or false
+            end
+        end
+        local doneIds = self:CompletedQuestMarks()
+        return doneIds[questId] and true or false
+    end
+    local key = self:QuestTitleKey(entry.questName)
+    if key and self:SharedQuestTitles()[key] then
+        return false
+    end
+    local _, titles = self:CompletedQuestMarks()
+    return self:QuestTitleDone(entry.questName, titles)
+end
+
+function GQ.Data:NoteCompletedQuestChange(log)
+    if self._doneQuestTitlesWeak then
+        local tries = self._doneQuestTries or 0
+        if tries >= 3 then
+            self._doneQuestTitlesWeak = nil
+            return
+        end
+        local now = GetTime and GetTime() or 0
+        if self._doneQuestRetry and (now - self._doneQuestRetry) < 2 then
+            return
+        end
+        self._doneQuestRetry = now
+        self._doneQuestTries = tries + 1
+    else
+        local count
+        if C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs then
+            local ok, list = pcall(C_QuestLog.GetAllCompletedQuestIDs)
+            if ok and type(list) == "table" and #list > 0 then
+                count = #list
+            end
+        end
+        if count == nil and GetQuestsCompleted then
+            local ok, map = pcall(GetQuestsCompleted)
+            if ok and type(map) == "table" then
+                count = 0
+                for _, done in pairs(map) do
+                    if done then
+                        count = count + 1
+                    end
+                end
+            end
+        end
+        if count == nil or count == self._doneQuestCount then
+            return
+        end
+        self._doneQuestCount = count
+        self._doneQuestTries = 0
+        self._questCountArmedUntil = nil
+    end
+    self._doneQuestIds = nil
+    self._doneQuestTitles = nil
+    if log and log.frame and log.frame:IsShown() and log.Refresh and not log._questRefresh then
+        log._questRefresh = true
+        log:Refresh()
+        log._questRefresh = nil
+    end
 end
 
 function GQ.Data:VisibleCoordinateSpots(itemId)
@@ -3183,13 +2591,15 @@ function GQ.Data:SpotMapId(spot)
     if not spot then
         return nil
     end
-    if spot.mapId then
-        return spot.mapId
-    end
+    -- The zone name is the client map. A stored id can be a Wowhead id, and
+    -- then the distance between camps cannot be measured.
     if spot.map and GQ.Map and GQ.Map.ZoneMap then
-        return GQ.Map:ZoneMap(spot.map)
+        local mapId = GQ.Map:ZoneMap(spot.map)
+        if mapId then
+            return mapId
+        end
     end
-    return nil
+    return spot.mapId
 end
 
 local function WorldXY(world)
@@ -3388,9 +2798,9 @@ function GQ.Data:CoordinateLine(itemId)
         return nil
     end
     local row = self.coordinates and self.coordinates[itemId]
-    local line = string.format("Coordinates: %s %.1f, %.1f", spot.map or "", spot.x or 0, spot.y or 0)
+    local line = string.format(L["Coordinates: %s %.1f, %.1f"], GQ.TN("zone", spot.map or ""), spot.x or 0, spot.y or 0)
     if row and row.note and row.note ~= "" then
-        line = line .. " (" .. row.note .. ")"
+        line = line .. " (" .. L[row.note] .. ")"
     end
     return line, spots
 end
@@ -3745,7 +3155,7 @@ function GQ.Data:ProfessionMaterialsLine(entry)
             local name = row and row[3]
             local count = row and row[2] or 1
             if name and name ~= "" then
-                parts[#parts + 1] = string.format("%s (%d)", name, count)
+                parts[#parts + 1] = string.format("%s (%d)", GQ.TN("item", name), count)
             end
         end
         if #parts == 0 then
@@ -3758,15 +3168,16 @@ function GQ.Data:ProfessionMaterialsLine(entry)
     if not required then
         return nil
     end
-    local line = "Materials: " .. required .. "."
+    local line = string.format(L["Materials: %s."], required)
     local optional = formatReagentList(known.optional)
     if optional then
-        line = line .. " Optional: " .. optional .. "."
+        line = line .. string.format(L[" Optional: %s."], optional)
     end
     return line
 end
 
-function GQ.Data:GetProfessionInstructions(entry)
+-- withoutMaterials: the caller already shows the recipe, whose tooltip lists them.
+function GQ.Data:GetProfessionInstructions(entry, withoutMaterials)
     if not entry or entry.sourceType ~= "profession" then
         return entry and entry.instructions
     end
@@ -3784,7 +3195,7 @@ function GQ.Data:GetProfessionInstructions(entry)
         rest = instructions
     end
 
-    local materials = self:ProfessionMaterialsLine(entry)
+    local materials = not withoutMaterials and self:ProfessionMaterialsLine(entry)
     if materials and rest then
         return materials .. "\n" .. rest
     end
@@ -3855,7 +3266,7 @@ function GQ.Data:EnsureProfessionCraftSkillListener()
         GQ.Data:InvalidateCraftSkillCache(itemId)
 
         if GQ.Log and GQ.Log.frame and GQ.Log.frame:IsShown() then
-            local entry = GQ.Log.selectedEntry
+            local entry = GQ.Log.DetailEntry and GQ.Log:DetailEntry() or GQ.Log.selectedEntry
             if entry and entry.sourceType == "profession" and entry.itemId == itemId then
                 if GQ.Equip and GQ.Equip.IsBindOnPickup and GQ.Equip:IsBindOnPickup(itemId) then
                     GQ.Data:EnrichProfessionEntry(entry)
@@ -4114,7 +3525,7 @@ function GQ.Data:FormatSuffixRangeText(text)
     text = text:gsub("spArcane", "Arcane Spell Power")
     text = text:gsub("spHoly", "Holy Spell Power")
     text = text:gsub("(%d)%s+sp%f[%A]", "%1 Spell Power")
-    return text
+    return GQ.TL((text:gsub("^%s+", "")))
 end
 
 function GQ.Data:AppendSuffixRangeLines(tooltip, entry)
@@ -4145,22 +3556,25 @@ function GQ.Data:TooltipShowsEntrySuffix(tooltip, entry)
     end
 
     local suffix = tostring(entry.suffix):gsub("^%s+", "")
+    -- The client titles the item in its own language.
     return title:lower():find(suffix:lower(), 1, true) ~= nil
+        or title:lower():find(L[suffix]:lower(), 1, true) ~= nil
 end
 
 function GQ.Data:GetItemQualityForDisplay(itemId)
     if not itemId then
         return nil
     end
-    -- Forever quality wins (Reinforced Woolen Shoulders is green on Wowhead,
-    -- but stale items.json still says common/white).
+    -- The hunt line uses the same quality as the tooltip on screen. A loaded
+    -- client item wins. Sprightring Helm stayed blue on the list while its
+    -- tooltip was already green, because the stored record was still rare.
+    local known = GQ.Equip and GQ.Equip.GetKnownItemQuality and GQ.Equip:GetKnownItemQuality(itemId)
+    if type(known) == "number" then
+        return known
+    end
     local audit = self:GetForeverAudit(itemId)
     if audit and type(audit.quality) == "number" then
         return audit.quality
-    end
-    local quality = GQ.Equip and GQ.Equip.GetKnownItemQuality and GQ.Equip:GetKnownItemQuality(itemId)
-    if type(quality) == "number" then
-        return quality
     end
     local fact = self:GetItemFact(itemId)
     if fact and type(fact.quality) == "number" then
@@ -4194,7 +3608,7 @@ function GQ.Data:ShowFactFallbackTooltip(tooltip, entry)
     local fact = self:GetItemFact(entry.itemId)
     local audit = self:GetForeverAudit(entry.itemId)
     if audit and audit.status == "missing" then
-        tooltip:AddLine("Not found on Wowhead Forever", 1, 0.2, 0.2)
+        tooltip:AddLine(L["Not found on Wowhead Forever"], 1, 0.2, 0.2)
     end
     if audit and audit.tip and audit.tip ~= "" then
         local lines = self:ForeverTooltipLines(audit.tip)
@@ -4214,7 +3628,7 @@ function GQ.Data:ShowFactFallbackTooltip(tooltip, entry)
         end
         local reqLevel = fact and fact.reqLevel
         if reqLevel and reqLevel > 0 then
-            tooltip:AddLine("Requires Level " .. tostring(reqLevel), 1, 1, 1)
+            tooltip:AddLine(string.format(L["Requires Level %s"], tostring(reqLevel)), 1, 1, 1)
         end
         if fact and fact.stats then
             for stat, value in pairs(fact.stats) do
@@ -4225,7 +3639,8 @@ function GQ.Data:ShowFactFallbackTooltip(tooltip, entry)
         end
         local instructions = self:GetEntryInstructions(entry) or (fact and fact.instructions)
         if instructions and instructions ~= "" then
-            instructions = self:SanitizeText(instructions) or instructions
+            instructions = self:SanitizeText(GQ.TL(instructions)) or instructions
+
             tooltip:AddLine(" ")
             tooltip:AddLine(instructions, 0.8, 0.8, 0.8, true)
         end
@@ -4312,9 +3727,10 @@ function GQ.Data:RefreshPendingTooltip(tooltip, entry, forceFallback)
     tooltip.gqScoreLineAdded = nil
     tooltip.gqEnchantAdded = nil
     if forceFallback then
-        if not self:ShowForeverItemTooltip(tooltip, entry) then
-            self:ShowFactFallbackTooltip(tooltip, entry)
+        if entry.itemId then
+            self:NoteClientItemMissing(entry.itemId)
         end
+        self:ShowClientMissingTooltip(tooltip, entry)
         self:ClearPendingItemTooltip(tooltip)
     else
         self:PopulateEntryItemTooltip(tooltip, entry)
@@ -4324,6 +3740,7 @@ function GQ.Data:RefreshPendingTooltip(tooltip, entry, forceFallback)
     end
     self:AppendAuctionatorTooltip(tooltip, entry)
     self:AppendGearScoreLine(tooltip, entry)
+    self:AppendOtherSpecRanksForEntry(tooltip, entry)
     if tooltip.Show then
         tooltip:Show()
     end
@@ -4456,7 +3873,7 @@ function GQ.Data:ShowSuffixFallbackTooltip(tooltip, entry)
     local suffixHint = self:GetSuffixHint(entry)
     if suffixHint then
         tooltip:AddLine(" ")
-        tooltip:AddLine("Target random enchant: " .. suffixHint, 0.7, 0.9, 1)
+        tooltip:AddLine(L["Target random enchant: "] .. suffixHint, 0.7, 0.9, 1, true)
     end
     self:AppendDatamineNotice(tooltip, entry)
 
@@ -4492,20 +3909,32 @@ function GQ.Data:ShowClientItemTooltip(tooltip, entry)
     if not tooltip or not entry or not entry.itemId then
         return false
     end
-    if entry.suffix and entry.suffix ~= "" then
-        return self:TryShowSuffixTargetTooltip(tooltip, entry)
-    end
+    -- A random green's client tooltip is the base piece. The suffix line
+    -- under it names the roll. The suffix link comes back as that base too.
     if not self:SetTooltipItem(tooltip, entry.itemId) or self:TooltipLooksRetrieving(tooltip) then
         return false
     end
     return true
 end
 
+function GQ.Data:AppendRandomEnchantLine(tooltip, entry)
+    if not tooltip or not entry or not entry.suffix or entry.suffix == "" then
+        return
+    end
+    local suffixHint = self:GetSuffixHint(entry)
+    if not suffixHint or suffixHint == "" then
+        return
+    end
+    tooltip:AddLine(" ")
+    tooltip:AddLine(L["Target random enchant: "] .. suffixHint, 0.7, 0.9, 1, true)
+end
+
 function GQ.Data:EntryUsesRebuiltTooltip(entry)
     if not entry then
         return false
     end
-    -- Random-suffix greens keep the rebuilt jackpot tooltip.
+    -- The hover no longer paints this. A suffix still means the client
+    -- tooltip is only the base piece, and AppendRandomEnchantLine names it.
     if entry.suffix and entry.suffix ~= "" then
         return true
     end
@@ -4534,6 +3963,64 @@ function GQ.Data:AppendImbueCombineLine(tooltip, entry)
     tooltip:AddLine(line, 0, 1, 0, true)
 end
 
+function GQ.Data:AppendClientMissingLines(tooltip)
+    if not tooltip then
+        return
+    end
+    tooltip:AddLine(" ")
+    tooltip:AddLine(L["Wowhead Forever lists this item."], 1, 0.2, 0.2)
+    tooltip:AddLine(L["This game client does not have it yet."], 1, 0.2, 0.2)
+end
+
+-- The stored Wowhead tip, without the GearQuest rank lines. Used when the
+-- client has no item. The red notice is added under it.
+function GQ.Data:ShowStoredForeverTooltip(tooltip, entry)
+    if not tooltip or not entry then
+        return false
+    end
+    local audit = self:GetForeverAudit(entry.itemId)
+    if not audit or not audit.tip or audit.tip == "" then
+        return false
+    end
+
+    local displayName = (self.ShownEntryName and self:ShownEntryName(entry))
+        or self:GetEntryDisplayName(entry) or audit.name or ("Item " .. tostring(entry.itemId))
+    local quality = self:GetItemQualityForDisplay(entry.itemId)
+    local r, g, b = 1, 0.82, 0
+    local c = ITEM_QUALITY_COLORS and quality and ITEM_QUALITY_COLORS[quality]
+    if c then
+        r, g, b = c.r, c.g, c.b
+    elseif quality then
+        r, g, b = GetItemQualityColor(quality)
+    end
+
+    tooltip:ClearLines()
+    tooltip:SetText(displayName, r, g, b)
+
+    local lines = self:ForeverTooltipLines(audit.tip)
+    local clientSet, setPending
+    if not self:TipLinesHaveSetBonus(lines) then
+        clientSet, setPending = self:GetClientSetBlock(entry.itemId)
+        if clientSet and clientSet.bonuses and #clientSet.bonuses > 0 then
+            lines = self:ApplyClientSetBlock(lines, clientSet)
+        end
+    end
+    self._pendingClientSet = setPending and self:LinesHaveSetHeader(lines)
+    self:AddForeverTooltipLines(tooltip, lines, displayName, audit.name)
+    self:AppendImbueOrProc(tooltip, entry)
+    return true
+end
+
+function GQ.Data:ShowClientMissingTooltip(tooltip, entry)
+    if self:ShowStoredForeverTooltip(tooltip, entry) then
+        self:AppendRandomEnchantLine(tooltip, entry)
+        self:AppendClientMissingLines(tooltip)
+        return
+    end
+    self:ShowClientWaitTooltip(tooltip, entry, true)
+    self:AppendRandomEnchantLine(tooltip, entry)
+end
+
 function GQ.Data:ShowClientWaitTooltip(tooltip, entry, missing)
     local displayName = self:GetEntryDisplayName(entry) or ("Item " .. tostring(entry.itemId))
     local quality = self:GetItemQualityForDisplay(entry.itemId)
@@ -4547,23 +4034,24 @@ function GQ.Data:ShowClientWaitTooltip(tooltip, entry, missing)
     tooltip:ClearLines()
     tooltip:SetText(displayName, r, g, b)
     if missing then
-        tooltip:AddLine("Not found in the client", 1, 0.2, 0.2)
+        tooltip:AddLine(L["Wowhead Forever lists this item."], 1, 0.2, 0.2)
+        tooltip:AddLine(L["This game client does not have it yet."], 1, 0.2, 0.2)
     else
         tooltip:AddLine(RETRIEVING_ITEM_INFO or "Retrieving item information", 1, 1, 1)
     end
 end
 
-local SCORED_STAT_ORDER = {
-    { key = "armor", label = "Armor" },
-    { key = "str", label = "Strength" },
-    { key = "agi", label = "Agility" },
-    { key = "sta", label = "Stamina" },
-    { key = "int", label = "Intellect" },
-    { key = "spi", label = "Spirit" },
-    { key = "sp", label = "Spell Power" },
-    { key = "heal", label = "Healing" },
-    { key = "ap", label = "Attack Power" },
-}
+local SCORED_STAT_ORDER = GQ.LocaleTable({
+    { key = "armor", label = L["Armor"] },
+    { key = "str", label = L["Strength"] },
+    { key = "agi", label = L["Agility"] },
+    { key = "sta", label = L["Stamina"] },
+    { key = "int", label = L["Intellect"] },
+    { key = "spi", label = L["Spirit"] },
+    { key = "sp", label = L["Spell Power"] },
+    { key = "heal", label = L["Healing"] },
+    { key = "ap", label = L["Attack Power"] },
+})
 
 function GQ.Data:TooltipPlainText(tooltip)
     if not tooltip or not tooltip.GetName or not tooltip.NumLines then
@@ -4595,7 +4083,7 @@ function GQ.Data:AppendScoredStatLines(tooltip, itemId)
         if type(value) == "number" and value ~= 0 and not body:find(spec.label:lower(), 1, true) then
             local line
             if spec.key == "armor" then
-                line = string.format("%d Armor", value)
+                line = string.format(L["%d Armor"], value)
             elseif value > 0 then
                 line = string.format("+%d %s", value, spec.label)
             else
@@ -4616,46 +4104,25 @@ function GQ.Data:PopulateEntryItemTooltip(tooltip, entry)
         return false
     end
 
-    -- Green world drops keep the rebuilt jackpot tooltip. Every other item
-    -- uses the Wowhead tip. A missing client item must not replace that hover.
-    if self:EntryUsesRebuiltTooltip(entry) then
-        if self:ShowForeverItemTooltip(tooltip, entry) then
-            if self._pendingClientSet then
-                self:TrackPendingItemTooltip(tooltip, entry)
-            else
-                self:ClearPendingItemTooltip(tooltip)
-            end
-            return true
-        end
-
-        if self:ShowClientItemTooltip(tooltip, entry) then
-            self:ClearPendingItemTooltip(tooltip)
-            return true
-        end
-
-        self:ShowFactFallbackTooltip(tooltip, entry)
-        self:TrackPendingItemTooltip(tooltip, entry)
-        return true
-    end
-
-    -- Quest, dungeon, and set pieces use the Wowhead tip. The client item
-    -- is often missing until that level, and that must not replace the tip.
-    if self:ShowForeverItemTooltip(tooltip, entry) then
+    -- The client tooltip is the body. GearQuest lines are added by the caller.
+    -- A random green is that same base tooltip, plus the suffix line.
+    -- When the client has no item, the stored Wowhead tip is the body and
+    -- the red notice sits under it.
+    if self:IsClientItemMissing(entry.itemId) then
+        self:ShowClientMissingTooltip(tooltip, entry)
         self:ClearPendingItemTooltip(tooltip)
         return true
     end
 
-    -- No stored tip. The client tooltip has the armor and stats when the
-    -- item is known. Scored stats fill in only the lines still missing.
-    if self:ShowClientItemTooltip(tooltip, entry) and not self:TooltipLooksRetrieving(tooltip) then
-        self:AppendScoredStatLines(tooltip, entry.itemId)
+    if self:ShowClientItemTooltip(tooltip, entry) then
+        self:AppendRandomEnchantLine(tooltip, entry)
         self:ClearPendingItemTooltip(tooltip)
         return true
     end
 
-    self:ShowFactFallbackTooltip(tooltip, entry)
-    self:AppendScoredStatLines(tooltip, entry.itemId)
-    self:ClearPendingItemTooltip(tooltip)
+    self:ShowClientWaitTooltip(tooltip, entry, false)
+    self:AppendRandomEnchantLine(tooltip, entry)
+    self:TrackPendingItemTooltip(tooltip, entry)
     return true
 end
 
@@ -4697,6 +4164,7 @@ function GQ.Data:ShowEntryItemTooltip(tooltip, owner, entry, anchor, ...)
     self:ApplyImbueTooltipLines(tooltip, entry.itemId)
     self:AppendAuctionatorTooltip(tooltip, entry)
     self:AppendGearScoreLine(tooltip, entry)
+    self:AppendOtherSpecRanksForEntry(tooltip, entry)
     tooltip:Show()
     self:SolidItemTooltip(tooltip)
     tooltip.gqSkipScoreHook = nil
@@ -4907,22 +4375,53 @@ function GQ.Data:PlayerOwnsEntryItem(entry)
     return ok and owned or false
 end
 
+function GQ.Data:ResolveGeneratedEntryId(id)
+    if type(id) ~= "string" then
+        return nil
+    end
+    local classFile, itemId, slot, minLevel, spec, faction = id:match(
+        "^gen:([^:]+):(%d+):([^:]+):(%d+):([^:]+):([^:]+)$"
+    )
+    if not classFile then
+        return nil
+    end
+    classFile = string.upper(classFile)
+    itemId, minLevel = tonumber(itemId), tonumber(minLevel)
+    local list = self.byItemId and self.byItemId[itemId]
+    -- BuildIndex previously kept the last entry when generated IDs collided.
+    -- Preserve that ordering and match the exact old ID before returning.
+    for i = list and #list or 0, 1, -1 do
+        local entry = list[i]
+        if entry.classes and entry.classes[classFile]
+            and entry.slot == slot and entry.minLevel == minLevel
+            and ((spec == "nil" and not entry.specs) or (entry.specs and entry.specs[spec]))
+            and ((faction == "nil" and not entry.factions) or (entry.factions and entry.factions[faction]))
+            and entry.id == id then
+            return entry
+        end
+    end
+    return nil
+end
+
 function GQ.Data:GetEntryById(id)
     if not id then
         return nil
     end
-    -- byId is built once login finishes. A miss is a stale saved hunt id.
-    -- Walking self.entries here scans every generated row (about 467k) and
-    -- the Completed tab does that once per slot, which trips "script ran too long".
+    -- Generated IDs use a small item bucket on first access, then the byId
+    -- cache. Never scan the whole catalog after indexes have been built.
     if self.byId then
-        return self.byId[id] or self:GetNotableEntryById(id)
+        local entry = self.byId[id]
+        if entry == nil and self._detachedById then
+            entry = self._detachedById[id]
+        end
+        return entry
     end
     for _, entry in ipairs(self.entries or {}) do
         if entry.id == id then
             return entry
         end
     end
-    return self:GetNotableEntryById(id)
+    return nil
 end
 
 function GQ.Data:InvalidatePlayerBandCache()
@@ -4931,19 +4430,26 @@ end
 
 function GQ.Data:InvalidateSpecCache()
     self._queryCache = nil
+    self._warmUnfinished = nil
     self._activeBandCache = nil
 end
 
 function GQ.Data:InvalidateQueryCache()
     self._queryCache = nil
+    self._warmUnfinished = nil
     self._activeBandCache = nil
-    self._notableEntryCache = nil
     self._gearScoreCache = nil
     self._linkEntryCache = nil
     self._scoreMissCache = nil
+    self._unitGearCache = nil
+    self._unitGearWarmDone = nil
     if GQ.Log then
         GQ.Log._slotRankCache = nil
         GQ.Log._slotRankBand = nil
+        GQ.Log._specProbeStore = nil
+        GQ.Log._otherSpecRankCache = nil
+        GQ.Log._otherSpecWarmBand = nil
+        GQ.Log._otherSpecWarmGen = (GQ.Log._otherSpecWarmGen or 0) + 1
     end
     if GQ.Log and GQ.Log.InvalidateSourceFilterCache then
         GQ.Log:InvalidateSourceFilterCache()
@@ -4952,7 +4458,7 @@ end
 
 function GQ.Data:ScheduleQueryRefresh()
     self:InvalidateQueryCache()
-    if GQ.Log and GQ.Log.GetItTodayEnabled and GQ.Log:GetItTodayEnabled() and GQ.Log.InvalidateSourceFilterCache then
+    if GQ.Log and GQ.Log.PlayStyleWatchesProfessions and GQ.Log:PlayStyleWatchesProfessions() and GQ.Log.InvalidateSourceFilterCache then
         GQ.Log:InvalidateSourceFilterCache()
     end
     if self._queryRefreshScheduled then
@@ -4997,8 +4503,6 @@ end
 
 function GQ.Data:InvalidateClassCache()
     self:InvalidateQueryCache()
-    self.notableBySlot = nil
-    self._notableBySlotClass = nil
 end
 
 function GQ.Data:GetQueryCacheKey()
@@ -5015,7 +4519,6 @@ function GQ.Data:EnsureQueryCache()
         key = cacheKey,
         candidates = {},
         topUpgrades = {},
-        notables = {},
         activeBandMin = nil,
     }
 end
@@ -5249,7 +4752,7 @@ function GQ.Data:BackfillCandidates(allEntries, filtered, minCount)
 
     local extras = {}
     for _, entry in ipairs(allEntries or {}) do
-        if not seen[entry.id] and not entry.notable and self:ShouldShowEntry(entry)
+        if not seen[entry.id] and self:ShouldShowEntry(entry)
             and self:EntryMatchesPlayer(entry) then
             local key = self:EntryListKey(entry)
             if key and not seenItem[key] and activeMinLevel
@@ -5283,250 +4786,6 @@ function GQ.Data:BackfillCandidates(allEntries, filtered, minCount)
     return self:DeduplicateEntriesByItem(filtered)
 end
 
-local NOTABLE_CLASS = {
-    PALADIN = { rows = "paladinNotable", facts = "itemFacts" },
-    WARRIOR = { rows = "warriorNotable", facts = "warriorItemFacts" },
-    HUNTER  = { rows = "hunterNotable",  facts = "hunterItemFacts" },
-    DRUID   = { rows = "druidNotable",   facts = "druidItemFacts" },
-    SHAMAN  = { rows = "shamanNotable",  facts = "shamanItemFacts" },
-    ROGUE   = { rows = "rogueNotable",   facts = "rogueItemFacts" },
-    PRIEST  = { rows = "priestNotable",  facts = "priestItemFacts" },
-    WARLOCK = { rows = "warlockNotable", facts = "warlockItemFacts" },
-    MAGE    = { rows = "mageNotable",    facts = "mageItemFacts" },
-}
-
-local NOTABLE_SPECS = {
-    PALADIN = {
-        retribution = { retribution = true },
-        protection = { protection = true },
-        holy = { holy = true },
-    },
-    WARRIOR = {
-        arms = { arms = true },
-        fury = { fury = true },
-        protection = { protection = true },
-    },
-    HUNTER = {
-        beast_mastery = { beast_mastery = true },
-        marksmanship  = { marksmanship  = true },
-        survival      = { survival      = true },
-    },
-    DRUID = {
-        bear        = { bear        = true },
-        feral       = { feral       = true },
-        balance     = { balance     = true },
-        restoration = { restoration = true },
-    },
-    SHAMAN = {
-        elemental   = { elemental   = true },
-        enhancement = { enhancement = true },
-        enhancement_tank = { enhancement_tank = true },
-        restoration = { restoration = true },
-    },
-    ROGUE = {
-        combat        = { combat        = true },
-        assassination = { assassination = true },
-        subtlety      = { subtlety      = true },
-    },
-    PRIEST = {
-        holy       = { holy       = true },
-        discipline = { discipline = true },
-        shadow     = { shadow     = true },
-    },
-    WARLOCK = {
-        affliction  = { affliction  = true },
-        demonology  = { demonology  = true },
-        destruction = { destruction = true },
-    },
-    MAGE = {
-        frost  = { frost  = true },
-        fire   = { fire   = true },
-        arcane = { arcane = true },
-    },
-}
-
-function GQ.Data:BuildNotableEntry(row, facts, classFile)
-    if not row or not facts then
-        return nil
-    end
-
-    local itemId, slot, minL, maxL = row[1], row[2], row[3], row[4]
-    local spec, faction = row[5], row[6]
-    local f = facts[itemId]
-    if not f then
-        return nil
-    end
-
-    if self:IsExcludedItem({ itemId = itemId, proc = f.proc }) then
-        return nil
-    end
-
-    if f.proc then
-        local probe = { itemId = itemId, proc = f.proc }
-        if self:IsNoveltyProcItem(probe) then
-            return nil
-        end
-    end
-
-    local classTbl = { [classFile] = true }
-    local specTbl = NOTABLE_SPECS[classFile]
-    local FACTION = {
-        Alliance = { Alliance = true },
-        Horde = { Horde = true },
-    }
-
-    local entry = {
-        id = string.format("notable:%s:%d:%s:%d:%s:%s", classFile, itemId, slot, minL, tostring(spec), tostring(faction)),
-        itemId = itemId,
-        slot = slot,
-        minLevel = minL,
-        maxLevel = maxL,
-        classes = classTbl,
-        specs = spec and specTbl and specTbl[spec] or nil,
-        factions = faction and FACTION[faction] or nil,
-        sourceType = f.sourceType,
-        instructions = f.instructions,
-        setPiece = f.setPiece,
-        zone = f.zone,
-        npc = f.npc,
-        questName = f.questName,
-        profession = f.profession,
-        proc = f.proc,
-        suffix = row.suffix,
-        suffixChance = row.suffixChance,
-        suffixId = row.suffixId,
-        suffixRange = row.suffixRange,
-        pipelineScore = self:LookupPipelineScore(itemId, slot, minL, faction, spec),
-        generated = true,
-        notable = true,
-    }
-
-    self._notableEntryCache = self._notableEntryCache or {}
-    local cached = self._notableEntryCache[entry.id]
-    if cached then
-        return cached
-    end
-
-    entry = self:EnrichEntrySuffix(entry)
-    entry = self:EnrichProfessionEntry(entry)
-    self._notableEntryCache[entry.id] = entry
-    return entry
-end
-
-function GQ.Data:AsMainBiSEntry(entry)
-    if not entry or not entry.notable then
-        return entry
-    end
-
-    local copy = {}
-    for key, value in pairs(entry) do
-        copy[key] = value
-    end
-    copy.notable = false
-    return copy
-end
-
-function GQ.Data:ShouldDisplayAsNotable(entry, slotName)
-    if not entry or not entry.notable then
-        return false
-    end
-
-    slotName = slotName and self:NormalizeSlotName(slotName)
-    if not slotName then
-        return true
-    end
-
-    local itemKey = self:EntryListKey(entry)
-    if not itemKey then
-        return true
-    end
-
-    for _, top in ipairs(self:GetTopUpgradesForSlot(slotName)) do
-        if self:EntryListKey(top) == itemKey then
-            return false
-        end
-    end
-
-    return true
-end
-
-local function NormalizeEntryIdToken(value)
-    if value == nil or value == "" or value == "nil" then
-        return nil
-    end
-    return value
-end
-
-function GQ.Data:GetNotableEntryById(id)
-    if type(id) ~= "string" or not id:match("^notable:") then
-        return nil
-    end
-
-    local classFile, itemId, slot, minL, spec, faction = id:match(
-        "^notable:([^:]+):(%d+):([^:]+):(%d+):([^:]*):([^:]*)$"
-    )
-    if not classFile then
-        return nil
-    end
-
-    itemId = tonumber(itemId)
-    minL = tonumber(minL)
-    spec = NormalizeEntryIdToken(spec)
-    faction = NormalizeEntryIdToken(faction)
-
-    local src = NOTABLE_CLASS[classFile]
-    if not src then
-        return nil
-    end
-
-    local rows = self[src.rows]
-    local facts = self[src.facts]
-    if not rows or not facts then
-        return nil
-    end
-
-    for i = 1, #rows do
-        local row = rows[i]
-        if row[1] == itemId
-            and row[2] == slot
-            and row[3] == minL
-            and (row[5] or nil) == spec
-            and (row[6] or nil) == faction then
-            return self:BuildNotableEntry(row, facts, classFile)
-        end
-    end
-
-    return nil
-end
-
-function GQ.Data:EnsureNotableBySlot(classFile)
-    classFile = classFile or GQ:GetEffectiveClass()
-    if self._notableBySlotClass == classFile and self.notableBySlot then
-        return
-    end
-
-    self._notableEntryCache = nil
-    self.notableBySlot = {}
-    self._notableBySlotClass = classFile
-
-    local src = NOTABLE_CLASS[classFile]
-    local rows = src and self[src.rows]
-    if not rows then
-        return
-    end
-
-    for i = 1, #rows do
-        local row = rows[i]
-        local slot = self:NormalizeSlotName(row[2])
-        self.notableBySlot[slot] = self.notableBySlot[slot] or {}
-        table.insert(self.notableBySlot[slot], row)
-    end
-end
-
-function GQ.Data:GetNotableForSlot(slotName)
-    -- Notables are ranked with everything else. Nothing is pulled out as a fourth hunt.
-    return {}
-end
 
 function GQ.Data:GetActiveBandMinLevel()
     local cacheKey = self:GetActiveBandCacheKey()
@@ -5605,13 +4864,6 @@ function GQ.Data:PreviousLevelShownKeys()
                     keys[key] = true
                 end
             end
-            local notables = self:GetNotableForSlot(slotName) or {}
-            for j = 1, #notables do
-                local key = self:EntryListKey(notables[j])
-                if key then
-                    keys[key] = true
-                end
-            end
         end)
     end
     local _, slots = withProbe(function()
@@ -5680,6 +4932,115 @@ function GQ.Data:IsEntryNewForPlayer(entry)
     return not previous[key]
 end
 
+-- First level of the current run on the hunt list. A row counts when its
+-- stored rank was inside the hunt count, or at least as good as the row
+-- showing now. A gap ends the run.
+function GQ.Data:EntryListSinceLevel(entry)
+    local function flagsMatch(a, b)
+        if a == b then
+            return true
+        end
+        if not a or not b then
+            return false
+        end
+        for key, value in pairs(a) do
+            if value and not b[key] then
+                return false
+            end
+        end
+        for key, value in pairs(b) do
+            if value and not a[key] then
+                return false
+            end
+        end
+        return true
+    end
+    if not entry or not entry.itemId then
+        return nil
+    end
+    local level = GQ:GetEffectiveLevel() or 1
+    local limit = 3
+    if GQ.Log and GQ.Log.HuntsPerSlot then
+        limit = GQ.Log:HuntsPerSlot()
+    end
+    local rankLine = entry.curatedRank or limit
+    if rankLine < limit then
+        rankLine = limit
+    end
+    local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
+    local slot = self.NormalizeSlotName and self:NormalizeSlotName(entry.slot) or entry.slot
+    local suffix = entry.suffix or ""
+    if classFile and self.IsClassExpanded and not self:IsClassExpanded(classFile) then
+        return entry.minLevel or level
+    end
+    local cacheKey = table.concat({
+        tostring(entry.id),
+        tostring(level),
+        tostring(limit),
+        tostring(rankLine),
+        tostring(classFile),
+        tostring(slot),
+        suffix,
+    }, ":")
+    self._sinceLevel = self._sinceLevel or {}
+    local cached = self._sinceLevel[cacheKey]
+    if cached ~= nil then
+        if cached == false then
+            return nil
+        end
+        return cached
+    end
+    local spans = {}
+    local rows = self:GetEntriesByItemId(entry.itemId)
+    for i = 1, #rows do
+        local row = rows[i]
+        local rowSlot = self.NormalizeSlotName and self:NormalizeSlotName(row.slot) or row.slot
+        if rowSlot == slot
+            and (row.suffix or "") == suffix
+            and (not row.classes or not classFile or row.classes[classFile])
+            and flagsMatch(row.specs, entry.specs)
+            and flagsMatch(row.factions, entry.factions)
+        then
+            local lo = row.minLevel or 1
+            local hi = row.maxLevel or lo
+            local covers = level >= lo and level <= hi
+            local rank = row.curatedRank or 99
+            if covers or rank <= rankLine then
+                spans[#spans + 1] = { lo, hi }
+            end
+        end
+    end
+    if #spans == 0 then
+        local fallback = entry.minLevel or level
+        self._sinceLevel[cacheKey] = fallback
+        return fallback
+    end
+    local since = level
+    local cursor = level
+    local guard = 0
+    while cursor >= 1 and guard < 80 do
+        guard = guard + 1
+        local found
+        for i = 1, #spans do
+            local lo = spans[i][1]
+            local hi = spans[i][2]
+            if lo <= cursor and hi >= cursor and (not found or lo < found) then
+                found = lo
+            end
+        end
+        if not found then
+            break
+        end
+        since = found
+        if found <= 1 then
+            break
+        end
+        cursor = found - 1
+    end
+    self._sinceLevel[cacheKey] = since
+    return since
+end
+
 -- Active-band candidates the player can equip now (required level uses GetEffectiveLevel).
 -- Runs inside one class/level/faction/spec snapshot (GQ:WithContextSnapshot).
 function GQ.Data:GetCandidatesForSlot(slotName)
@@ -5698,32 +5059,31 @@ function GQ.Data:BuildCandidatesForSlot(slotName)
     local results = {}
     local seen = {}
     local equip = GQ.Equip
-    local prevSuppress = equip and equip._suppressItemPrime
-    if equip then
-        equip._suppressItemPrime = true
-    end
 
     -- Level is a number compare. The class-set name check is not, and most
     -- rows are other bands. Skip those before ShouldShowEntry.
     local playerLevel = GQ:GetEffectiveLevel() or 1
     local grace = (equip and equip.LEVEL_GRACE) or 0
 
-    for _, key in ipairs(self:GetCandidateSlotKeys(slotName)) do
-        for _, entry in ipairs(self:GetClassSlotEntryList(key) or {}) do
-            if not seen[entry.id]
-                and playerLevel >= (entry.minLevel or 1)
-                and playerLevel <= (entry.maxLevel or playerLevel) + grace
-                and self:ShouldShowEntry(entry)
-                and self:EntryMatchesPlayer(entry)
-                and (not equip or not equip.EntryArmorIsWearable or equip:EntryArmorIsWearable(entry, slotName)) then
-                seen[entry.id] = true
-                table.insert(results, entry)
+    local function walk()
+        for _, key in ipairs(self:GetCandidateSlotKeys(slotName)) do
+            for _, entry in ipairs(self:GetClassSlotEntryList(key, true) or {}) do
+                if not seen[entry.id]
+                    and playerLevel >= (entry.minLevel or 1)
+                    and playerLevel <= (entry.maxLevel or playerLevel) + grace
+                    and self:ShouldShowEntry(entry)
+                    and self:EntryMatchesPlayer(entry)
+                    and (not equip or not equip.EntryArmorIsWearable or equip:EntryArmorIsWearable(entry, slotName)) then
+                    seen[entry.id] = true
+                    table.insert(results, entry)
+                end
             end
         end
     end
-
     if equip then
-        equip._suppressItemPrime = prevSuppress
+        equip:WithoutItemPrime(walk)
+    else
+        walk()
     end
 
     local allMatching = results
@@ -5734,23 +5094,23 @@ function GQ.Data:BuildCandidatesForSlot(slotName)
     return results
 end
 
-GQ.Data.SLOT_LABELS = {
-    Head = "Head",
-    Neck = "Neck",
-    Shoulder = "Shoulder",
-    Back = "Back",
-    Chest = "Chest",
-    Wrist = "Wrist",
-    Hands = "Hands",
-    Waist = "Waist",
-    Legs = "Legs",
-    Feet = "Feet",
-    Finger = "Finger",
-    Trinket = "Trinket",
-    MainHand = "Main Hand",
-    SecondaryHand = "Off Hand",
-    Ranged = "Ranged",
-}
+GQ.Data.SLOT_LABELS = GQ.LocaleTable({
+    Head = L["Head"],
+    Neck = L["Neck"],
+    Shoulder = L["Shoulder"],
+    Back = L["Back"],
+    Chest = L["Chest"],
+    Wrist = L["Wrist"],
+    Hands = L["Hands"],
+    Waist = L["Waist"],
+    Legs = L["Legs"],
+    Feet = L["Feet"],
+    Finger = L["Finger"],
+    Trinket = L["Trinket"],
+    MainHand = L["Main Hand"],
+    SecondaryHand = L["Off Hand"],
+    Ranged = L["Ranged"],
+})
 
 GQ.Data.BASE_SLOTS = {
     "Head", "Neck", "Shoulder", "Back", "Chest", "Wrist", "Hands",
@@ -5826,7 +5186,7 @@ function GQ.Data:RegisterPipelineScore(itemId, slot, minLevel, faction, spec, sc
     if not score then
         return
     end
-    self._pipelineScoreLookup = self._pipelineScoreLookup or {}
+    self._pipelineScoreExtra = self._pipelineScoreExtra or {}
     local key = string.format(
         "%d:%s:%d:%s:%s",
         itemId or 0,
@@ -5835,22 +5195,70 @@ function GQ.Data:RegisterPipelineScore(itemId, slot, minLevel, faction, spec, sc
         tostring(faction),
         tostring(spec)
     )
-    self._pipelineScoreLookup[key] = score
+    self._pipelineScoreExtra[key] = score
 end
 
 function GQ.Data:LookupPipelineScore(itemId, slot, minLevel, faction, spec)
-    if not self._pipelineScoreLookup then
+    if not itemId then
         return nil
     end
-    local key = string.format(
-        "%d:%s:%d:%s:%s",
-        itemId or 0,
-        slot or "",
-        minLevel or 0,
-        tostring(faction),
-        tostring(spec)
-    )
-    return self._pipelineScoreLookup[key]
+    if self._pipelineScoreExtra then
+        local key = string.format(
+            "%d:%s:%d:%s:%s",
+            itemId or 0,
+            slot or "",
+            minLevel or 0,
+            tostring(faction),
+            tostring(spec)
+        )
+        local extra = self._pipelineScoreExtra[key]
+        if extra then
+            return extra
+        end
+    end
+    local function match(entry)
+        if not entry or not entry.generated or entry.customSpec then
+            return false
+        end
+        if entry.itemId ~= itemId or not entry.pipelineScore then
+            return false
+        end
+        if (entry.slot or "") ~= (slot or "") or (entry.minLevel or 0) ~= (minLevel or 0) then
+            return false
+        end
+        if faction == nil then
+            if entry.factions ~= nil then
+                return false
+            end
+        elseif not (entry.factions and entry.factions[faction]) then
+            return false
+        end
+        if spec == nil then
+            if entry.specs ~= nil then
+                return false
+            end
+        elseif not (entry.specs and entry.specs[spec]) then
+            return false
+        end
+        return true
+    end
+    local list = self.byItemId and self.byItemId[itemId]
+    if list then
+        for i = #list, 1, -1 do
+            if match(list[i]) then
+                return list[i].pipelineScore
+            end
+        end
+    end
+    local entries = self.entries
+    if entries then
+        for i = #entries, 1, -1 do
+            if match(entries[i]) then
+                return entries[i].pipelineScore
+            end
+        end
+    end
+    return nil
 end
 
 -- Tooltip display only. pipelineScore and curatedRank stay the hunt order.
@@ -5871,38 +5279,391 @@ function GQ.Data:SlotScoreSpan(slotName, handKind)
     end
     if GQ.Log and GQ.Log.GetSlotRankList and slotName then
         for _, entry in ipairs(GQ.Log:GetSlotRankList(slotName, handKind) or {}) do
-            push(entry.pipelineScore)
-        end
-    end
-    local dataSlot = slotName == "WeaponPair" and "MainHand" or slotName
-    if dataSlot and self.GetNotableForSlot then
-        for _, notable in ipairs(self:GetNotableForSlot(dataSlot) or {}) do
-            if not handKind or not GQ.Log or not GQ.Log.EntryInWeaponHand
-                or GQ.Log:EntryInWeaponHand(notable, dataSlot, handKind) then
-                push(notable.pipelineScore)
+            local score = entry.pipelineScore
+            if handKind == "both" then
+                score = self:DisplayedWeaponScore(entry)
             end
+            push(score)
         end
     end
     return minScore, maxScore
 end
 
-function GQ.Data:WornSlotIndex(slotName, itemId, handKind)
+function GQ.Data:WornSlotIndex(slotName, itemId, handKind, itemLink)
     if not itemId then
         return 0
     end
-    local score = self:EquippedPipelineScore(itemId, slotName)
-    if type(score) ~= "number" then
+    local function indexFrom(score)
+        if type(score) ~= "number" or score <= 0 then
+            return nil
+        end
+        local minScore, maxScore = self:SlotScoreSpan(slotName, handKind)
+        if not minScore then
+            return nil
+        end
+        return self:GearScoreIndex(score, minScore, maxScore)
+    end
+    -- The row for the link the character is wearing, including its suffix.
+    -- Another suffix of the same item must not stand in for this roll.
+    if itemLink and self.EntryForItemLink then
+        local entry = self:EntryForItemLink(itemLink)
+        if entry then
+            local guideIndex = self:GuideRankIndex(entry)
+            if guideIndex then
+                return guideIndex
+            end
+        end
+        if entry and type(entry.pipelineScore) == "number" then
+            local indexScore = entry.pipelineScore
+            if self.EntryIsDamagingWeapon and self:EntryIsDamagingWeapon(entry) then
+                local shown = self:DisplayedWeaponScore(entry)
+                if type(shown) == "number" and shown > 0 then
+                    indexScore = shown
+                end
+            end
+            local index = indexFrom(indexScore)
+            if type(index) == "number" and index > 0 then
+                return index
+            end
+        end
+    end
+    local stored = indexFrom(self:EquippedPipelineScore(itemId, slotName))
+    if type(stored) == "number" and stored > 0 then
+        return stored
+    end
+    -- A worn piece that never made this list still has stats. Scaled Cloak
+    -- of Shadow Wrath is +9 shadow spell power, the same roll Sage's Cloak
+    -- indexes at 74, and the bar was printing 0. A non-positive link score
+    -- means the client has not loaded the item yet.
+    local linkIndex
+    if itemLink and GQ.Compare and GQ.Compare.ScoreItemLinkStats then
+        linkIndex = indexFrom(GQ.Compare:ScoreItemLinkStats(itemLink, slotName))
+    end
+    if type(linkIndex) == "number" and linkIndex > 0 then
+        return linkIndex
+    end
+    if type(stored) == "number" then
+        return stored
+    end
+    if type(linkIndex) == "number" then
+        return linkIndex
+    end
+    return 0
+end
+
+-- A two-hander replaces both hands. The hunt stores each weapon alone, so the
+-- arrow and the bar add the main hand and the off hand (a second weapon, a
+-- shield, or a held item) before they call one loadout better.
+local DUAL_WIELD_READY = { HUNTER = 20, ROGUE = 10, WARRIOR = 20 }
+
+function GQ.Data:ItemCountsAsTwoHand(itemId)
+    if not itemId then
+        return false
+    end
+    local entries = self.GetEntriesByItemId and self:GetEntriesByItemId(itemId)
+    if entries then
+        for i = 1, #entries do
+            local hand = entries[i].hand
+            if hand == "two" then
+                return true
+            end
+            if hand == "main" or hand == "one" or hand == "off" then
+                return false
+            end
+        end
+    end
+    if GQ.Equip and GQ.Equip.GetEquipSlot and GQ.Equip:GetEquipSlot(itemId) then
+        return GQ.Equip:IsTwoHandWeapon(itemId) and true or false
+    end
+    return false
+end
+
+function GQ.Data:DualWieldReady()
+    if not self:CanDualWield() then
+        return false
+    end
+    local level = GQ.GetEffectiveLevel and GQ:GetEffectiveLevel() or 1
+    local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
+    local need = classFile and DUAL_WIELD_READY[classFile]
+    if need and level < need then
+        return false
+    end
+    return true
+end
+
+-- Pipeline score of one worn weapon. An empty hand is 0. Nil means the item
+-- is equipped but the client has not loaded it yet.
+function GQ.Data:WornHandScore(invSlot, slotName)
+    if not GetInventoryItemLink then
         return 0
     end
-    local minScore, maxScore = self:SlotScoreSpan(slotName, handKind)
-    if not minScore then
+    local link = GetInventoryItemLink("player", invSlot)
+    if not link then
         return 0
     end
-    return self:GearScoreIndex(score, minScore, maxScore) or 0
+    local itemId = tonumber(string.match(link, "item:(%d+)"))
+    local score = itemId and self:EquippedPipelineScore(itemId, slotName)
+    if type(score) == "number" then
+        return score
+    end
+    if GQ.Compare and GQ.Compare.ScoreItemLinkStats then
+        local linkScore = GQ.Compare:ScoreItemLinkStats(link, slotName)
+        if type(linkScore) == "number" and linkScore > 0 then
+            return linkScore
+        end
+    end
+    return nil
+end
+
+function GQ.Data:WornWeaponHands()
+    local main = self:WornHandScore(16, "MainHand")
+    local off = self:WornHandScore(17, "SecondaryHand")
+    if main == nil or off == nil then
+        return nil
+    end
+    local mainIsTwo = self:ItemCountsAsTwoHand(self:EquippedItemId(16))
+    if mainIsTwo then
+        off = 0
+    end
+    return main, off, mainIsTwo
+end
+
+function GQ.Data:TwoHandCompetesWithPair()
+    -- Enhancement has no second weapon. A rogue cannot wear a two-hander.
+    -- Feral stays on the two-hand list. Everyone else can hold a two-hander
+    -- or a main hand plus an off-hand piece, so those two loadouts share a scale.
+    -- Protection paladin does not hunt a two-hander. A one-hander plus a shield
+    -- still competes with a two-hander the character is already wearing.
+    if self:UsesTwoHandOnlyWeapons() then
+        return false
+    end
+    local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
+    if classFile == "ROGUE" then
+        return false
+    end
+    if classFile == "WARRIOR" or classFile == "HUNTER" or classFile == "PALADIN"
+        or classFile == "PRIEST" or classFile == "MAGE" or classFile == "WARLOCK" then
+        return true
+    end
+    local spec = self.RuleSpec and self:RuleSpec()
+    if classFile == "DRUID" then
+        return spec ~= "feral"
+    end
+    if classFile == "SHAMAN" then
+        return spec == "elemental" or spec == "restoration" or spec == "enhancement_tank"
+    end
+    return false
+end
+
+function GQ.Data:BestOffHandPartner()
+    if self:UsesTwoHandOnlyWeapons() then
+        return nil
+    end
+    local ctx = self.GetActiveBandCacheKey and self:GetActiveBandCacheKey() or ""
+    local kind = self:DualWieldReady() and "weapon" or "item"
+    if self._offPartnerBand == ctx and self._offPartnerKind == kind then
+        return self._offPartnerEntry
+    end
+    local offList = self:GetCandidatesForSlot("SecondaryHand") or {}
+    local mainList = self:GetCandidatesForSlot("MainHand") or {}
+    if #offList == 0 and #mainList == 0 then
+        return nil
+    end
+    local best
+    local wantWeapon = kind == "weapon"
+    for _, entry in ipairs(offList) do
+        if type(entry.pipelineScore) == "number" and not self:EntryIsTwoHand(entry) then
+            local weapon = self:EntryIsDamagingWeapon(entry)
+            if weapon == wantWeapon and (not best or entry.pipelineScore > best.pipelineScore) then
+                best = entry
+            end
+        end
+    end
+    self._offPartnerBand = ctx
+    self._offPartnerKind = kind
+    self._offPartnerEntry = best
+    return best
+end
+
+function GQ.Data:BestDualWieldPartnerFor(excludeEntry)
+    local excludeId = excludeEntry and excludeEntry.itemId
+    local best
+    local second
+    for _, entry in ipairs(self:GetCandidatesForSlot("SecondaryHand") or {}) do
+        if type(entry.pipelineScore) == "number" and self:EntryIsDamagingWeapon(entry)
+            and not self:EntryIsTwoHand(entry)
+            and (not excludeId or entry.itemId ~= excludeId)
+        then
+            if not best or entry.pipelineScore > best.pipelineScore then
+                second = best
+                best = entry
+            elseif not second or entry.pipelineScore > second.pipelineScore then
+                second = entry
+            end
+        end
+    end
+    if excludeId and best and best.itemId == excludeId then
+        return second
+    end
+    return best
+end
+
+function GQ.Data:HunterDualWieldPairScore()
+    local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
+    if classFile ~= "HUNTER" or not self:DualWieldReady() then
+        return nil
+    end
+    local first
+    local second
+    for _, entry in ipairs(self:GetCandidatesForSlot("SecondaryHand") or {}) do
+        if type(entry.pipelineScore) == "number" and self:EntryIsDamagingWeapon(entry)
+            and not self:EntryIsTwoHand(entry)
+        then
+            if not first or entry.pipelineScore > first.pipelineScore then
+                second = first
+                first = entry
+            elseif not second or entry.pipelineScore > second.pipelineScore then
+                second = entry
+            end
+        end
+    end
+    if not first then
+        return 0
+    end
+    if not second then
+        return first.pipelineScore or 0
+    end
+    return (first.pipelineScore or 0) + (second.pipelineScore or 0)
+end
+
+function GQ.Data:BestOneHandPartner()
+    local ctx = self.GetActiveBandCacheKey and self:GetActiveBandCacheKey() or ""
+    if self._onePartnerBand == ctx then
+        return self._onePartnerEntry
+    end
+    local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
+    if classFile == "HUNTER" and self:DualWieldReady() then
+        local hunterBest = self:BestDualWieldPartnerFor(nil)
+        self._onePartnerBand = ctx
+        self._onePartnerEntry = hunterBest
+        return hunterBest
+    end
+    local list = self:GetCandidatesForSlot("MainHand") or {}
+    if #list == 0 then
+        return nil
+    end
+    local best
+    for _, entry in ipairs(list) do
+        if type(entry.pipelineScore) == "number" and not self:EntryIsTwoHand(entry) then
+            if not best or entry.pipelineScore > best.pipelineScore then
+                best = entry
+            end
+        end
+    end
+    self._onePartnerBand = ctx
+    self._onePartnerEntry = best
+    return best
+end
+
+function GQ.Data:BestWeaponLoadoutScore()
+    local ctx = self.GetActiveBandCacheKey and self:GetActiveBandCacheKey() or ""
+    if self._loadoutBand == ctx and self._loadoutBest then
+        return self._loadoutBest
+    end
+    local bestTwo, bestOne = 0, 0
+    for _, entry in ipairs(self:GetCandidatesForSlot("MainHand") or {}) do
+        local score = entry.pipelineScore
+        if type(score) == "number" then
+            if self:EntryIsTwoHand(entry) then
+                if score > bestTwo then
+                    bestTwo = score
+                end
+            elseif score > bestOne then
+                bestOne = score
+            end
+        end
+    end
+    local pair
+    local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
+    if classFile == "HUNTER" and self:DualWieldReady() then
+        pair = self:HunterDualWieldPairScore() or 0
+    else
+        local partner = self:BestOffHandPartner()
+        pair = bestOne + ((partner and partner.pipelineScore) or 0)
+    end
+    local best = bestTwo > pair and bestTwo or pair
+    self._loadoutBand = ctx
+    self._loadoutBest = best
+    return best
+end
+
+-- Nil when this piece does not replace the other hand. The second return is
+-- true when a weapon is already worn, so an empty pair stays the old path.
+function GQ.Data:WeaponLoadoutPipelineDelta(entry)
+    if not entry or type(entry.pipelineScore) ~= "number" then
+        return nil
+    end
+    local slot = self:NormalizeSlotName(entry.slot)
+    if slot ~= "MainHand" and slot ~= "SecondaryHand" then
+        return nil
+    end
+    if not self:TwoHandCompetesWithPair() then
+        return nil
+    end
+    local mainScore, offScore, mainIsTwo = self:WornWeaponHands()
+    if mainScore == nil or offScore == nil then
+        return nil
+    end
+    local somethingWorn = mainIsTwo or mainScore > 0 or offScore > 0
+    if not somethingWorn then
+        return nil
+    end
+    local isTwo = self:EntryIsTwoHand(entry)
+    local candidate
+    if isTwo then
+        candidate = entry.pipelineScore
+    elseif mainIsTwo and slot == "SecondaryHand" then
+        local one = self:BestDualWieldPartnerFor(entry)
+        candidate = entry.pipelineScore + ((one and one.pipelineScore) or 0)
+    elseif mainIsTwo then
+        local off = self:BestOffHandPartner()
+        candidate = entry.pipelineScore + ((off and off.pipelineScore) or 0)
+    else
+        -- The other piece stays. A better one-hander is judged on the weapon
+        -- list, where the white numbers already live. Adding the shield here
+        -- would only cancel, and it would put the arrow on a different scale
+        -- from the number printed beside it.
+        return nil
+    end
+    local worn = mainIsTwo and mainScore or (mainScore + offScore)
+    return candidate - worn, true
+end
+
+-- One index for the weapon set, shared by both hands, so a two-hander and a
+-- pair move the bar in the same direction. Nil keeps each hand on its own index.
+function GQ.Data:WornWeaponLoadoutIndex()
+    if not self:TwoHandCompetesWithPair() then
+        return nil
+    end
+    local mainScore, offScore, mainIsTwo = self:WornWeaponHands()
+    if mainScore == nil or offScore == nil then
+        return nil
+    end
+    local filledPair = (not mainIsTwo) and mainScore > 0 and offScore > 0
+    if not mainIsTwo and not filledPair then
+        return nil
+    end
+    local best = self:BestWeaponLoadoutScore()
+    if not best or best <= 0 then
+        return nil
+    end
+    local loadout = mainIsTwo and mainScore or (mainScore + offScore)
+    return self:GearScoreIndex(loadout, 0, best)
 end
 
 -- One row per slot that goes into the bar. An empty slot counts as 0.
--- A two-hand weapon does not also count an empty off hand.
+-- A two-hand weapon fills both weapon rows with the loadout index when a
+-- one-hand pair is a real alternative. It does not leave the off hand at 0.
 function GQ.Data:GearScoreWornRows()
     local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
     if not classFile then
@@ -5915,14 +5676,16 @@ function GQ.Data:GearScoreWornRows()
     if mainId and GetItemInfo then
         mainLoc = select(9, GetItemInfo(mainId))
     end
-    local twoHandWorn = mainLoc == "INVTYPE_2HWEAPON"
-    local skipOff = twoHandWorn or self:UsesTwoHandOnlyWeapons()
+    local mainIsTwo = self:ItemCountsAsTwoHand(mainId)
+    local twoHandWorn = mainIsTwo or mainLoc == "INVTYPE_2HWEAPON"
+    local loadoutIndex = self:WornWeaponLoadoutIndex()
+    local skipOff = (twoHandWorn or self:UsesTwoHandOnlyWeapons()) and not loadoutIndex
     local rows = {}
 
-    local function add(slotName, invSlot, handKind)
+    local function add(slotName, invSlot, handKind, indexOverride, nameOverride, itemOverride)
         local link = GetInventoryItemLink and GetInventoryItemLink("player", invSlot)
-        local itemId = link and tonumber(string.match(link, "item:(%d+)"))
-        local name = link and string.match(link, "%[(.-)%]")
+        local itemId = itemOverride or (link and tonumber(string.match(link, "item:(%d+)")))
+        local name = nameOverride or (link and string.match(link, "%[(.-)%]"))
         if name == "" then
             name = nil
         end
@@ -5931,8 +5694,10 @@ function GQ.Data:GearScoreWornRows()
             label = self:SlotHeaderLabel(slotName)
         end
         local index = 0
-        if itemId then
-            index = self:WornSlotIndex(slotName, itemId, handKind)
+        if indexOverride ~= nil then
+            index = indexOverride
+        elseif itemId then
+            index = self:WornSlotIndex(slotName, itemId, handKind, link)
         end
         rows[#rows + 1] = {
             slot = label,
@@ -5945,7 +5710,12 @@ function GQ.Data:GearScoreWornRows()
 
     for i = 1, #slots do
         local slotName = slots[i]
-        if slotName == "SecondaryHand" and skipOff then
+        if slotName == "SecondaryHand" and twoHandWorn and loadoutIndex then
+            -- The two-hander stands in for the off hand as well, on the same
+            -- loadout index as the pair it replaced.
+            local mainName = mainLink and string.match(mainLink, "%[(.-)%]")
+            add("SecondaryHand", 17, nil, loadoutIndex, mainName, mainId)
+        elseif slotName == "SecondaryHand" and skipOff then
             -- A two-hand weapon fills this slot. It is not a second piece of gear.
         elseif slotName == "Finger" then
             add("Finger", 11)
@@ -5956,7 +5726,10 @@ function GQ.Data:GearScoreWornRows()
         elseif slotName == "MainHand" then
             -- The whole main-hand list, two-hand and one-hand together.
             -- The weapon filter hides hunt rows. It does not change this index.
-            add("MainHand", 16)
+            -- A pair and a two-hander share one loadout index when both routes exist.
+            add("MainHand", 16, nil, loadoutIndex)
+        elseif slotName == "SecondaryHand" and loadoutIndex then
+            add("SecondaryHand", 17, nil, loadoutIndex)
         else
             local invSlot = self:GetInventorySlot(slotName)
             if invSlot then
@@ -5991,6 +5764,122 @@ function GQ.Data:GearScoreBarAverage()
         return 100
     end
     return avg
+end
+
+-- The hunt rank and the white 0-100 number use this score. A one-hander that
+-- is worn with an off hand includes that off hand. A two-hander stays itself.
+-- A later level band does not change the number.
+function GQ.Data:DisplayedWeaponScore(entry)
+    if entry and self.EntryIsDamagingWeapon and self:EntryIsDamagingWeapon(entry)
+        and GQ.Log and GQ.Log.WeaponCompareScore then
+        return GQ.Log:WeaponCompareScore(entry)
+    end
+    return entry and entry.pipelineScore
+end
+
+-- A level-60 Wowhead Forever list is already in guide order. Rank 1 reads
+-- 100. Each later place keeps a share of that list, so the last place stays
+-- above 0. The stored pipeline score stays the model's number.
+function GQ.Data:GuideList(slotName)
+    if self._guideListBusy or not (GQ.Log and GQ.Log.GetSlotRankList) or not slotName then
+        return nil
+    end
+    local slot = slotName
+    if self.NormalizeSlotName then
+        slot = self:NormalizeSlotName(slotName) or slotName
+    end
+    if slot == "OffHand" then
+        slot = "SecondaryHand"
+    end
+    self._guideListBusy = true
+    local list = GQ.Log:GetSlotRankList(slot)
+    self._guideListBusy = nil
+    if not list or #list == 0 then
+        return nil
+    end
+    for i = 1, #list do
+        if list[i].origin ~= "guide" then
+            return nil
+        end
+    end
+    return list
+end
+
+function GQ.Data:GuideRankIndex(entry)
+    if not entry or entry.origin ~= "guide" then
+        return nil
+    end
+    local slot = entry.slot
+    if self.NormalizeSlotName then
+        slot = self:NormalizeSlotName(slot) or slot
+    end
+    local list = self:GuideList(slot)
+    if not list then
+        return nil
+    end
+    local n = #list
+    local rank
+    for i = 1, n do
+        local row = list[i]
+        if row == entry or (row.itemId == entry.itemId and row.curatedRank == entry.curatedRank
+            and (row.suffix or "") == (entry.suffix or "")) then
+            rank = i
+            break
+        end
+    end
+    if not rank then
+        rank = entry.curatedRank
+    end
+    if type(rank) ~= "number" or rank < 1 then
+        return nil
+    end
+    if rank > n then
+        rank = n
+    end
+    local index = math.floor(((n - rank + 1) / n) * 100 + 0.5)
+    if index < 1 then
+        index = 1
+    elseif index > 100 then
+        index = 100
+    end
+    return index
+end
+
+function GQ.Data:WornGuideBaseline(entry)
+    if not entry then
+        return nil
+    end
+    local slot = entry.slot
+    if self.NormalizeSlotName then
+        slot = self:NormalizeSlotName(slot) or slot
+    end
+    local list = self:GuideList(slot)
+    if not list then
+        return nil
+    end
+    local slots = self:GetInventorySlots(slot) or {}
+    local filled = 0
+    local worst
+    for i = 1, #slots do
+        local itemId = self:EquippedItemId(slots[i])
+        if itemId then
+            filled = filled + 1
+            local index = 0
+            for j = 1, #list do
+                if list[j].itemId == itemId then
+                    index = self:GuideRankIndex(list[j]) or 0
+                    break
+                end
+            end
+            if not worst or index < worst then
+                worst = index
+            end
+        end
+    end
+    if filled == 0 or (#slots > 1 and filled < #slots) then
+        return nil
+    end
+    return worst or 0
 end
 
 function GQ.Data:GearScoreIndex(score, minScore, maxScore)
@@ -6036,11 +5925,6 @@ function GQ.Data:ShownPipelineScore(itemId, slotName)
     for _, entry in ipairs(self:GetCandidatesForSlot(slotName) or {}) do
         consider(entry)
     end
-    if self.GetNotableForSlot then
-        for _, entry in ipairs(self:GetNotableForSlot(slotName) or {}) do
-            consider(entry)
-        end
-    end
     return best
 end
 
@@ -6051,6 +5935,35 @@ function GQ.Data:GearScoreEquipKey(slotName)
         parts[i] = tostring(self:EquippedItemId(slots[i]) or 0)
     end
     return table.concat(parts, ",")
+end
+
+-- The row of this item on the list in front of the player. Another spec's
+-- row of the same item is a different score, and using it as the worn piece
+-- makes that piece the 100 mark on a list where it is not rank 1.
+function GQ.Data:WornListScore(itemId, slotName)
+    if not itemId then
+        return nil
+    end
+    local slot = slotName and self:NormalizeSlotName(slotName)
+    local matched
+    local matchedScore
+    for _, entry in ipairs(self:GetEntriesByItemId(itemId) or {}) do
+        if type(entry.pipelineScore) == "number"
+            and self:EntryMatchesPlayerBand(entry)
+            and (not slot or self:NormalizeSlotName(entry.slot) == slot) then
+            if not matchedScore or entry.pipelineScore > matchedScore then
+                matched = entry
+                matchedScore = entry.pipelineScore
+            end
+        end
+    end
+    if matched then
+        local shown = self:DisplayedWeaponScore(matched)
+        if type(shown) == "number" and shown > 0 then
+            return shown
+        end
+    end
+    return self:EquippedPipelineScore(itemId, slotName)
 end
 
 function GQ.Data:GearScoreContext(slotName, handKind)
@@ -6075,14 +5988,15 @@ function GQ.Data:GearScoreContext(slotName, handKind)
 
     if GQ.Log and GQ.Log.GetSlotRankList and slotName then
         for _, entry in ipairs(GQ.Log:GetSlotRankList(slotName, handKind) or {}) do
-            push(entry.pipelineScore, true)
-        end
-    end
-    if dataSlot and self.GetNotableForSlot then
-        for _, notable in ipairs(self:GetNotableForSlot(dataSlot) or {}) do
-            if not handKind or not GQ.Log or not GQ.Log.EntryInWeaponHand
-                or GQ.Log:EntryInWeaponHand(notable, dataSlot, handKind) then
-                push(notable.pipelineScore, true)
+            -- Shields stay in the off-hand slot. A shield score is several
+            -- times a weapon score, and putting it on this scale turned the
+            -- rank #1 weapon into a 9.
+            if not (handKind == "both" and self.EntryIsDamagingWeapon and not self:EntryIsDamagingWeapon(entry)) then
+                local listed = entry.pipelineScore
+                if handKind == "both" then
+                    listed = self:DisplayedWeaponScore(entry)
+                end
+                push(listed, true)
             end
         end
     end
@@ -6091,17 +6005,30 @@ function GQ.Data:GearScoreContext(slotName, handKind)
     local worn = {}
     local wornOff
     local empty = false
+    local unscoredWorn = {}
     local slots = dataSlot and self:GetInventorySlots(dataSlot) or {}
     for i = 1, #slots do
-        local itemId = self:EquippedItemId(slots[i])
+        local invSlot = slots[i]
+        local itemId = self:EquippedItemId(invSlot)
         if not itemId then
             empty = true
         else
             equippedIds[itemId] = true
             local score = self:EquippedPipelineScore(itemId, dataSlot)
+            if handKind == "both" then
+                local shown = self:WornListScore(itemId, dataSlot)
+                if type(shown) == "number" then
+                    score = shown
+                end
+            end
             if score then
                 worn[#worn + 1] = score
                 push(score)
+            else
+                local link = GetInventoryItemLink and GetInventoryItemLink("player", invSlot)
+                if link then
+                    unscoredWorn[#unscoredWorn + 1] = { link = link, slot = dataSlot }
+                end
             end
         end
     end
@@ -6112,7 +6039,14 @@ function GQ.Data:GearScoreContext(slotName, handKind)
             local offId = self:EquippedItemId(invSlot)
             if offId then
                 equippedIds[offId] = true
-                local offScore = self:EquippedPipelineScore(offId, "SecondaryHand")
+                local offIsWeapon = false
+                for _, entry in ipairs(self:GetEntriesByItemId(offId) or {}) do
+                    if self.EntryIsDamagingWeapon and self:EntryIsDamagingWeapon(entry) then
+                        offIsWeapon = true
+                        break
+                    end
+                end
+                local offScore = offIsWeapon and self:WornListScore(offId, "SecondaryHand")
                 if offScore then
                     wornOff = offScore
                     push(offScore)
@@ -6173,6 +6107,8 @@ function GQ.Data:GearScoreContext(slotName, handKind)
         equippedIds = equippedIds,
         bestListScore = bestList,
         lines = {},
+        empty = empty,
+        unscoredWorn = unscoredWorn,
     }
     self._gearScoreCache = self._gearScoreCache or {}
     self._gearScoreCache[cacheKey] = ctx
@@ -6210,6 +6146,67 @@ function GQ.Data:EquippedPipelineScore(itemId, slotName)
     return below or above
 end
 
+-- A worn piece that is not on the hunt list has no pipeline score. Scale the
+-- candidate's score by the stat ratio so the slot is not treated as empty.
+-- The worn roll is the exact item link. A zero score is not cached: the
+-- item is not loaded yet, and the next call tries again.
+function GQ.Data:EstimateUnscoredBaseline(entry, ctx, slotName)
+    if not entry or type(entry.pipelineScore) ~= "number" or not ctx or ctx.empty or ctx.baselineScore ~= nil then
+        return nil
+    end
+    local links = ctx.unscoredWorn
+    if not links or #links == 0 or not GQ.Compare or not GQ.Compare.ScoreItemLinkStats then
+        return nil
+    end
+    local wornScore = ctx.unscoredStat
+    if wornScore == nil then
+        local weakest
+        for i = 1, #links do
+            local row = links[i]
+            local score = GQ.Compare:ScoreItemLinkStats(row.link, row.slot)
+            if not score or score <= 0 then
+                return nil
+            end
+            if not weakest or score < weakest then
+                weakest = score
+            end
+        end
+        wornScore = weakest
+        ctx.unscoredStat = wornScore
+    end
+    local itemId = entry.itemId
+    if not itemId then
+        return nil
+    end
+    if GQ.Equip and GQ.Equip.IsItemDataCached and not GQ.Equip:IsItemDataCached(itemId) then
+        if GQ.Equip.PrimeItem then
+            GQ.Equip:PrimeItem(itemId)
+        end
+        return nil
+    end
+    local link = GetItemInfo and select(2, GetItemInfo(itemId))
+    if not link then
+        return nil
+    end
+    local candSlot = slotName == "WeaponPair" and "MainHand" or slotName
+    if entry.slot and self.NormalizeSlotName then
+        local entrySlot = self:NormalizeSlotName(entry.slot)
+        if entrySlot == "MainHand" or entrySlot == "SecondaryHand" or entrySlot == "Ranged" then
+            candSlot = entrySlot
+        end
+    end
+    ctx.candStat = ctx.candStat or {}
+    local candScore = ctx.candStat[itemId]
+    if candScore == nil then
+        candScore = GQ.Compare:ScoreItemLinkStats(link, candSlot)
+        if not candScore or candScore <= 0 then
+            return nil
+        end
+        ctx.candStat[itemId] = candScore
+    end
+    return entry.pipelineScore * (wornScore / candScore)
+end
+
 -- How much of an upgrade this piece is versus what is worn in the slot.
 -- The number is raw pipeline score, the same currency in every slot, so a
 -- weapon upgrade can beat filling an empty shoulder. An empty slot's gain
@@ -6243,14 +6240,24 @@ function GQ.Data:GearScoreUpgradeDelta(entry, slotName, handKind)
             return 0
         end
     end
+    local loadoutDelta, loadoutWorn = self:WeaponLoadoutPipelineDelta(entry)
+    if loadoutWorn and type(loadoutDelta) == "number" then
+        return loadoutDelta, true
+    end
     if ctx.baselineScore ~= nil then
         return entry.pipelineScore - ctx.baselineScore, true
+    end
+    if not ctx.empty then
+        local estimate = self:EstimateUnscoredBaseline(entry, ctx, slotName)
+        if estimate then
+            return entry.pipelineScore - estimate, true
+        end
     end
     return entry.pipelineScore, false
 end
 
 function GQ.Data:GearScoreDeltaText(index, baseline)
-    if not index or not baseline then
+    if not index or baseline == nil then
         return ""
     end
     local delta = index - baseline
@@ -6266,13 +6273,44 @@ function GQ.Data:GearScoreDeltaText(index, baseline)
     return string.format("  %s |cffff4040%d|r", arrow, delta)
 end
 
-function GQ.Data:GearScoreTrail(entry, ctx)
-    if not ctx or not entry or type(entry.pipelineScore) ~= "number" then
-        return ""
+-- The same green or red number the item tooltip prints. Positive beats
+-- what is worn. Negative is a downgrade. Nil means the worn piece could
+-- not be compared. Zero means the same piece, or a tie.
+function GQ.Data:GearScoreArrowDelta(entry, ctx)
+    local guideIndex = self:GuideRankIndex(entry)
+    if guideIndex then
+        if not ctx then
+            return nil
+        end
+        if entry.itemId and ctx.equippedIds and ctx.equippedIds[entry.itemId] then
+            if not entry.suffix or entry.suffix == "" then
+                return 0
+            end
+        end
+        local baseline = self:WornGuideBaseline(entry)
+        if baseline == nil then
+            return nil
+        end
+        return guideIndex - baseline
     end
-    local index = self:GearScoreIndex(entry.pipelineScore, ctx.minScore, ctx.maxScore)
+    if not ctx or not entry or type(entry.pipelineScore) ~= "number" then
+        return nil
+    end
+    if entry.itemId and ctx.equippedIds and ctx.equippedIds[entry.itemId] then
+        if not entry.suffix or entry.suffix == "" then
+            return 0
+        end
+    end
+    local indexScore = entry.pipelineScore
+    if self.EntryIsDamagingWeapon and self:EntryIsDamagingWeapon(entry) then
+        local shown = self:DisplayedWeaponScore(entry)
+        if type(shown) == "number" then
+            indexScore = shown
+        end
+    end
+    local index = self:GearScoreIndex(indexScore, ctx.minScore, ctx.maxScore)
     if not index then
-        return ""
+        return nil
     end
     local baseline = ctx.baseline
     if ctx.handBaseline then
@@ -6285,16 +6323,97 @@ function GQ.Data:GearScoreTrail(entry, ctx)
         end
         baseline = ctx.handBaseline[slot]
     end
+    if baseline == nil and not ctx.empty then
+        local estimate = self:EstimateUnscoredBaseline(entry, ctx, entry.slot)
+        if estimate then
+            baseline = self:GearScoreIndex(estimate, ctx.minScore, ctx.maxScore)
+        end
+    end
+    -- The white index stays this piece's place among weapons. A one-hander
+    -- worn against a one-hander keeps the off-hand, so that arrow is the gap
+    -- between the two white numbers. A two-hander replaces the off-hand too,
+    -- shield included, and that arrow uses the loadout scale below. The same
+    -- split runs the other way when a two-hander is what you are wearing. The
+    -- shield is not the 100 mark on the white number.
+    local loadoutDelta, loadoutWorn = self:WeaponLoadoutPipelineDelta(entry)
+    -- A two-hander replaces the off-hand as well, shield included. The worn
+    -- pair is part of the scale, so an off-hand that outscores the current
+    -- band does not turn a small gap into a huge red number.
+    local loadoutBest = loadoutWorn and self:BestWeaponLoadoutScore() or 0
+    local wornLoadout = 0
+    if loadoutWorn then
+        local mainScore, offScore, mainIsTwo = self:WornWeaponHands()
+        if type(mainScore) == "number" then
+            wornLoadout = mainIsTwo and mainScore or (mainScore + (offScore or 0))
+        end
+    end
+    local loadoutTop = loadoutBest
+    if wornLoadout > loadoutTop then
+        loadoutTop = wornLoadout
+    end
+    local loadoutSpan = (loadoutTop > 0) and loadoutTop
+        or ((ctx.maxScore and ctx.minScore and ctx.maxScore > ctx.minScore) and (ctx.maxScore - ctx.minScore))
+    if loadoutWorn and type(loadoutDelta) == "number" and loadoutSpan then
+        local indexDelta = loadoutDelta / loadoutSpan * 100
+        if indexDelta > 0 then
+            indexDelta = math.floor(indexDelta + 0.5)
+        elseif indexDelta < 0 then
+            indexDelta = -math.floor(-indexDelta + 0.5)
+        else
+            indexDelta = 0
+        end
+        if indexDelta == 0 and loadoutDelta > 0 then
+            indexDelta = 1
+        elseif indexDelta == 0 and loadoutDelta < 0 then
+            indexDelta = -1
+        end
+        return indexDelta
+    end
+    if baseline == nil then
+        return nil
+    end
+    return index - baseline
+end
+
+function GQ.Data:GearScoreTrail(entry, ctx)
+    local guideIndex = self:GuideRankIndex(entry)
+    if guideIndex then
+        local delta = ""
+        if ctx and not (entry.itemId and ctx.equippedIds and ctx.equippedIds[entry.itemId]) then
+            local arrow = self:GearScoreArrowDelta(entry, ctx)
+            if arrow and arrow ~= 0 then
+                delta = self:GearScoreDeltaText(arrow, 0)
+            end
+        end
+        return string.format("|cffffffff%d|r%s", guideIndex, delta)
+    end
+    if not ctx or not entry or type(entry.pipelineScore) ~= "number" then
+        return ""
+    end
+    local indexScore = entry.pipelineScore
+    if self.EntryIsDamagingWeapon and self:EntryIsDamagingWeapon(entry) then
+        local shown = self:DisplayedWeaponScore(entry)
+        if type(shown) == "number" then
+            indexScore = shown
+        end
+    end
+    local index = self:GearScoreIndex(indexScore, ctx.minScore, ctx.maxScore)
+    if not index then
+        return ""
+    end
     local delta = ""
     if not (entry.itemId and ctx.equippedIds and ctx.equippedIds[entry.itemId]) then
-        delta = self:GearScoreDeltaText(index, baseline)
+        local arrow = self:GearScoreArrowDelta(entry, ctx)
+        if arrow and arrow ~= 0 then
+            delta = self:GearScoreDeltaText(arrow, 0)
+        end
     end
     return string.format("|cffffffff%d|r%s", index, delta)
 end
 
 function GQ.Data:GearScoreTooltipLine(entry)
-    if GQ.IsPreviewEnabled and GQ:IsPreviewEnabled() then
-        return "|cffb0b0b0Turn off simulation mode to see your GearQuest Score for this item|r"
+    if not GQ._tooltipsPanelPreview and GQ.IsPreviewEnabled and GQ:IsPreviewEnabled() then
+        return L["|cffb0b0b0Turn off simulation mode to see your GearQuest Score for this item|r"]
     end
     if not entry then
         return nil
@@ -6319,11 +6438,17 @@ function GQ.Data:GearScoreTooltipLine(entry)
     local inBand = level >= (entry.minLevel or 1) and level <= (entry.maxLevel or level)
     local rankText
     if visibleRank then
-        rankText = string.format("Rank #%d for your level", visibleRank)
+        rankText = string.format(L["Rank #%d for your level"], visibleRank)
     elseif inBand and entry.curatedRank then
-        rankText = string.format("Rank #%d for your level", entry.curatedRank)
+        rankText = string.format(L["Rank #%d for your level"], entry.curatedRank)
     else
         rankText = nil
+    end
+    if rankText and GQ.Log and GQ.Log.OffHandPairNote then
+        local pairNote = GQ.Log:OffHandPairNote(entry)
+        if pairNote then
+            rankText = rankText .. " " .. pairNote
+        end
     end
     local trail = ctx and self:GearScoreTrail(entry, ctx) or ""
     local note
@@ -6354,6 +6479,47 @@ function GQ.Data:GearScoreTooltipEnabled()
     return true
 end
 
+function GQ.Data:OtherSpecRanksEnabled()
+    local settings = GearQuestForeverDB and GearQuestForeverDB.settings
+    return not (settings and settings.showOtherSpecRanks == false)
+end
+
+-- Simulation still gets these lines. A rank does not depend on worn gear.
+function GQ.Data:AppendOtherSpecRanks(tooltip, link, entry)
+    if not (link or entry) or not self:OtherSpecRanksEnabled() or not (GQ.Log and GQ.Log.OtherSpecRankLines) then
+        return
+    end
+    local ok, lines = pcall(GQ.Log.OtherSpecRankLines, GQ.Log, link, entry)
+    if not ok or not lines then
+        return
+    end
+    if not tooltip.gqScoreLineAdded then
+        tooltip.gqScoreLineAdded = true
+        tooltip:AddLine(" ")
+    end
+    for i = 1, #lines do
+        tooltip:AddLine("|cffd9bf73" .. lines[i] .. "|r", 1, 1, 1)
+    end
+end
+
+-- Hunt, Lookup, and rank-list hovers skip the item hook, so they add these here.
+-- A random green shows the base piece, so its link has no suffix. The hunt
+-- entry names the suffix the other specs are matched on.
+function GQ.Data:AppendOtherSpecRanksForEntry(tooltip, entry)
+    if not tooltip or not entry then
+        return
+    end
+    local link
+    if tooltip.GetItem then
+        local _, shown = tooltip:GetItem()
+        link = shown
+    end
+    if not link and self.GetEntryItemHyperlink then
+        link = self:GetEntryItemHyperlink(entry)
+    end
+    self:AppendOtherSpecRanks(tooltip, link, entry)
+end
+
 function GQ.Data:AppendGearScoreLine(tooltip, entry)
     if not tooltip or not tooltip.AddLine or not entry or tooltip.gqScoreLineAdded then
         return
@@ -6371,7 +6537,7 @@ function GQ.Data:AppendGearScoreLine(tooltip, entry)
     tooltip:AddLine(" ")
     if enchant then
         tooltip.gqEnchantAdded = true
-        tooltip:AddLine(enchant, 1, 1, 1)
+        GQ.Enchant:AddLines(tooltip, enchant)
     end
     if line then
         tooltip:AddLine(line, 1, 1, 1)
@@ -6416,9 +6582,16 @@ function GQ.Data:EntryForItemLink(link)
         end
         return current
     end
+    local level = GQ.GetEffectiveLevel and GQ:GetEffectiveLevel() or 1
+    local function inStrictBand(entry)
+        return level >= (entry.minLevel or 1) and level <= (entry.maxLevel or level)
+    end
     local suffixRows, rows = {}, {}
     for _, entry in ipairs(self:GetEntriesByItemId(itemId)) do
-        if type(entry.pipelineScore) == "number" and self:EntryMatchesPlayerBand(entry) then
+        -- The five-level grace keeps a hunt on the list a little past its band.
+        -- The tooltip uses the band that contains this level. A grace-only row
+        -- used to match, then print nothing under the enchant.
+        if type(entry.pipelineScore) == "number" and inStrictBand(entry) and self:EntryMatchesPlayerBand(entry) then
             if entry.suffix and entry.suffix ~= "" then
                 if self:EntrySuffixMatchesLink(entry, link) then
                     suffixRows[#suffixRows + 1] = entry
@@ -6461,9 +6634,10 @@ function GQ.Data:AddGearScoreToItemTooltip(tooltip)
                 tooltip.gqScoreLineAdded = true
                 tooltip.gqEnchantAdded = true
                 tooltip:AddLine(" ")
-                tooltip:AddLine(enchant, 1, 1, 1)
+                GQ.Enchant:AddLines(tooltip, enchant)
             end
         end
+        self:AppendOtherSpecRanks(tooltip, link)
         return
     end
     tooltip.gqScoreBusy = true
@@ -6472,6 +6646,7 @@ function GQ.Data:AddGearScoreToItemTooltip(tooltip)
         local miss = self:GearScoreMissText(link)
         local enchant = GQ.Enchant and GQ.Enchant.Text and not tooltip.gqEnchantAdded and GQ.Enchant:Text(link, nil)
         if not miss and not enchant then
+            self:AppendOtherSpecRanks(tooltip, link)
             tooltip.gqScoreBusy = nil
             return
         end
@@ -6479,11 +6654,12 @@ function GQ.Data:AddGearScoreToItemTooltip(tooltip)
         tooltip:AddLine(" ")
         if enchant then
             tooltip.gqEnchantAdded = true
-            tooltip:AddLine(enchant, 1, 1, 1)
+            GQ.Enchant:AddLines(tooltip, enchant)
         end
         if miss then
             tooltip:AddLine(miss, 0.69, 0.69, 0.69)
         end
+        self:AppendOtherSpecRanks(tooltip, link)
         tooltip.gqScoreBusy = nil
         return
     end
@@ -6496,13 +6672,14 @@ function GQ.Data:AddGearScoreToItemTooltip(tooltip)
             tooltip:AddLine(" ")
             if enchant then
                 tooltip.gqEnchantAdded = true
-                tooltip:AddLine(enchant, 1, 1, 1)
+                GQ.Enchant:AddLines(tooltip, enchant)
             end
             if miss then
                 tooltip:AddLine(miss, 0.69, 0.69, 0.69)
             end
         end
     end
+    self:AppendOtherSpecRanks(tooltip, link)
     tooltip.gqScoreBusy = nil
 end
 
@@ -6510,14 +6687,24 @@ function GQ.Data:LinkIsGear(link, itemId)
     if itemId and #(self:GetEntriesByItemId(itemId) or {}) > 0 then
         return true
     end
-    if not GetItemInfo then
+    if itemId and self.UnexpandedRowSpecs and self:UnexpandedRowSpecs(itemId) then
+        return true
+    end
+    -- Instant does not request the tooltip. Food, reagents, and quest items
+    -- are not gear, so they get no "no score" line.
+    if not GetItemInfoInstant then
         return false
     end
-    local _, _, _, _, _, _, _, _, equipLoc = GetItemInfo(link or itemId)
-    if not equipLoc or equipLoc == "" then
+    local _, _, _, equipLoc, _, classID = GetItemInfoInstant(link or itemId)
+    if classID ~= 2 and classID ~= 4 then
         return false
     end
-    if equipLoc == "INVTYPE_BAG" or equipLoc == "INVTYPE_QUIVER" or equipLoc == "INVTYPE_AMMO" then
+    if not equipLoc or equipLoc == ""
+        or equipLoc == "INVTYPE_NON_EQUIP"
+        or equipLoc == "INVTYPE_NON_EQUIP_IGNORE"
+        or equipLoc == "INVTYPE_BAG"
+        or equipLoc == "INVTYPE_QUIVER"
+        or equipLoc == "INVTYPE_AMMO" then
         return false
     end
     return true
@@ -6536,7 +6723,10 @@ function GQ.Data:GearScoreMissText(link)
     end
     local suffixId = self:SuffixIdFromLink(link) or 0
     local fullName = self:ItemLinkFullName(link)
+    local settings = GearQuestForeverDB and GearQuestForeverDB.settings
+    local showMiss = not settings or settings.showGearScoreMiss ~= false
     local cacheKey = itemId .. ":" .. suffixId .. ":" .. (fullName and fullName:lower() or "")
+        .. (showMiss and ":1" or ":0")
     local hit = bucket[cacheKey]
     if hit ~= nil then
         return hit or nil
@@ -6546,8 +6736,13 @@ function GQ.Data:GearScoreMissText(link)
         return text
     end
     local rows = self:GetEntriesByItemId(itemId)
-    if #rows == 0 then
-        return remember("GearQuest has no score for this item.")
+    -- Only one faction is expanded. The other faction's rows still count here.
+    local hidden = self.UnexpandedRowSpecs and self:UnexpandedRowSpecs(itemId)
+    if #rows == 0 and not hidden then
+        if not showMiss then
+            return remember(nil)
+        end
+        return remember(L["GearQuest is not scoring this item for your class."])
     end
 
     local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
@@ -6589,9 +6784,16 @@ function GQ.Data:GearScoreMissText(link)
             end
         end
     end
+    local hiddenSpecs = hidden and classFile and hidden[string.upper(classFile)]
+    if hiddenSpecs then
+        forClass = forClass + 1
+        if hiddenSpecs._any or (spec and hiddenSpecs[spec]) then
+            forSpec = forSpec + 1
+        end
+    end
 
     if forClass == 0 then
-        return remember("Not ranked for your class.")
+        return remember(L["Not ranked for your class."])
     end
     if forSpec == 0 then
         local specName = spec
@@ -6603,19 +6805,19 @@ function GQ.Data:GearScoreMissText(link)
                 end
             end
         end
-        return remember("Not ranked for " .. (specName or "your current spec") .. ".")
+        return remember(string.format(L["Not ranked for %s."], specName or L["your current spec"]))
     end
     if forSide == 0 then
-        return remember("Not ranked for your faction.")
+        return remember(L["Not ranked for your faction."])
     end
     if forLevel == 0 then
         if lo and hi and lo ~= hi then
-            return remember(string.format("Not ranked at your level. Ranked from %d to %d.", lo, hi))
+            return remember(string.format(L["Not ranked at your level. Ranked from %d to %d."], lo, hi))
         end
         if lo then
-            return remember(string.format("Not ranked at your level. Ranked at level %d.", lo))
+            return remember(string.format(L["Not ranked at your level. Ranked at level %d."], lo))
         end
-        return remember("Not ranked at your level.")
+        return remember(L["Not ranked at your level."])
     end
 
     local names = {}
@@ -6624,12 +6826,12 @@ function GQ.Data:GearScoreMissText(link)
     end
     table.sort(names)
     if #names == 1 then
-        return remember("Only " .. names[1] .. " is ranked for your level.")
+        return remember(string.format(L["Only %s is ranked for your level."], names[1]))
     end
     if #names > 1 then
-        return remember("Not this roll. Ranked for your level: " .. table.concat(names, ", ") .. ".")
+        return remember(string.format(L["Not this roll. Ranked for your level: %s."], table.concat(names, ", ")))
     end
-    return remember("Not ranked for your level.")
+    return remember(L["Not ranked for your level."])
 end
 
 function GQ.Data:HookItemScoreTooltips()
@@ -6704,10 +6906,6 @@ function GQ.Data:GetRankableEntriesForSlot(slotName)
         add(entry)
     end
 
-    for _, entry in ipairs(self:GetNotableForSlot(slotName)) do
-        add(entry)
-    end
-
     return merged
 end
 
@@ -6727,10 +6925,39 @@ function GQ.Data:BuildTopUpgradesForSlot(slotName, maxResults, ignoreWeaponFilte
     maxResults = maxResults or self:GetMaxUpgradesForSlot(slotName)
     self:EnsureQueryCache()
 
-    local cacheKey = slotName .. ":" .. maxResults .. (ignoreWeaponFilter and ":open" or "")
+    local guideMode = GQ.Log and GQ.Log.OnlyGuideGearEnabled and GQ.Log:OnlyGuideGearEnabled()
+    local cacheKey = self:TopUpgradeCacheKey(slotName, maxResults, ignoreWeaponFilter)
     local cached = self._queryCache.topUpgrades[cacheKey]
     if cached then
         return cached
+    end
+
+    if guideMode then
+        local guide = {}
+        for _, entry in ipairs(self:GetCandidatesForSlot(slotName)) do
+            if entry.guidePlace
+                and self:EntryFitsPaperDollSlot(entry, slotName, ignoreWeaponFilter)
+                and not (GQ.Log and GQ.Log.IsHuntRemoved and GQ.Log:IsHuntRemoved(entry)) then
+                guide[#guide + 1] = entry
+            end
+        end
+        if #guide > 0 then
+            table.sort(guide, function(a, b)
+                local placeA = a.guidePlace or 99
+                local placeB = b.guidePlace or 99
+                if placeA ~= placeB then
+                    return placeA < placeB
+                end
+                return (a.itemId or 0) < (b.itemId or 0)
+            end)
+            local results = {}
+            local count = math.min(maxResults, #guide)
+            for i = 1, count do
+                results[i] = guide[i]
+            end
+            self._queryCache.topUpgrades[cacheKey] = results
+            return results
+        end
     end
 
     local removedAny = false
@@ -6757,7 +6984,7 @@ function GQ.Data:BuildTopUpgradesForSlot(slotName, maxResults, ignoreWeaponFilte
     end
     local results = {}
     for i = 1, #ranked do
-        results[i] = self:AsMainBiSEntry(ranked[i])
+        results[i] = ranked[i]
     end
     self._queryCache.topUpgrades[cacheKey] = results
     return results
@@ -6771,8 +6998,19 @@ function GQ.Data:PeekTopUpgradesForSlot(slotName)
         return nil
     end
     slotName = self:NormalizeSlotName(slotName)
-    local maxResults = self:GetMaxUpgradesForSlot(slotName)
-    return cache.topUpgrades[slotName .. ":" .. maxResults]
+    return cache.topUpgrades[self:TopUpgradeCacheKey(slotName)]
+end
+
+-- The warm, the peek, and the "is this slot done" check have to use one key.
+-- Only Guide Gear stores slot:3:guide. Looking up slot:3 never hit, so the
+-- warm never counted as finished and auto-complete started it again.
+function GQ.Data:TopUpgradeCacheKey(slotName, maxResults, ignoreWeaponFilter)
+    slotName = self:NormalizeSlotName(slotName)
+    maxResults = maxResults or self:GetMaxUpgradesForSlot(slotName)
+    local guideMode = GQ.Log and GQ.Log.OnlyGuideGearEnabled and GQ.Log:OnlyGuideGearEnabled()
+    return slotName .. ":" .. maxResults
+        .. (ignoreWeaponFilter and ":open" or "")
+        .. (guideMode and ":guide" or "")
 end
 
 function GQ.Data:WarmSlotNames()
@@ -6805,7 +7043,8 @@ function GQ.Data:IsQueryCacheWarm()
                 return false
             end
             local maxResults = self:GetMaxUpgradesForSlot(slotName)
-            if #candidates > 0 and not (cache.topUpgrades and cache.topUpgrades[slotName .. ":" .. maxResults]) then
+            local topKey = self:TopUpgradeCacheKey(slotName, maxResults)
+            if #candidates > 0 and not (cache.topUpgrades and cache.topUpgrades[topKey]) then
                 return false
             end
         end
@@ -6819,10 +7058,188 @@ end
 
 local WARM_MAX_PASSES = 3
 
+function GQ.Data:WeaponWarmSlot(slotName)
+    slotName = self:NormalizeSlotName(slotName)
+    return slotName == "MainHand" or slotName == "SecondaryHand" or slotName == "Ranged"
+end
+
+-- A ding walks the weapon catalog a few milliseconds at a time. The filtered
+-- list is stored only when the walk finishes, the same rows BuildCandidatesForSlot
+-- would have kept. Other slots stay one frame. A warm that is not a ding still
+-- builds a weapon slot in one frame.
+function GQ.Data:WarmWeaponSlotAsync(slotName, onDone)
+    slotName = self:NormalizeSlotName(slotName)
+    self:EnsureQueryCache()
+    local key = self._queryCache and self._queryCache.key
+    local cached = self._queryCache and self._queryCache.candidates and self._queryCache.candidates[slotName]
+    if cached then
+        local ok = pcall(function()
+            if #cached > 0 then
+                self:GetTopUpgradesForSlot(slotName)
+            end
+        end)
+        if not ok and self._queryCache and self._queryCache.key == key then
+            self._queryCache.warmFailed = self._queryCache.warmFailed or {}
+            self._queryCache.warmFailed[slotName] = true
+        end
+        if onDone then
+            onDone()
+        end
+        return
+    end
+
+    local lists = {}
+    local listIndex = 1
+    local rowIndex = 0
+    local results = {}
+    local seen = {}
+    local listed = false
+    local CHUNK_MS = 4
+    local CHUNK_ROWS = 400
+
+    local function done()
+        if onDone then
+            onDone()
+        end
+    end
+
+    local function fail()
+        if self._queryCache and self._queryCache.key == key then
+            self._queryCache.warmFailed = self._queryCache.warmFailed or {}
+            self._queryCache.warmFailed[slotName] = true
+        end
+        done()
+    end
+
+    local function finishWalk()
+        if not self._queryCache or self._queryCache.key ~= key then
+            done()
+            return
+        end
+        local equip = GQ.Equip
+        local prevSuppress = equip and equip._suppressItemPrime
+        if equip then
+            equip._suppressItemPrime = true
+        end
+        local ok = pcall(function()
+            if not self._queryCache.candidates[slotName] then
+                local filtered = self:FilterToActiveBand(results)
+                filtered = self:BackfillCandidates(results, filtered, 3)
+                filtered = self:DeduplicateEntriesByItem(filtered)
+                self._queryCache.candidates[slotName] = filtered
+            end
+            local rows = self._queryCache.candidates[slotName]
+            if rows and #rows > 0 then
+                self:GetTopUpgradesForSlot(slotName)
+            end
+        end)
+        if equip then
+            equip._suppressItemPrime = prevSuppress
+        end
+        if not ok then
+            fail()
+            return
+        end
+        done()
+    end
+
+    local function chunk()
+        if not self._queryCache or self._queryCache.key ~= key then
+            done()
+            return
+        end
+        if self._queryCache.candidates[slotName] then
+            finishWalk()
+            return
+        end
+        local equip = GQ.Equip
+        local prevSuppress = equip and equip._suppressItemPrime
+        if equip then
+            equip._suppressItemPrime = true
+        end
+        local playerLevel = GQ:GetEffectiveLevel() or 1
+        local grace = (equip and equip.LEVEL_GRACE) or 0
+        local stamp = debugprofilestop and debugprofilestop()
+        local walked = 0
+        local ok = pcall(function()
+            if not listed then
+                listed = true
+                for _, slotKey in ipairs(self:GetCandidateSlotKeys(slotName)) do
+                    lists[#lists + 1] = self:GetClassSlotEntryList(slotKey, true) or {}
+                end
+            end
+            while listIndex <= #lists do
+                local list = lists[listIndex]
+                rowIndex = rowIndex + 1
+                local entry = list[rowIndex]
+                if not entry then
+                    listIndex = listIndex + 1
+                    rowIndex = 0
+                else
+                    walked = walked + 1
+                    if playerLevel >= (entry.minLevel or 1)
+                        and playerLevel <= (entry.maxLevel or playerLevel) + grace
+                        and not seen[entry.id]
+                        and self:ShouldShowEntry(entry)
+                        and self:EntryMatchesPlayer(entry)
+                        and (not equip or not equip.EntryArmorIsWearable or equip:EntryArmorIsWearable(entry, slotName)) then
+                        seen[entry.id] = true
+                        results[#results + 1] = entry
+                    end
+                    local timed = stamp and debugprofilestop and (debugprofilestop() - stamp) >= CHUNK_MS
+                    if timed or (not stamp and walked >= CHUNK_ROWS) then
+                        break
+                    end
+                end
+            end
+        end)
+        if equip then
+            equip._suppressItemPrime = prevSuppress
+        end
+        if not ok then
+            fail()
+            return
+        end
+        if listIndex > #lists then
+            local quiet = stamp and debugprofilestop and (debugprofilestop() - stamp) < 2
+            if quiet or not (C_Timer and C_Timer.After) then
+                finishWalk()
+            else
+                C_Timer.After(0, function()
+                    if GQ.WithContextSnapshot then
+                        GQ:WithContextSnapshot(finishWalk)
+                    else
+                        finishWalk()
+                    end
+                end)
+            end
+            return
+        end
+        if C_Timer and C_Timer.After then
+            C_Timer.After(0, function()
+                if GQ.WithContextSnapshot then
+                    GQ:WithContextSnapshot(chunk)
+                else
+                    chunk()
+                end
+            end)
+        else
+            chunk()
+        end
+    end
+
+    if GQ.WithContextSnapshot then
+        GQ:WithContextSnapshot(chunk)
+    else
+        chunk()
+    end
+end
+
 -- One slot per frame. Building every slot on a ding, or inside a bag event
 -- after a dungeon kill, trips a hitch or "script ran too long".
 -- gapFrames is extra idle frames after each slot. A ding passes 1 so the
 -- level-up frame and the game's own level-up work are not on top of a scan.
+-- That same ding walks each weapon list a few milliseconds at a time.
 function GQ.Data:WarmQueryCacheAsync(onComplete, gapFrames)
     if not (C_Timer and C_Timer.After) or self:IsQueryCacheWarm() then
         if onComplete then
@@ -6848,6 +7265,7 @@ function GQ.Data:WarmQueryCacheAsync(onComplete, gapFrames)
     end
     self._warmRunning = true
     self._warmGap = gapFrames
+    self._warmSplitWeapons = gapFrames >= 1
 
     local slots = {}
     local index = 0
@@ -6856,6 +7274,7 @@ function GQ.Data:WarmQueryCacheAsync(onComplete, gapFrames)
     local function finish()
         self._warmRunning = false
         self._warmGap = nil
+        self._warmSplitWeapons = nil
         local callbacks = self._warmCallbacks or {}
         self._warmCallbacks = nil
         for i = 1, #callbacks do
@@ -6863,6 +7282,9 @@ function GQ.Data:WarmQueryCacheAsync(onComplete, gapFrames)
             if not ok and geterrorhandler then
                 geterrorhandler()(err)
             end
+        end
+        if GQ.Log and GQ.Log.WarmOtherSpecRanksAsync then
+            pcall(GQ.Log.WarmOtherSpecRanksAsync, GQ.Log)
         end
     end
     local function step()
@@ -6884,7 +7306,21 @@ function GQ.Data:WarmQueryCacheAsync(onComplete, gapFrames)
         end
         index = index + 1
         local slotName = slots[index]
-        if slotName then
+        if slotName and self._warmSplitWeapons and self:WeaponWarmSlot(slotName) and C_Timer and C_Timer.After then
+            local started = pcall(function()
+                self:WarmWeaponSlotAsync(slotName, function()
+                    gapLeft = self._warmGap or 0
+                    C_Timer.After(0, step)
+                end)
+            end)
+            if started then
+                return
+            end
+            if self._queryCache and self._queryCache.key == self:GetQueryCacheKey() then
+                self._queryCache.warmFailed = self._queryCache.warmFailed or {}
+                self._queryCache.warmFailed[slotName] = true
+            end
+        elseif slotName then
             local built = pcall(function()
                 if #self:GetCandidatesForSlot(slotName) > 0 then
                     self:GetTopUpgradesForSlot(slotName)
@@ -6947,14 +7383,78 @@ function GQ.Data:UsesHunterWeaponPairs()
 end
 
 function GQ.Data:UsesRogueWeaponHands()
+    -- Rogue and fury each wear a one-hander in the main hand and another in
+    -- the off hand. A shield stays on Protection.
     local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
-    return classFile == "ROGUE"
+    if classFile == "ROGUE" then
+        return true
+    end
+    local spec = self:RuleSpec()
+    return classFile == "WARRIOR" and spec == "fury"
 end
 
 function GQ.Data:UsesTwoHandOnlyWeapons()
     local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
     local spec = GQ.GetEffectiveSpec and GQ:GetEffectiveSpec()
     return classFile == "SHAMAN" and spec == "enhancement"
+end
+
+function GQ.Data:UsesOneHandAndShield()
+    -- Protection paladin wears a one-hander and a shield. A two-hander is not a hunt.
+    local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
+    local spec = self:RuleSpec()
+    return classFile == "PALADIN" and spec == "protection"
+end
+
+function GQ.Data:ClientEquipIsTwoHand(itemId)
+    if not itemId or not GetItemInfoInstant then
+        return false
+    end
+    local _, _, _, equipLoc = GetItemInfoInstant(itemId)
+    return equipLoc == "INVTYPE_2HWEAPON"
+end
+
+function GQ.Data:AssassinationDaggerOnly()
+    -- Ambush, Backstab, and Mutilate require a dagger in both hands.
+    local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
+    local spec = self:RuleSpec()
+    return classFile == "ROGUE" and spec == "assassination"
+end
+
+function GQ.Data:DropsNonDagger(entry)
+    if not self:AssassinationDaggerOnly() then
+        return false
+    end
+    local kind = self:WeaponTypeOf(entry)
+    if not kind then
+        return false
+    end
+    return kind ~= "Dagger"
+end
+
+function GQ.Data:DropsTwoHandWeapon(entry)
+    if not self:UsesOneHandAndShield() then
+        return false
+    end
+    if self:EntryIsTwoHand(entry) then
+        return true
+    end
+    return entry and self:ClientEquipIsTwoHand(entry.itemId) or false
+end
+
+function GQ.Data:PairsWeaponWithOffHand()
+    local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
+    local spec = self.RuleSpec and self:RuleSpec() or (GQ.GetEffectiveSpec and GQ:GetEffectiveSpec())
+    if classFile == "PRIEST" or classFile == "MAGE" or classFile == "WARLOCK" then
+        return true
+    end
+    if classFile == "DRUID" and spec ~= "feral" then
+        return true
+    end
+    if classFile == "SHAMAN" and (spec == "elemental" or spec == "restoration") then
+        return true
+    end
+    return false
 end
 
 function GQ.Data:UsesBothWeaponStyles()
@@ -7030,6 +7530,9 @@ end
 
 function GQ.Data:EntryFitsPaperDollSlot(entry, slotName, ignoreWeaponFilter)
     slotName = self:NormalizeSlotName(slotName)
+    if (slotName == "MainHand" or slotName == "SecondaryHand") and (self:DropsTwoHandWeapon(entry) or self:DropsNonDagger(entry)) then
+        return false
+    end
     local function allow(ok)
         if not ok then
             return false
@@ -7149,50 +7652,50 @@ function GQ.Data:WeaponHeaderSuffix(slotName)
     local shield = SHIELD_SPECS[classFile]
     if shield and shield[spec] then
         if slotName == "SecondaryHand" then
-            return "Shield"
+            return L["Shield"]
         end
         return nil
     end
     if classFile == "HUNTER" then
         if slotName == "MainHand" then
-            return "Two-hand or dual wield"
+            return L["Two-hand or dual wield"]
         end
         return nil
     end
     local dual = DUAL_WIELD_SPECS[classFile]
     if dual and dual[spec] then
         if slotName == "MainHand" then
-            return "Dual wield"
+            return L["Dual wield"]
         end
         return nil
     end
     local twoHand = TWO_HAND_SPECS[classFile]
     if twoHand and twoHand[spec] then
         if slotName == "MainHand" then
-            return "Two-hand"
+            return L["Two-hand"]
         end
         return nil
     end
     if classFile == "SHAMAN" and spec == "enhancement" then
         if slotName == "MainHand" then
-            return "Two-hand or main hand"
+            return L["Two-hand or main hand"]
         end
         return nil
     end
     if classFile == "MAGE" or classFile == "PRIEST" or classFile == "WARLOCK" then
         if slotName == "MainHand" then
-            return "Staff or main hand"
+            return L["Staff or main hand"]
         end
         return nil
     end
     if classFile == "DRUID" then
         if slotName == "MainHand" then
-            return "Two-hand or main hand"
+            return L["Two-hand or main hand"]
         end
         return nil
     end
     if slotName == "MainHand" and self:GetWeaponRouteForBand() then
-        return "Two-hand or main hand"
+        return L["Two-hand or main hand"]
     end
     return nil
 end
@@ -7296,6 +7799,69 @@ local RANGED_TYPE_MARKS = {
     { "Bow", "Bow" },
     { "Gun", "Gun" },
 }
+
+-- Weapon subclass -> the spell that teaches it. A priest starts with maces
+-- and buys daggers and staves from a weapon master.
+GQ.Data.WEAPON_SKILL_SPELLS = {
+    [0] = { 196, "One-Handed Axes" },
+    [1] = { 197, "Two-Handed Axes" },
+    [2] = { 264, "Bows" },
+    [3] = { 266, "Guns" },
+    [4] = { 198, "One-Handed Maces" },
+    [5] = { 199, "Two-Handed Maces" },
+    [6] = { 200, "Polearms" },
+    [7] = { 201, "One-Handed Swords" },
+    [8] = { 202, "Two-Handed Swords" },
+    [10] = { 227, "Staves" },
+    [13] = { 15590, "Fist Weapons" },
+    [15] = { 1180, "Daggers" },
+    [16] = { 2567, "Thrown" },
+    [18] = { 5011, "Crossbows" },
+    [19] = { 5009, "Wands" },
+}
+
+-- The character on screen has not learned this weapon type. A simulated
+-- character is not this one. When none of the weapon skills reads as known,
+-- the spell check is not working, and every weapon would turn red.
+function GQ.Data:WeaponSkillLine(entry)
+    if not entry or not entry.itemId or not GetItemInfoInstant or not IsPlayerSpell then
+        return nil
+    end
+    if GQ.IsPreviewEnabled and GQ:IsPreviewEnabled() then
+        return nil
+    end
+    local _, _, _, _, _, classID, subclassID = GetItemInfoInstant(entry.itemId)
+    if classID ~= 2 then
+        return nil
+    end
+    local skill = self.WEAPON_SKILL_SPELLS[subclassID]
+    if not skill then
+        return nil
+    end
+    local ok, known = pcall(IsPlayerSpell, skill[1])
+    if not ok or known then
+        return nil
+    end
+    local anyKnown = false
+    for _, other in pairs(self.WEAPON_SKILL_SPELLS) do
+        local okOther, has = pcall(IsPlayerSpell, other[1])
+        if okOther and has then
+            anyKnown = true
+            break
+        end
+    end
+    if not anyKnown then
+        return nil
+    end
+    local name = L[skill[2]] or skill[2]
+    if GQ.ActiveLocale == GQ.LOCALE and GetSpellInfo then
+        local okName, clientName = pcall(GetSpellInfo, skill[1])
+        if okName and type(clientName) == "string" and clientName ~= "" then
+            name = clientName
+        end
+    end
+    return string.format(L["|cff6e1212You haven't learned to use %s yet.|r"], name)
+end
 
 function GQ.Data:RangedTypeOf(entry)
     if not entry or not entry.itemId then
@@ -7438,6 +8004,9 @@ function GQ.Data:WeaponCanEquipHand(entry, hand)
     if not entry or not self:EntryIsDamagingWeapon(entry) then
         return false
     end
+    if self:DropsTwoHandWeapon(entry) or self:DropsNonDagger(entry) then
+        return false
+    end
     if hand == "two" then
         return self:EntryIsTwoHand(entry)
     end
@@ -7466,6 +8035,9 @@ function GQ.Data:WeaponFitsFilterHand(entry, hand)
         return false
     end
     if not entry or not self:EntryIsDamagingWeapon(entry) then
+        return false
+    end
+    if self:DropsTwoHandWeapon(entry) or self:DropsNonDagger(entry) then
         return false
     end
     if hand == "two" then
@@ -7563,16 +8135,16 @@ function GQ.Data:SlotLabel(slotName)
     if slotName == "Ranged" then
         local classFile = GQ:GetEffectiveClass()
         if classFile == "SHAMAN" then
-            return "Totem"
+            return L["Totem"]
         end
         if classFile == "DRUID" then
-            return "Idol"
+            return L["Idol"]
         end
         if classFile == "PALADIN" then
-            return "Relic"
+            return L["Relic"]
         end
         if classFile == "MAGE" or classFile == "PRIEST" or classFile == "WARLOCK" then
-            return "Wand"
+            return L["Wand"]
         end
     end
     return self.SLOT_LABELS[slotName] or slotName

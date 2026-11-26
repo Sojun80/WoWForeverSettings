@@ -94,7 +94,7 @@ local function CreateBiSToggleFrame()
     UIDropDownMenu_Initialize(phaseDropdown, InitPhaseDropdown)
     if _G.slcDB then
         -- Default to Phase 1 for new users/updates
-        if not _G.slcDB.bisPhase then _G.slcDB.bisPhase = 1 end 
+        if not _G.slcDB.bisPhase or _G.slcDB.bisPhase == 0 then _G.slcDB.bisPhase = 1 end 
         UIDropDownMenu_SetSelectedValue(phaseDropdown, _G.slcDB.bisPhase)
         --local initColorStr = _G.slcDB.bisPhase == 3 and "|cFF00FF00Phase 3|r" or _G.slcDB.bisPhase == 2 and "|cFFFF8000Phase 2|r" or "|cFFFF0000Phase 1|r"
 		local initColorStr = _G.slcDB.bisPhase == 1 and "|cFF00FF00Phase 1|r" or _G.slcDB.bisPhase == 2 and "|cFFFF8000Phase 2|r" or "|cFFFF0000Phase 3|r"
@@ -1133,7 +1133,7 @@ local function CreatePSAFooter()
     text:SetJustifyH("LEFT")
     text:SetJustifyV("MIDDLE")
     text:SetWordWrap(true)
-    text:SetText("PSA: Dungeons, in wich new Forever related Items have been added are now marked with the '|TInterface\\AddOns\\AtlasLootClassic\\ltn4.tga:18:18:2:0|t' Icon. Updates will occur daily, to adress any reported bugs or missing items asap. Forever is now live!")
+    text:SetText("New Forever Dungeon loot is marked with the '|TInterface\\AddOns\\AtlasLootClassic\\ltn4.tga:18:18:2:0|t' Icon. Profession data 70% complete. Reputation work in progress. New PvP Items in 'PvP' & Tarnished Undermine Real Items have been added in 'Collections'.")
 
     footer.text = text
 
@@ -1145,14 +1145,14 @@ local function CreatePSAFooter()
         UpdatePSAFooterHeight()
     end)
 
-    -- Auto-fade footer after 15s, fading over 2s on every frame show
+    -- Auto-fade footer after 15s/120s, fading over 2s on every frame show
     local fadeTimer
     local function StartPSATimer()
         if fadeTimer then fadeTimer:Cancel() end
         UIFrameFadeRemoveFrame(footer)
         footer:SetAlpha(1)
         footer:Show()
-        fadeTimer = C_Timer.NewTimer(15, function()
+        fadeTimer = C_Timer.NewTimer(30, function()
             UIFrameFadeOut(footer, 2, 1, 0)
         end)
     end

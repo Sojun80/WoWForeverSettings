@@ -560,6 +560,316 @@ data["Blacksmithing"] = {
 				{ 25, 3320 }, --Rough Grinding Stone / 10
 			},
 		},
+		{
+			name = "Forever Blacksmithing 1-75",
+			[NORMAL_DIFF] = {
+				{ 1, 1252229 }, --Gemmed Copper Boots / 35
+				{ 2, 1252231 }, --Glowing Copper Boots / 35
+				{ 3, 1252230 }, --Strange Copper Boots / 35
+				{ 4, 1302598 }, --Rough Copper Chain Boots / 50
+			},
+		},
+		{
+			name = "Forever Acolyte's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252265 }, --Acolyte's Chain Belt / 45
+				{ 2, 1252240 }, --Acolyte's Chain Shirt / 80
+				{ 3, 1252260 }, --Acolyte's Gloves / 80
+				{ 4, 1252255 }, --Acolyte's Boots / 85
+				{ 5, 1252245 }, --Acolyte's Chain Leggings / 95
+				{ 6, 1252280 }, --Acolyte's Silvered Chain Helm / 95
+				{ 7, 1252270 }, --Acolyte's Silvered Chain Shirt / 110
+				{ 8, 1252250 }, --Acolyte's Chain Helm / 125
+				{ 9, 1252275 }, --Acolyte's Silvered Chain Leggings / 125
+			},
+		},
+		{
+			name = "Forever Crusader's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252266 }, --Crusader's Chain Belt / 45
+				{ 2, 1252241 }, --Crusader's Chain Shirt / 80
+				{ 3, 1252261 }, --Crusader's Gloves / 80
+				{ 4, 1252256 }, --Crusader's Boots / 85
+				{ 5, 1252246 }, --Crusader's Chain Leggings / 95
+				{ 6, 1252281 }, --Crusader's Silvered Chain Helm / 95
+				{ 7, 1252271 }, --Crusader's Silvered Chain Shirt / 110
+				{ 8, 1252251 }, --Crusader's Chain Helm / 125
+				{ 9, 1252276 }, --Crusader's Silvered Chain Leggings / 125
+			},
+		},
+		{
+			name = "Forever Guard's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252263 }, --Guard's Chain Belt / 45
+				{ 2, 1252238 }, --Guard's Chain Shirt / 80
+				{ 3, 1252258 }, --Guard's Gloves / 80
+				{ 4, 1252253 }, --Guard's Boots / 85
+				{ 5, 1252243 }, --Guard's Chain Leggings / 95
+				{ 6, 1252278 }, --Guard's Silvered Chain Helm / 95
+				{ 7, 1252268 }, --Guard's Silvered Chain Shirt / 110
+				{ 8, 1252248 }, --Guard's Chain Helm / 125
+				{ 9, 1252273 }, --Guard's Silvered Chain Leggings / 125
+			},
+		},
+		{
+			name = "Forever Protector's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252264 }, --Protector's Chain Belt / 45
+				{ 2, 1252239 }, --Protector's Chain Shirt / 80
+				{ 3, 1252259 }, --Protector's Gloves / 80
+				{ 4, 1252254 }, --Protector's Boots / 85
+				{ 5, 1252244 }, --Protector's Chain Leggings / 95
+				{ 6, 1252279 }, --Protector's Silvered Chain Helm / 95
+				{ 7, 1252269 }, --Protector's Silvered Chain Shirt / 110
+				{ 8, 1252249 }, --Protector's Chain Helm / 125
+				{ 9, 1252274 }, --Protector's Silvered Chain Leggings / 125
+			},
+		},
+		{
+			name = "Forever Veteran's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252262 }, --Veteran's Chain Belt / 45
+				{ 2, 1252237 }, --Veteran's Chain Shirt / 80
+				{ 3, 1252257 }, --Veteran's Gloves / 80
+				{ 4, 1252252 }, --Veteran's Boots / 85
+				{ 5, 1252242 }, --Veteran's Chain Leggings / 95
+				{ 6, 1252277 }, --Veteran's Silvered Chain Helm / 95
+				{ 7, 1252267 }, --Veteran's Silvered Chain Shirt / 110
+				{ 8, 1252247 }, --Veteran's Chain Helm / 125
+				{ 9, 1252272 }, --Veteran's Silvered Chain Leggings / 125
+			},
+		},
+		{
+			name = "Forever Azure Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1301448 }, --Azure Skyforged Chain / 50
+				{ 2, 1301446 }, --Azure Skyforged Wristguards / 50
+				{ 3, 1301447 }, --Azure Skyforged Gauntlets / 55
+				{ 4, 1301450 }, --Azure Skyforged Greaves / 55
+				{ 5, 1301445 }, --Azure Skyforged Chainmail / 60
+				{ 6, 1301449 }, --Azure Skyforged Legguards / 60
+				{ 7, 1301534 }, --Azure Skyforged Helm / 175
+				{ 8, 1301535 }, --Azure Skyforged Pauldrons / 175
+			},
+		},
+		{
+			name = "Forever Cloudy Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1301424 }, --Cloudy Skyforged Chain / 50
+				{ 2, 1301422 }, --Cloudy Skyforged Wristguards / 50
+				{ 3, 1301423 }, --Cloudy Skyforged Gauntlets / 55
+				{ 4, 1301426 }, --Cloudy Skyforged Greaves / 55
+				{ 5, 1301421 }, --Cloudy Skyforged Chainmail / 60
+				{ 6, 1301425 }, --Cloudy Skyforged Legguards / 60
+				{ 7, 1301526 }, --Cloudy Skyforged Helm / 175
+				{ 8, 1301527 }, --Cloudy Skyforged Pauldrons / 175
+			},
+		},
+		{
+			name = "Forever Blacksmithing 76-150",
+			[NORMAL_DIFF] = {
+				{ 1, 1252351 }, --Brass Knuckles / 80
+				{ 2, 1252352 }, --Bronze Dory / 95
+				{ 3, 1317962 }, --Cracked Blacksmith Hammer / 110
+				{ 4, 1252353 }, --Iron Fists / 130
+				{ 5, 1263041 }, --Anvil / 140
+			},
+		},
+		{
+			name = "Forever Sterling Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252232 }, --Sterling Silver Boots / 100
+				{ 2, 1252234 }, --Sterling Silver Gauntlet / 105
+				{ 3, 1252233 }, --Sterling Silver Leggings / 105
+				{ 4, 1252235 }, --Sterling Silver Shoulders / 110
+				{ 5, 1252236 }, --Sterling Silver Breastplate / 125
+			},
+		},
+		{
+			name = "Forever Hard Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252282 }, --Hard Gold Cuirass / 145
+				{ 2, 1252283 }, --Hard Gold Boots / 150
+				{ 3, 1252284 }, --Hard Gold Bracers / 160
+				{ 4, 1252285 }, --Hard Gold Leggings / 165
+				{ 5, 1252286 }, --Hard Gold Coif / 170
+				{ 6, 1252287 }, --Hard Gold Gauntlet / 175
+				{ 7, 1252288 }, --Hard Gold Pauldrons / 175
+			},
+		},
+		{
+			name = "Forever Justicar's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252309 }, --Justicar's Belt / 150
+				{ 2, 1252319 }, --Justicar's Gauntlet / 175
+				{ 3, 1252299 }, --Justicar's Boots / 200
+				{ 4, 1252329 }, --Justicar's Pauldrons / 210
+				{ 5, 1252334 }, --Justicar's Wristguards / 225
+				{ 6, 1252314 }, --Justicar's Sabatons / 240
+				{ 7, 1252304 }, --Justicar's Gloves / 250
+				{ 8, 1252324 }, --Justicar's Waistguard / 250
+			},
+		},
+		{
+			name = "Forever Officer's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252305 }, --Officer's Belt / 150
+				{ 2, 1252315 }, --Officer's Gauntlet / 175
+				{ 3, 1252295 }, --Officer's Boots / 200
+				{ 4, 1252325 }, --Officer's Pauldrons / 210
+				{ 5, 1252330 }, --Officer's Wristguards / 225
+				{ 6, 1252310 }, --Officer's Sabatons / 240
+				{ 7, 1252300 }, --Officer's Gloves / 250
+				{ 8, 1252320 }, --Officer's Waistguard / 250
+			},
+		},
+		{
+			name = "Forever Prefect's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252308 }, --Prefect's Belt / 150
+				{ 2, 1252318 }, --Prefect's Gauntlet / 175
+				{ 3, 1252298 }, --Prefect's Boots / 200
+				{ 4, 1252328 }, --Prefect's Pauldrons / 210
+				{ 5, 1252333 }, --Prefect's Wristguards / 225
+				{ 6, 1252313 }, --Prefect's Sabatons / 240
+				{ 7, 1252303 }, --Prefect's Gloves / 250
+				{ 8, 1252323 }, --Prefect's Waistguard / 250
+			},
+		},
+		{
+			name = "Forever Sentinel's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252306 }, --Sentinel's Belt / 150
+				{ 2, 1252316 }, --Sentinel's Gauntlet / 175
+				{ 3, 1252296 }, --Sentinel's Boots / 200
+				{ 4, 1252326 }, --Sentinel's Pauldrons / 210
+				{ 5, 1252331 }, --Sentinel's Wristguards / 225
+				{ 6, 1252311 }, --Sentinel's Sabatons / 240
+				{ 7, 1252301 }, --Sentinel's Gloves / 250
+				{ 8, 1252321 }, --Sentinel's Waistguard / 250
+			},
+		},
+		{
+			name = "Forever Warder's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252307 }, --Warder's Belt / 150
+				{ 2, 1252317 }, --Warder's Gauntlet / 175
+				{ 3, 1252297 }, --Warder's Boots / 200
+				{ 4, 1252327 }, --Warder's Pauldrons / 210
+				{ 5, 1252332 }, --Warder's Wristguards / 225
+				{ 6, 1252312 }, --Warder's Sabatons / 240
+				{ 7, 1252302 }, --Warder's Gloves / 250
+				{ 8, 1252322 }, --Warder's Waistguard / 250
+			},
+		},
+		{
+			name = "Forever Blacksmithing 151-225",
+			[NORMAL_DIFF] = {
+				{ 1, 1252354 }, --Steel Spear / 160
+				{ 2, 1252355 }, --Iron Morningstar / 165
+				{ 3, 1252361 }, --Charged Mithril Battleaxe / 215
+			},
+		},
+		{
+			name = "Forever Mithril Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252356 }, --Mithril Shortsword / 180
+				{ 2, 1252357 }, --Mithril Warhammer / 190
+				{ 3, 1317963 }, --Mithril Blacksmith Hammer / 195
+				{ 4, 1252358 }, --Mithril Claws / 195
+				{ 5, 1252359 }, --Mithril Claymore / 195
+				{ 6, 1252360 }, --Mithril Stiletto / 210
+			},
+		},
+		{
+			name = "Forever Shining Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252289 }, --Shining Mithril Breastplate / 195
+				{ 2, 1252290 }, --Shining Mithril Pauldrons / 195
+				{ 3, 1252291 }, --Shining Mithril Boots / 200
+				{ 4, 1252292 }, --Shining Mithril Helm / 215
+				{ 5, 1252294 }, --Shining Mithril Gauntlet / 220
+				{ 6, 1252293 }, --Shining Mithril Pants / 220
+			},
+		},
+		{
+			name = "Forever Blessed Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1252336 }, --Blessed Plate Boots / 240
+				{ 2, 1252335 }, --Blessed Plate Pauldrons / 240
+				{ 3, 1252337 }, --Blessed Plate Gauntlet / 245
+				{ 4, 1252339 }, --Blessed Plate Bracers / 255
+				{ 5, 1252341 }, --Blessed Plate Belt / 270
+				{ 6, 1252340 }, --Blessed Plate Leggings / 270
+				{ 7, 1252342 }, --Blessed Plate Helm / 275
+				{ 8, 1252343 }, --Blessed Plate Chest / 280
+			},
+		},
+		{
+			name = "Forever Blacksmithing 226-300",
+			[NORMAL_DIFF] = {
+				{ 1, 1252363 }, --Thorium Cestus / 250
+				{ 2, 1252362 }, --Thorium Greatmace / 250
+				{ 3, 1252338 }, --Imperial Plate Gauntlets / 255
+				{ 4, 1252364 }, --Thorium Poleaxe / 260
+				{ 5, 1317964 }, --Arcanite Blacksmith Hammer / 270
+				{ 6, 1252365 }, --Bold Dirk / 270
+				{ 7, 1297141 }, --Clutchlord's Grips / 285
+				{ 8, 1297138 }, --Goregasher Grips / 285
+				{ 9, 1297142 }, --Clutchlord's Support / 290
+				{ 10, 1297139 }, --Goregasher Support / 290
+				{ 11, 1297143 }, --Clutchlord's Stompers / 295
+				{ 12, 1297140 }, --Goregasher Stompers / 295
+				{ 13, 1306539 }, --Azerothium Legplates / 300
+				{ 14, 1252367 }, --Bagh Nakh / 300
+				{ 15, 1252350 }, --Breastplate of Salvation / 300
+				{ 16, 1252347 }, --Champion's Legplates / 300
+				{ 17, 1306537 }, --Depleted Thorium Sabatons / 300
+				{ 18, 1252344 }, --Enriched Thorium Breastplate / 300
+				{ 19, 1252346 }, --Enriched Thorium Helm / 300
+				{ 20, 1252345 }, --Enriched Thorium Leggings / 300
+				{ 21, 1306536 }, --Evergreen Shield / 300
+				{ 22, 1306534 }, --Forest Defender's Axe / 300
+				{ 23, 1292982 }, --Gauntlets of Glory / 300
+				{ 24, 1292984 }, --Greaves of Glory / 300
+				{ 25, 1306535 }, --Greenhammer / 300
+				{ 26, 1292986 }, --Handguards of Glory / 300
+				{ 27, 1306538 }, --Heavy Thorium Gauntlets / 300
+				{ 28, 1306533 }, --Ironwood Blade / 300
+				{ 29, 1292985 }, --Legguards of Glory / 300
+				{ 30, 1252368 }, --Legionite Glaive / 300
+			},
+		},
+		{
+			name = "Forever Blacksmithing 226-300 II",
+			[NORMAL_DIFF] = {
+				{ 1, 1292981 }, --Legplates of Glory / 300
+				{ 2, 1252349 }, --Martyr's Legplates / 300
+				{ 3, 1263073 }, --Master Forge / 300
+				{ 4, 1292987 }, --Pauldrons of Glory / 300
+				{ 5, 1292988 }, --Sabatons of Glory / 300
+				{ 6, 1292983 }, --Shoulders of Glory / 300
+				{ 7, 1252348 }, --Stalwart Helm / 300
+				{ 8, 1252366 }, --Stormcarver / 300
+			},
+		},
+		{
+			name = "Forever Justice Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1292951 }, --Justice Epaulets / 300
+				{ 2, 1292946 }, --Justice Gauntlets / 300
+				{ 3, 1292950 }, --Justice Gloves / 300
+				{ 4, 1292948 }, --Justice Greaves / 300
+				{ 5, 1292954 }, --Justice Handguards / 300
+				{ 6, 1292945 }, --Justice Leggings / 300
+				{ 7, 1292953 }, --Justice Legguards / 300
+				{ 8, 1292949 }, --Justice Legplates / 300
+				{ 9, 1292955 }, --Justice Pauldrons / 300
+				{ 10, 1292956 }, --Justice Sabatons / 300
+				{ 11, 1292947 }, --Justice Spaulders / 300
+				{ 12, 1292952 }, --Justice Treads / 300
+			},
+		},
 	}
 }
 
@@ -775,6 +1085,87 @@ data["Enchanting"] = {
 				{ 24, 7428 }, --Enchant Bracer - Minor Deflect / 80
 				{ 25, 7418 }, --Enchant Bracer - Minor Health / 70
 			}
+		},
+		{
+			name = "Forever Enchanting 1-75",
+			[NORMAL_DIFF] = {
+				{ 1, 1248458 }, --Formula: Enchant Bracer - Minor Intellect / 70
+			},
+		},
+		{
+			name = "Forever Enchanting 76-150",
+			[NORMAL_DIFF] = {
+				{ 1, 1248459 }, --Formula: Enchant Bracer - Minor Healing Power / 90
+				{ 2, 1248752 }, --Mystic Mushroom / 130
+				{ 3, 1248755 }, --Polished Driftwood Icon / 130
+				{ 4, 1248754 }, --Tenets of the Silver Hand / 130
+				{ 5, 1263056 }, --Arcane Salvager / 140
+				{ 6, 1248460 }, --Formula: Enchant Bracer - Lesser Agility / 140
+				{ 7, 1248757 }, --Formula: Enchant Weapon - Insight / 140
+				{ 8, 1248760 }, --Formula: Enchant Weapon - Recovery / 140
+				{ 9, 1248805 }, --Formula: Enchant Weapon - Revelation / 140
+				{ 10, 1248703 }, --Glimmering Staff / 140
+				{ 11, 1248745 }, --Orb of Mystic Insight / 140
+				{ 12, 1248748 }, --Orb of Souls / 140
+				{ 13, 1248739 }, --Soulstaff / 140
+			},
+		},
+		{
+			name = "Forever Enchanting 151-225",
+			[NORMAL_DIFF] = {
+				{ 1, 1248461 }, --Twisted Nether Wand / 185
+				{ 2, 1248497 }, --Formula: Enchant Bracer - Agility / 190
+				{ 3, 1248498 }, --Formula: Enchant Bracer - Lesser Healing Power / 205
+				{ 4, 1248510 }, --Formula: Enchant 2H Weapon - Lesser Agility / 210
+				{ 5, 1249059 }, --Formula: Enchant Necklace - Agility / 210
+				{ 6, 1249060 }, --Formula: Enchant Necklace - Deflection / 210
+				{ 7, 1249058 }, --Formula: Enchant Necklace - Healing Power / 210
+				{ 8, 1249057 }, --Formula: Enchant Necklace - Spell Power / 210
+				{ 9, 1249019 }, --Formula: Enchant Necklace - Strength / 210
+				{ 10, 1249006 }, --Libram of Invocation / 210
+				{ 11, 1248974 }, --Talons of Wrath / 210
+				{ 12, 1249015 }, --Totem of Ancestral Protection / 210
+				{ 13, 1248509 }, --Dreambough Wand / 215
+				{ 14, 1249064 }, --Dreamstaff / 220
+				{ 15, 1248511 }, --Formula: Enchant 2H Weapon - Lesser Strength / 220
+				{ 16, 1249071 }, --Formula: Enchant Chest - Absorption / 220
+				{ 17, 1249061 }, --Radiant Staff / 220
+				{ 18, 1249069 }, --Truesilver Conduit / 220
+				{ 19, 1249070 }, --Twisting Essence Jar / 220
+			},
+		},
+		{
+			name = "Forever Enchanting 226-300",
+			[NORMAL_DIFF] = {
+				{ 1, 1248500 }, --Formula: Enchant Bracer - Greater Agility / 240
+				{ 2, 1248505 }, --Lesser Eternal Wand / 245
+				{ 3, 1248528 }, --Formula: Enchant Gloves - Advanced Skinning / 250
+				{ 4, 1249114 }, --Dormant Heart of the Mountain / 265
+				{ 5, 1249107 }, --Frozen Heart of the Mountain / 265
+				{ 6, 1249112 }, --Molten Heart of the Mountain / 265
+				{ 7, 1248650 }, --Brilliant Wand / 275
+				{ 8, 1248515 }, --Greater Eternal Wand / 275
+				{ 9, 1328948 }, --Formula: Enchant Boots - Speed / 280
+				{ 10, 1248668 }, --Formula: Enchant 2H Weapon - Strength / 290
+				{ 11, 1248599 }, --Formula: Enchant Bracer - Superior Agility / 295
+				{ 12, 1294054 }, --Formula: Enchant Gloves - Lotus Claw / 295
+				{ 13, 1263082 }, --Arcane Forge / 300
+				{ 14, 1248636 }, --Formula: Enchant 2H Weapon - Mighty Healing Power / 300
+				{ 15, 1248607 }, --Formula: Enchant 2H Weapon - Mighty Spell Power / 300
+				{ 16, 1248665 }, --Formula: Enchant Bracer - Superior Deflection / 300
+				{ 17, 1248661 }, --Formula: Enchant Bracer - Superior Intellect / 300
+				{ 18, 1248645 }, --Formula: Enchant Gloves - Natural Power / 300
+				{ 19, 1248640 }, --Formula: Enchant Gloves - Superior Strength / 300
+				{ 20, 1306524 }, --Idol of Swiftness / 300
+				{ 21, 1249128 }, --Idol of the Dream / 300
+				{ 22, 1306525 }, --Idol of the Ursine Twins / 300
+				{ 23, 1249152 }, --Libram of Holy Alacrity / 300
+				{ 24, 1306522 }, --Libram of Infusion / 300
+				{ 25, 1306521 }, --Steadfast Libram / 300
+				{ 26, 1306520 }, --Torch of Light / 300
+				{ 27, 1249154 }, --Totem of Thunder / 300
+				{ 28, 1306523 }, --Totem of Urgency / 300
+			},
 		},
 	}
 }
@@ -1002,8 +1393,107 @@ data["Engineering"] = {
 				{ 30, 12895 }, --Plans: Inlaid Mithril Cylinder / 40
 			}
 		},
+		{
+			name = "Forever Engineering 1-75",
+			[NORMAL_DIFF] = {
+				{ 1, 1266905 }, --SAF-T Dynamite / 25
+				{ 2, 1266893 }, --SAF-T Tabs / 25
+				{ 3, 1266906 }, --SAF-T Copper Bomb / 55
+				{ 4, 1302161 }, --Harvester Override Signalcaster / 65
+			},
+		},
+		{
+			name = "Forever Engineering 76-150",
+			[NORMAL_DIFF] = {
+				{ 1, 1317958 }, --Satchel of Copper Bombs / 85
+				{ 2, 1266907 }, --EZ-Thro Wrap / 100
+				{ 3, 1319154 }, --Small Purple Rocket / 125
+				{ 4, 1319155 }, --Small White Rocket / 125
+				{ 5, 1319156 }, --Small Yellow Rocket / 125
+				{ 6, 1266908 }, --EZ-Thro Copper Bomb XL / 130
+				{ 7, 1286796 }, --Hoof-Shaped Foot Pedal / 140
+				{ 8, 1263034 }, --Repair Bot / 140
+				{ 9, 1266909 }, --No Slip SAF-T Padding / 145
+				{ 10, 1266910 }, --SAF-T Bronze Bomb / 145
+				{ 11, 1266911 }, --SAF-T Jumbo Dynamite / 150
+			},
+		},
+		{
+			name = "Forever Engineering 151-225",
+			[NORMAL_DIFF] = {
+				{ 1, 1317959 }, --Satchel of Bronze Bombs / 165
+				{ 2, 1308180 }, --Clanking Cord / 175
+				{ 3, 1308179 }, --Gizmo Girdle / 175
+				{ 4, 1319157 }, --Large Purple Rocket / 175
+				{ 5, 1319158 }, --Large White Rocket / 175
+				{ 6, 1319159 }, --Large Yellow Rocket / 175
+				{ 7, 1266912 }, --SAF-T Bell / 175
+				{ 8, 1266913 }, --Shafety Sheep / 175
+				{ 9, 1308178 }, --Whimsical Waistwrap / 175
+				{ 10, 1286792 }, --Centaur Banner Deployment Device / 190
+				{ 11, 1266915 }, --EZ-Thro Bronze Mortar / 190
+				{ 12, 1266914 }, --EZ-Thro Fireproof Fuse / 190
+				{ 13, 1308184 }, --Bent Goggles / 200
+				{ 14, 1308186 }, --Dented Goggles / 200
+				{ 15, 1266916 }, --EZ-Thro Grenade / 200
+				{ 16, 1308183 }, --Floppy Goggles / 200
+				{ 17, 1308185 }, --Stuckbutton Goggles / 200
+				{ 18, 1266918 }, --SAF-T Bomb / 215
+				{ 19, 1266917 }, --SAF-T Casing / 215
+				{ 20, 1266920 }, --Compact Critter Carrier / 225
+				{ 21, 1266919 }, --Emergency Field Cloak / 225
+				{ 22, 1319160 }, --Purple Rocket Cluster / 225
+				{ 23, 1319161 }, --White Rocket Cluster / 225
+				{ 24, 1319162 }, --Yellow Rocket Cluster / 225
+			},
+		},
+		{
+			name = "Forever Engineering 226-300",
+			[NORMAL_DIFF] = {
+				{ 1, 1317960 }, --Satchel of Iron Bombs / 230
+				{ 2, 1266921 }, --EZ-Thro Tru-Trigger / 240
+				{ 3, 1266922 }, --Tru-Trigger Frag Bomb / 240
+				{ 4, 1266924 }, --Gnomish Army Knife / 250
+				{ 5, 1266923 }, --SAF-T Disposable Parachute / 250
+				{ 6, 1317270 }, --Unsanctified Grenade / 260
+				{ 7, 1319163 }, --Large Purple Rocket Cluster / 275
+				{ 8, 1319164 }, --Large White Rocket Cluster / 275
+				{ 9, 1319165 }, --Large Yellow Rocket Cluster / 275
+				{ 10, 1266925 }, --Loot-A-Rang / 275
+				{ 11, 1266927 }, --SAF-T Clever Dynamite / 275
+				{ 12, 1266926 }, --SAF-T Tube / 275
+				{ 13, 1266928 }, --EZ-Thro Shell / 285
+				{ 14, 1266929 }, --EZ-Thro Thorium Grenade / 285
+				{ 15, 1317961 }, --Satchel of Dark Iron Bombs / 285
+				{ 16, 1263083 }, --Anarchist's Workbench / 300
+				{ 17, 1266936 }, --Dimensional Transporter - Mt. Hyjal / 300
+				{ 18, 1266934 }, --EZ and SAF Field Transporter: Mt. Hyjal / 300
+				{ 19, 1266930 }, --EZ-Thro Dark Bomb / 300
+				{ 20, 1266932 }, --EZ-Thro Field Transporter: Gadgetzan / 300
+				{ 21, 1266942 }, --EZ-Thro Magnetic Displacer / 300
+				{ 22, 1266931 }, --EZ-Thro Mana Bomb / 300
+				{ 23, 1266937 }, --Gnomish Poultryizer / 300
+				{ 24, 1266939 }, --Gnomish Weather Machine NYI / 300
+				{ 25, 1306547 }, --Hyper Deluxe Sniper Rifle Mk XVII / 300
+				{ 26, 1266933 }, --SAF-T Emergency Ripper: Everlook / 300
+				{ 27, 1266941 }, --SAF-T Nitro Boosts / 300
+				{ 28, 1266943 }, --SAF-T Teleport / 300
+				{ 29, 1306546 }, --SAF-T Ultra Precision Scope / 300
+				{ 30, 1266940 }, --Stealthman 52 / 300
+			},
+		},
+		{
+			name = "Forever Engineering 226-300",
+			[NORMAL_DIFF] = {
+				{ 1, 1293849 }, --Swiftfeather Arrow / 300
+				{ 2, 1293850 }, --Swiftstrike Shot / 300
+				{ 3, 1266938 }, --Ultralight Goblin Glider / 300
+				{ 4, 1266935 }, --Ultrasafe Rechargeable Battery / 300
+			},
+		},
 	}
 }
+
 
 data["Tailoring"] = {
 	name = ALIL["Tailoring"],
@@ -1295,7 +1785,304 @@ data["Tailoring"] = {
 				{ 5, 3839 }, --Bolt of Silk Cloth / 35 / 135
 				{ 6, 2964 }, --Bolt of Woolen Cloth / 25 / 90
 				{ 7, 2963 }, --Bolt of Linen Cloth / 10 / 25
+				{ 16, 435827 }, -- Hyperconductive Arcano-Filament
 			}
+		},
+		{
+			name = "Forever Tailoring 1-75",
+			[NORMAL_DIFF] = {
+				{ 1, 1257013 }, --Linen Reagent Bag / 5
+				{ 2, 1257368 }, --Novice Arcanist's Sash / 50
+				{ 3, 1257369 }, --Novice Ardent's Sash / 50
+				{ 4, 1257017 }, --Woolen Reagent Bag / 70
+			},
+		},
+		{
+			name = "Forever Azure Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1301466 }, --Azure Stormsewn Cord / 50
+				{ 2, 1301464 }, --Azure Stormsewn Cuffs / 50
+				{ 3, 1301465 }, --Azure Stormsewn Handwraps / 55
+				{ 4, 1301469 }, --Azure Stormsewn Shoes / 55
+				{ 5, 1301468 }, --Azure Stormsewn Leggings / 60
+				{ 6, 1301463 }, --Azure Stormsewn Vest / 60
+				{ 7, 1301540 }, --Azure Stormsewn Cowl / 175
+				{ 8, 1301541 }, --Azure Stormsewn Epaulets / 175
+			},
+		},
+		{
+			name = "Forever Cloudy Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1301442 }, --Cloudy Stormsewn Cord / 50
+				{ 2, 1301440 }, --Cloudy Stormsewn Cuffs / 50
+				{ 3, 1301441 }, --Cloudy Stormsewn Handwraps / 55
+				{ 4, 1301444 }, --Cloudy Stormsewn Shoes / 55
+				{ 5, 1301443 }, --Cloudy Stormsewn Leggings / 60
+				{ 6, 1301439 }, --Cloudy Stormsewn Vest / 60
+				{ 7, 1301532 }, --Cloudy Stormsewn Cowl / 175
+				{ 8, 1301533 }, --Cloudy Stormsewn Epaulets / 175
+			},
+		},
+		{
+			name = "Forever Flame Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257372 }, --Flame Boots / 60
+				{ 2, 1257384 }, --Flame Gloves / 75
+				{ 3, 1257390 }, --Flame Sash / 85
+				{ 4, 1257402 }, --Flame Circlet / 100
+				{ 5, 1257408 }, --Flame Gown / 110
+				{ 6, 1257421 }, --Flame Leggings / 125
+			},
+		},
+		{
+			name = "Forever Pearly Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257374 }, --Pearly Boots / 60
+				{ 2, 1257386 }, --Pearly Gloves / 75
+				{ 3, 1257392 }, --Pearly Sash / 85
+				{ 4, 1257404 }, --Pearly Circlet / 100
+				{ 5, 1257410 }, --Pearly Gown / 110
+				{ 6, 1257423 }, --Pearly Leggings / 125
+			},
+		},
+		{
+			name = "Forever Pristine Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257370 }, --Pristine Boots / 60
+				{ 2, 1257382 }, --Pristine Gloves / 75
+				{ 3, 1257388 }, --Pristine Sash / 85
+				{ 4, 1257400 }, --Pristine Circlet / 100
+				{ 5, 1257406 }, --Pristine Gown / 110
+				{ 6, 1257419 }, --Pristine Leggings / 125
+			},
+		},
+		{
+			name = "Forever Shadow Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257373 }, --Shadow Boots / 60
+				{ 2, 1257385 }, --Shadow Gloves / 75
+				{ 3, 1257391 }, --Shadow Sash / 85
+				{ 4, 1257403 }, --Shadow Circlet / 100
+				{ 5, 1257409 }, --Shadow Gown / 110
+				{ 6, 1257422 }, --Shadow Leggings / 125
+			},
+		},
+		{
+			name = "Forever Shining Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257375 }, --Shining Boots / 60
+				{ 2, 1257387 }, --Shining Gloves / 75
+				{ 3, 1257393 }, --Shining Sash / 85
+				{ 4, 1257405 }, --Shining Circlet / 100
+				{ 5, 1257411 }, --Shining Gown / 110
+				{ 6, 1257424 }, --Shining Leggings / 125
+			},
+		},
+		{
+			name = "Forever Silky Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257371 }, --Silky Boots / 60
+				{ 2, 1257383 }, --Silky Gloves / 75
+				{ 3, 1257389 }, --Silky Sash / 85
+				{ 4, 1257401 }, --Silky Circlet / 100
+				{ 5, 1257407 }, --Silky Gown / 110
+				{ 6, 1257420 }, --Silky Leggings / 125
+			},
+		},
+		{
+			name = "Forever Filigreed Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257378 }, --Filigreed Flame Gown / 75
+				{ 2, 1257380 }, --Filigreed Pearly Gown / 75
+				{ 3, 1257376 }, --Filigreed Pristine Gown / 75
+				{ 4, 1257379 }, --Filigreed Shadow Gown / 75
+				{ 5, 1257381 }, --Filigreed Shining Gown / 75
+				{ 6, 1257377 }, --Filigreed Silky Gown / 75
+				{ 7, 1257396 }, --Filigreed Flame Leggings / 100
+				{ 8, 1257398 }, --Filigreed Pearly Leggings / 100
+				{ 9, 1257394 }, --Filigreed Pristine Leggings / 100
+				{ 10, 1257397 }, --Filigreed Shadow Leggings / 100
+				{ 11, 1257399 }, --Filigreed Shining Leggings / 100
+				{ 12, 1257395 }, --Filigreed Silky Leggings / 100
+				{ 13, 1257415 }, --Filigreed Flame Circlet / 125
+				{ 14, 1257417 }, --Filigreed Pearly Circlet / 125
+				{ 15, 1257413 }, --Filigreed Pristine Circlet / 125
+				{ 16, 1257416 }, --Filigreed Shadow Circlet / 125
+				{ 17, 1257418 }, --Filigreed Shining Circlet / 125
+				{ 18, 1257414 }, --Filigreed Silky Circlet / 125
+			},
+		},
+		{
+			name = "Forever Tailoring 76-150",
+			[NORMAL_DIFF] = {
+				{ 1, 1257412 }, --Silk Reagent Bag / 125
+				{ 2, 1263032 }, --Spinning Wheel / 140
+			},
+		},
+		{
+			name = "Forever Black Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257429 }, --Black Slippers / 140
+				{ 2, 1257439 }, --Black Handwraps / 165
+				{ 3, 1257447 }, --Black Cord / 190
+				{ 4, 1257469 }, --Black Waistcord / 215
+				{ 5, 1257476 }, --Black Gloves / 235
+				{ 6, 1257482 }, --Black Sandals / 235
+			},
+		},
+		{
+			name = "Forever Earthen Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257425 }, --Earthen Leggings / 140
+				{ 2, 1257432 }, --Earthen Silk Slippers / 145
+				{ 3, 1257433 }, --Earthen Silk Hood / 150
+				{ 4, 1257434 }, --Earthen Silk Gloves / 160
+				{ 5, 1257435 }, --Earthen Silk Cuffs / 165
+				{ 6, 1257442 }, --Earthen Silk Shoulders / 170
+			},
+		},
+		{
+			name = "Forever Fiery Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257428 }, --Fiery Slippers / 140
+				{ 2, 1257438 }, --Fiery Handwraps / 165
+				{ 3, 1257446 }, --Fiery Cord / 190
+				{ 4, 1257468 }, --Fiery Waistcord / 215
+				{ 5, 1257475 }, --Fiery Gloves / 235
+				{ 6, 1257481 }, --Fiery Sandals / 235
+			},
+		},
+		{
+			name = "Forever Frothing Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257427 }, --Frothing Slippers / 140
+				{ 2, 1257437 }, --Frothing Handwraps / 165
+				{ 3, 1257445 }, --Frothing Cord / 190
+				{ 4, 1257467 }, --Frothing Waistcord / 215
+				{ 5, 1257474 }, --Frothing Gloves / 235
+				{ 6, 1257480 }, --Frothing Sandals / 235
+			},
+		},
+		{
+			name = "Forever Gilded Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257426 }, --Gilded Slippers / 140
+				{ 2, 1257436 }, --Gilded Handwraps / 165
+				{ 3, 1257444 }, --Gilded Cord / 190
+				{ 4, 1257466 }, --Gilded Waistcord / 215
+				{ 5, 1257473 }, --Gilded Gloves / 235
+				{ 6, 1257479 }, --Gilded Sandals / 235
+			},
+		},
+		{
+			name = "Forever Golden Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257430 }, --Golden Slippers / 140
+				{ 2, 1257440 }, --Golden Handwraps / 165
+				{ 3, 1257448 }, --Golden Cord / 190
+				{ 4, 1257470 }, --Golden Waistcord / 215
+				{ 5, 1257477 }, --Golden Gloves / 235
+				{ 6, 1257483 }, --Golden Sandals / 235
+			},
+		},
+		{
+			name = "Forever Radiant Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257431 }, --Radiant Slippers / 140
+				{ 2, 1257441 }, --Radiant Handwraps / 165
+				{ 3, 1257449 }, --Radiant Cord / 190
+				{ 4, 1257471 }, --Radiant Waistcord / 215
+				{ 5, 1257478 }, --Radiant Gloves / 235
+				{ 6, 1257484 }, --Radiant Sandals / 235
+			},
+		},
+		{
+			name = "Forever Tailoring 151-225",
+			[NORMAL_DIFF] = {
+				{ 1, 1257443 }, --Mageweave Reagent Bag / 190
+				{ 2, 1257452 }, --Netherflame Shoulders / 195
+				{ 3, 1257451 }, --Netherfroth Shoulders / 195
+				{ 4, 1257450 }, --Nethergeld Shoulders / 195
+				{ 5, 1257455 }, --Netherlight Shoulders / 195
+				{ 6, 1257453 }, --Netherpearl Shoulders / 195
+				{ 7, 1257454 }, --Nethershine Shoulders / 195
+				{ 8, 1257458 }, --Netherflame Cuffs / 205
+				{ 9, 1257457 }, --Netherfroth Cuffs / 205
+				{ 10, 1257456 }, --Nethergeld Cuffs / 205
+				{ 11, 1257461 }, --Netherlight Cuffs / 205
+				{ 12, 1257459 }, --Netherpearl Cuffs / 205
+				{ 13, 1257460 }, --Nethershine Cuffs / 205
+				{ 14, 1257465 }, --Runecloth Reagent Bag / 215
+			},
+		},
+		{
+			name = "Forever Earthenweave Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257464 }, --Earthenweave Cord / 215
+				{ 2, 1257463 }, --Earthenweave Gloves / 215
+				{ 3, 1257472 }, --Earthenweave Boots / 225
+				{ 4, 1257485 }, --Earthenweave Mantle / 240
+				{ 5, 1257488 }, --Earthenweave Leggings / 245
+				{ 6, 1257486 }, --Earthenweave Vest / 250
+				{ 7, 1257491 }, --Earthenweave Cuffs / 255
+				{ 8, 1257494 }, --Earthenweave Crown / 260
+			},
+		},
+		{
+			name = "Forever Ghostweave Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1257462 }, --Ghostweave Cord / 215
+				{ 2, 1257489 }, --Ghostweave Mantle / 250
+				{ 3, 1257490 }, --Ghostweave Boots / 255
+				{ 4, 1257493 }, --Ghostweave Hood / 260
+			},
+		},
+		{
+			name = "Forever Tailoring 226-300",
+			[NORMAL_DIFF] = {
+				{ 1, 1257487 }, --Runecloth Cuffs / 250
+				{ 2, 1257492 }, --Mooncloth Reagent Bag / 255
+				{ 3, 1297123 }, --Swarmtender's Gloves / 285
+				{ 4, 1297120 }, --Venomspew Gloves / 285
+				{ 5, 1297124 }, --Swarmtender's Cord / 290
+				{ 6, 1297121 }, --Venomspew Cord / 290
+				{ 7, 1297125 }, --Swarmtender's Footpads / 295
+				{ 8, 1297122 }, --Venomspew Footpads / 295
+				{ 9, 1292964 }, --Boots of Conviction / 300
+				{ 10, 1257495 }, --Bottomless Reagent Bag / 300
+				{ 11, 1306544 }, --Cloak of Earth and Sky / 300
+				{ 12, 1306543 }, --Fel Cape / 300
+				{ 13, 1306545 }, --Felblood Soul Bag / 300
+				{ 14, 1292958 }, --Gloves of Conviction / 300
+				{ 15, 1292962 }, --Handguards of Conviction / 300
+				{ 16, 1292961 }, --Leggings of Conviction / 300
+				{ 17, 1263080 }, --Loom / 300
+				{ 18, 1306541 }, --Mana-infused Cord / 300
+				{ 19, 1292959 }, --Mantle of Conviction / 300
+				{ 20, 1292957 }, --Pants of Conviction / 300
+				{ 21, 1292963 }, --Pauldrons of Conviction / 300
+				{ 22, 1306542 }, --Rime-encrusted Boots / 300
+				{ 23, 1306540 }, --Robes of Fiery Devastation / 300
+				{ 24, 1292960 }, --Treads of Conviction / 300
+			},
+		},
+		{
+			name = "Forever Demonheart Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1292980 }, --Demonheart Boots / 300
+				{ 2, 1292978 }, --Demonheart Gloves / 300
+				{ 3, 1292977 }, --Demonheart Leggings / 300
+				{ 4, 1292979 }, --Demonheart Spaulders / 300
+			},
+		},
+		{
+			name = "Forever Manaflare Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1292944 }, --Manaflare Boots / 300
+				{ 2, 1292942 }, --Manaflare Gloves / 300
+				{ 3, 1292943 }, --Manaflare Mantle / 300
+				{ 4, 1292941 }, --Manaflare Pants / 300
+			},
 		},
 	}
 }
@@ -1610,6 +2397,426 @@ data["Leatherworking"] = {
 				{ 22, 23190 }, --Heavy Leather Ball / 1 / 150
 			},
 		},
+		{
+			name = "Forever Leatherworking 1-75",
+			[NORMAL_DIFF] = {
+				{ 1, 1302604 }, --Light Leather Reagent Bag / 30
+				{ 2, 1255146 }, --Black Whelp Slippers / 35
+				{ 3, 1255145 }, --Dark Leather Boots / 35
+				{ 4, 1255143 }, --Moonglow Boots / 35
+				{ 5, 1255144 }, --Murloc Scale Shoes / 35
+			},
+		},
+		{
+			name = "Forever Azure Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1301454 }, --Azure Gustwoven Belt / 50
+				{ 2, 1301452 }, --Azure Gustwoven Bracers / 50
+				{ 3, 1301458 }, --Azure Windraveled Armguards / 50
+				{ 4, 1301460 }, --Azure Windraveled Strap / 50
+				{ 5, 1301456 }, --Azure Gustwoven Boots / 55
+				{ 6, 1301453 }, --Azure Gustwoven Gloves / 55
+				{ 7, 1301462 }, --Azure Windraveled Footwraps / 55
+				{ 8, 1301459 }, --Azure Windraveled Mitts / 55
+				{ 9, 1301451 }, --Azure Gustwoven Harness / 60
+				{ 10, 1301455 }, --Azure Gustwoven Trousers / 60
+				{ 11, 1301457 }, --Azure Windraveled Jerkin / 60
+				{ 12, 1301461 }, --Azure Windraveled Pants / 60
+				{ 13, 1301536 }, --Azure Gustwoven Hood / 175
+				{ 14, 1301537 }, --Azure Gustwoven Spaulders / 175
+				{ 15, 1301538 }, --Azure Windraveled Cover / 175
+				{ 16, 1301539 }, --Azure Windraveled Drapes / 175
+			},
+		},
+		{
+			name = "Forever Cloudy Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1301430 }, --Cloudy Gustwoven Belt / 50
+				{ 2, 1301428 }, --Cloudy Gustwoven Bracers / 50
+				{ 3, 1301434 }, --Cloudy Windraveled Armguards / 50
+				{ 4, 1301436 }, --Cloudy Windraveled Strap / 50
+				{ 5, 1301432 }, --Cloudy Gustwoven Boots / 55
+				{ 6, 1301429 }, --Cloudy Gustwoven Gloves / 55
+				{ 7, 1301438 }, --Cloudy Windraveled Footwraps / 55
+				{ 8, 1301435 }, --Cloudy Windraveled Mitts / 55
+				{ 9, 1301427 }, --Cloudy Gustwoven Harness / 60
+				{ 10, 1301431 }, --Cloudy Gustwoven Trousers / 60
+				{ 11, 1301433 }, --Cloudy Windraveled Jerkin / 60
+				{ 12, 1301437 }, --Cloudy Windraveled Pants / 60
+				{ 13, 1301528 }, --Cloudy Gustwoven Hood / 175
+				{ 14, 1301529 }, --Cloudy Gustwoven Spaulders / 175
+				{ 15, 1301530 }, --Cloudy Windraveled Cover / 175
+				{ 16, 1301531 }, --Cloudy Windraveled Drapes / 175
+			},
+		},
+		{
+			name = "Forever Brawler's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255142 }, --Brawler's Leather Belt / 60
+				{ 2, 1255136 }, --Brawler's Leather Armor / 75
+				{ 3, 1255130 }, --Brawler's Leather Gloves / 75
+				{ 4, 1255121 }, --Brawler's Leather Boots / 85
+				{ 5, 1255109 }, --Brawler's Leather Hood / 100
+				{ 6, 1255115 }, --Brawler's Leather Pants / 100
+				{ 7, 1255102 }, --Brawler's Leather Tunic / 110
+				{ 8, 1255093 }, --Brawler's Leather Helm / 125
+				{ 9, 1255087 }, --Brawler's Leather Legguards / 125
+			},
+		},
+		{
+			name = "Forever Defender's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255140 }, --Defender's Leather Belt / 60
+				{ 2, 1255134 }, --Defender's Leather Armor / 75
+				{ 3, 1255128 }, --Defender's Leather Gloves / 75
+				{ 4, 1255119 }, --Defender's Leather Boots / 85
+				{ 5, 1255107 }, --Defender's Leather Hood / 100
+				{ 6, 1255113 }, --Defender's Leather Pants / 100
+				{ 7, 1255100 }, --Defender's Leather Tunic / 110
+				{ 8, 1255091 }, --Defender's Leather Helm / 125
+				{ 9, 1255085 }, --Defender's Leather Kilt / 125
+			},
+		},
+		{
+			name = "Forever Stormrider's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255138 }, --Stormrider's Leather Belt / 60
+				{ 2, 1255132 }, --Stormrider's Leather Armor / 75
+				{ 3, 1255126 }, --Stormrider's Leather Gloves / 75
+				{ 4, 1255117 }, --Stormrider's Leather Boots / 85
+				{ 5, 1255105 }, --Stormrider's Leather Hood / 100
+				{ 6, 1255111 }, --Stormrider's Leather Pants / 100
+				{ 7, 1255098 }, --Stormrider's Leather Tunic / 110
+				{ 8, 1255089 }, --Stormrider's Leather Helm / 125
+				{ 9, 1255083 }, --Stormrider's Leather Kilt / 125
+			},
+		},
+		{
+			name = "Forever Totemic Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255139 }, --Totemic Leather Belt / 60
+				{ 2, 1255133 }, --Totemic Leather Armor / 75
+				{ 3, 1255127 }, --Totemic Leather Gloves / 75
+				{ 4, 1255118 }, --Totemic Leather Boots / 85
+				{ 5, 1255106 }, --Totemic Leather Hood / 100
+				{ 6, 1255112 }, --Totemic Leather Pants / 100
+				{ 7, 1255099 }, --Totemic Leather Tunic / 110
+				{ 8, 1255090 }, --Totemic Leather Helm / 125
+				{ 9, 1255084 }, --Totemic Leather Leggings / 125
+			},
+		},
+		{
+			name = "Forever Trapper's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255141 }, --Trapper's Leather Belt / 60
+				{ 2, 1255135 }, --Trapper's Leather Armor / 75
+				{ 3, 1255129 }, --Trapper's Leather Gloves / 75
+				{ 4, 1255120 }, --Trapper's Leather Boots / 85
+				{ 5, 1255108 }, --Trapper's Leather Hood / 100
+				{ 6, 1255114 }, --Trapper's Leather Pants / 100
+				{ 7, 1255101 }, --Trapper's Leather Tunic / 110
+				{ 8, 1255092 }, --Trapper's Leather Helm / 125
+				{ 9, 1255086 }, --Trapper's Leather Legguards / 125
+			},
+		},
+		{
+			name = "Forever Wisdom's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255137 }, --Wisdom's Leather Belt / 60
+				{ 2, 1255131 }, --Wisdom's Leather Armor / 75
+				{ 3, 1255125 }, --Wisdom's Leather Gloves / 75
+				{ 4, 1255116 }, --Wisdom's Leather Boots / 85
+				{ 5, 1255104 }, --Wisdom's Leather Hood / 100
+				{ 6, 1255110 }, --Wisdom's Leather Pants / 100
+				{ 7, 1255097 }, --Wisdom's Leather Tunic / 110
+				{ 8, 1255088 }, --Wisdom's Leather Helm / 125
+				{ 9, 1255082 }, --Wisdom's Leather Leggings / 125
+			},
+		},
+		{
+			name = "Forever Forceful Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255123 }, --Forceful Medium Armor Kit / 80
+				{ 2, 1255095 }, --Forceful Heavy Armor Kit / 135
+				{ 3, 1255073 }, --Forceful Thick Armor Kit / 185
+				{ 4, 1254965 }, --Forceful Rugged Armor Kit / 235
+			},
+		},
+		{
+			name = "Forever Mystic Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255124 }, --Mystic Medium Armor Kit / 80
+				{ 2, 1255096 }, --Mystic Heavy Armor Kit / 135
+				{ 3, 1255074 }, --Mystic Thick Armor Kit / 185
+				{ 4, 1254966 }, --Mystic Rugged Armor Kit / 235
+			},
+		},
+		{
+			name = "Forever Leatherworking 76-150",
+			[NORMAL_DIFF] = {
+				{ 1, 1255103 }, --Hillman's Leather Boots / 110
+				{ 2, 1263031 }, --Tanning Rack / 140
+			},
+		},
+		{
+			name = "Forever Mender's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255075 }, --Mender's Leather Belt / 150
+				{ 2, 1255065 }, --Mender's Leather Gloves / 175
+				{ 3, 1255060 }, --Mender's Leather Shoes / 200
+				{ 4, 1255008 }, --Mender's Mail Boots / 200
+				{ 5, 1255055 }, --Mender's Leather Shoulders / 210
+				{ 6, 1255004 }, --Mender's Mail Shoulders / 210
+				{ 7, 1255050 }, --Mender's Leather Bracers / 225
+				{ 8, 1255000 }, --Mender's Mail Bracers / 225
+				{ 9, 1255043 }, --Mender's Leather Boots / 235
+				{ 10, 1254994 }, --Mender's Mail Sabatons / 235
+				{ 11, 1255036 }, --Mender's Leather Gauntlets / 250
+				{ 12, 1255031 }, --Mender's Leather Waistguard / 250
+				{ 13, 1254982 }, --Mender's Mail Belt / 250
+				{ 14, 1254986 }, --Mender's Mail Gauntlets / 250
+			},
+		},
+		{
+			name = "Forever Prowler's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255081 }, --Prowler's Leather Belt / 150
+				{ 2, 1255071 }, --Prowler's Leather Gloves / 175
+				{ 3, 1255064 }, --Prowler's Leather Shoes / 200
+				{ 4, 1255059 }, --Prowler's Leather Shoulders / 210
+				{ 5, 1255054 }, --Prowler's Leather Bracers / 225
+				{ 6, 1255047 }, --Prowler's Leather Boots / 235
+				{ 7, 1255040 }, --Prowler's Leather Gauntlets / 250
+				{ 8, 1255035 }, --Prowler's Leather Waistguard / 250
+			},
+		},
+		{
+			name = "Forever Skirmisher's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255077 }, --Skirmisher's Leather Belt / 150
+				{ 2, 1255067 }, --Skirmisher's Leather Gloves / 175
+				{ 3, 1255009 }, --Skirmisher's Mail Boots / 200
+				{ 4, 1255005 }, --Skirmisher's Mail Shoulders / 210
+				{ 5, 1255001 }, --Skirmisher's Mail Bracers / 225
+				{ 6, 1254995 }, --Skirmisher's Mail Sabatons / 235
+				{ 7, 1254983 }, --Skirmisher's Mail Belt / 250
+				{ 8, 1254987 }, --Skirmisher's Mail Gauntlets / 250
+			},
+		},
+		{
+			name = "Forever Skulker's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255080 }, --Skulker's Leather Belt / 150
+				{ 2, 1255070 }, --Skulker's Leather Gloves / 175
+				{ 3, 1255063 }, --Skulker's Leather Shoes / 200
+				{ 4, 1255058 }, --Skulker's Leather Shoulder / 210
+				{ 5, 1255053 }, --Skulker's Leather Bracers / 225
+				{ 6, 1255046 }, --Skulker's Leather Boots / 235
+				{ 7, 1255039 }, --Skulker's Leather Gauntlets / 250
+				{ 8, 1255034 }, --Skulker's Leather Waistguard / 250
+			},
+		},
+		{
+			name = "Forever Skycaller's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255076 }, --Skycaller's Leather Belt / 150
+				{ 2, 1255066 }, --Skycaller's Leather Gloves / 175
+				{ 3, 1255061 }, --Skycaller's Leather Shoes / 200
+				{ 4, 1255010 }, --Skycaller's Mail Boots / 200
+				{ 5, 1255056 }, --Skycaller's Leather Shoulders / 210
+				{ 6, 1255006 }, --Skycaller's Mail Shoulders / 210
+				{ 7, 1255051 }, --Skycaller's Leather Bracers / 225
+				{ 8, 1255002 }, --Skycaller's Mail Bracers / 225
+				{ 9, 1255044 }, --Skycaller's Leather Boots / 235
+				{ 10, 1254996 }, --Skycaller's Mail Sabatons / 235
+				{ 11, 1255037 }, --Skycaller's Leather Gauntlets / 250
+				{ 12, 1255032 }, --Skycaller's Leather Waistguard / 250
+				{ 13, 1254984 }, --Skycaller's Mail Belt / 250
+				{ 14, 1254988 }, --Skycaller's Mail Gauntlets / 250
+			},
+		},
+		{
+			name = "Forever Stalker's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255079 }, --Stalker's Leather Belt / 150
+				{ 2, 1255069 }, --Stalker's Leather Gloves / 175
+				{ 3, 1255011 }, --Stalker's Mail Boots / 200
+				{ 4, 1255007 }, --Stalker's Mail Shoulders / 210
+				{ 5, 1255003 }, --Stalker's Mail Bracers / 225
+				{ 6, 1254997 }, --Stalker's Mail Sabatons / 235
+				{ 7, 1254985 }, --Stalker's Mail Belt / 250
+				{ 8, 1254989 }, --Stalker's Mail Gauntlets / 250
+			},
+		},
+		{
+			name = "Forever Warden's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255078 }, --Warden's Leather Belt / 150
+				{ 2, 1255068 }, --Warden's Leather Gloves / 175
+				{ 3, 1255062 }, --Warden's Leather Shoes / 200
+				{ 4, 1255057 }, --Warden's Leather Shoulders / 210
+				{ 5, 1255052 }, --Warden's Leather Bracers / 225
+				{ 6, 1255045 }, --Warden's Leather Boots / 235
+				{ 7, 1255038 }, --Warden's Leather Gauntlets / 250
+				{ 8, 1255033 }, --Warden's Leather Waistguard / 250
+			},
+		},
+		{
+			name = "Forever Leatherworking 151-225",
+			[NORMAL_DIFF] = {
+				{ 1, 1294289 }, --Centaur Hoofwarmers / 165
+			},
+		},
+		{
+			name = "Forever Charged Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1254998 }, --Charged Scorpid Belt / 230
+				{ 2, 1254992 }, --Charged Scorpid Helm / 240
+				{ 3, 1254990 }, --Charged Scorpid Shoulders / 250
+				{ 4, 1254980 }, --Charged Scorpid Bracers / 255
+				{ 5, 1254977 }, --Charged Scorpid Gauntlets / 255
+				{ 6, 1254975 }, --Charged Scorpid Vest / 260
+				{ 7, 1254973 }, --Charged Scorpid Leggings / 270
+				{ 8, 1254971 }, --Charged Scorpid Boots / 280
+			},
+		},
+		{
+			name = "Forever Supple Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1254999 }, --Supple Scorpid Boots / 230
+				{ 2, 1254993 }, --Supple Scorpid Leggings / 240
+				{ 3, 1254991 }, --Supple Scorpid Bracers / 250
+				{ 4, 1254978 }, --Supple Scorpid Belt / 255
+				{ 5, 1254981 }, --Supple Scorpid Shoulders / 255
+				{ 6, 1254976 }, --Supple Scorpid Helm / 260
+				{ 7, 1254974 }, --Supple Scorpid Vest / 270
+				{ 8, 1254972 }, --Supple Scorpid Sabatons / 280
+			},
+		},
+		{
+			name = "Forever Blue Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255048 }, --Blue Suede Shoes / 235
+				{ 2, 1255041 }, --Blue Suede Gloves / 240
+				{ 3, 1255029 }, --Blue Suede Pants / 255
+				{ 4, 1255026 }, --Blue Suede Shoulders / 260
+				{ 5, 1255024 }, --Blue Suede Armor / 265
+				{ 6, 1255021 }, --Blue Suede Belt / 270
+				{ 7, 1255019 }, --Blue Suede Bracers / 275
+				{ 8, 1255017 }, --Blue Suede Hat / 280
+				{ 9, 1254969 }, --Blue Dragonscale Helm / 300
+			},
+		},
+		{
+			name = "Forever Tooled Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1255049 }, --Tooled Leather Belt / 235
+				{ 2, 1255042 }, --Tooled Leather Boots / 240
+				{ 3, 1255030 }, --Tooled Leather Armor / 255
+				{ 4, 1255027 }, --Tooled Leather Gauntlets / 260
+				{ 5, 1255025 }, --Tooled Leather Crown / 265
+				{ 6, 1255022 }, --Tooled Leather Bracers / 270
+				{ 7, 1255020 }, --Tooled Leather Epaulets / 275
+				{ 8, 1255018 }, --Tooled Leather Pants / 280
+			},
+		},
+		{
+			name = "Forever Leatherworking 226-300",
+			[NORMAL_DIFF] = {
+				{ 1, 1254979 }, --Heavy Scorpid Boots / 255
+				{ 2, 1255028 }, --Wicked Leather Boots / 260
+				{ 3, 1255023 }, --Wicked Leather Shoulders / 270
+				{ 4, 1297126 }, --Bileblister Claws / 285
+				{ 5, 1297135 }, --Broodwatcher's Clenchers / 285
+				{ 6, 1297129 }, --Hivethrasher's Claws / 285
+				{ 7, 1297132 }, --Scalegut Clenchers / 285
+				{ 8, 1297127 }, --Bileblister Girdle / 290
+				{ 9, 1297136 }, --Broodwatcher's Belt / 290
+				{ 10, 1297130 }, --Hivethrasher's Girdle / 290
+				{ 11, 1297133 }, --Scalegut Belt / 290
+				{ 12, 1297128 }, --Bileblister Boots / 295
+				{ 13, 1297137 }, --Broodwatcher's Treaders / 295
+				{ 14, 1297131 }, --Hivethrasher's Boots / 295
+				{ 15, 1297134 }, --Scalegut Treaders / 295
+				{ 16, 1254968 }, --Black Dragonscale Helm / 300
+				{ 17, 1255015 }, --Dawn Armor / 300
+				{ 18, 1306528 }, --Elderwild Pants / 300
+				{ 19, 1306526 }, --Elderwild Waistcord / 300
+				{ 20, 1306529 }, --Eternity Pauldrons / 300
+				{ 21, 1255012 }, --Ironfeather Leggings / 300
+				{ 22, 1255016 }, --Living Crown / 300
+				{ 23, 1306531 }, --Mourning Handguards / 300
+				{ 24, 1306527 }, --Outlaw's Collar / 300
+				{ 25, 1254967 }, --Pristine Scorpid Leggings / 300
+				{ 26, 1254970 }, --Red Dragonscale Leggings / 300
+				{ 27, 1263079 }, --Sewing Machine / 300
+				{ 28, 1255014 }, --Timbermaw Tunic / 300
+				{ 29, 1306530 }, --Tranquil Wristguards / 300
+				{ 30, 1255013 }, --Warbear Helm / 300
+			},
+		},
+		{
+			name = "Forever Leatherworking 226-300 II",
+			[NORMAL_DIFF] = {
+				{ 1, 1306532 }, --Wild Leather Armor Kit / 300
+			},
+		},
+		{
+			name = "Forever Grimstitch Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1292968 }, --Grimstitch Boots / 300
+				{ 2, 1292966 }, --Grimstitch Gloves / 300
+				{ 3, 1292965 }, --Grimstitch Pants / 300
+				{ 4, 1292967 }, --Grimstitch Spaulders / 300
+			},
+		},
+		{
+			name = "Forever Grovekeeper Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1292932 }, --Grovekeeper Boots / 300
+				{ 2, 1292934 }, --Grovekeeper Gauntlets / 300
+				{ 3, 1292921 }, --Grovekeeper Grips / 300
+				{ 4, 1292930 }, --Grovekeeper Handguards / 300
+				{ 5, 1292925 }, --Grovekeeper Kilt / 300
+				{ 6, 1292933 }, --Grovekeeper Leggings / 300
+				{ 7, 1292929 }, --Grovekeeper Legguards / 300
+				{ 8, 1292927 }, --Grovekeeper Mantle / 300
+				{ 9, 1292926 }, --Grovekeeper Mitts / 300
+				{ 10, 1292931 }, --Grovekeeper Pauldrons / 300
+				{ 11, 1292928 }, --Grovekeeper Sandals / 300
+				{ 12, 1292923 }, --Grovekeeper Shoulderpads / 300
+				{ 13, 1292935 }, --Grovekeeper Spaulders / 300
+				{ 14, 1292924 }, --Grovekeeper Stompers / 300
+				{ 15, 1292936 }, --Grovekeeper Treads / 300
+				{ 16, 1292920 }, --Grovekeeper Trousers / 300
+			},
+		},
+		{
+			name = "Forever Spiritcaller Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1299917 }, --Spiritcaller Boots / 300
+				{ 2, 1292975 }, --Spiritcaller Epaulets / 300
+				{ 3, 1292974 }, --Spiritcaller Gauntlets / 300
+				{ 4, 1299915 }, --Spiritcaller Gloves / 300
+				{ 5, 1292976 }, --Spiritcaller Greaves / 300
+				{ 6, 1292970 }, --Spiritcaller Grips / 300
+				{ 7, 1299914 }, --Spiritcaller Kilt / 300
+				{ 8, 1292969 }, --Spiritcaller Leggings / 300
+				{ 9, 1299916 }, --Spiritcaller Mantle / 300
+				{ 10, 1292973 }, --Spiritcaller Pants / 300
+				{ 11, 1292971 }, --Spiritcaller Spaulders / 300
+				{ 12, 1292972 }, --Spiritcaller Treads / 300
+			},
+		},
+		{
+			name = "Forever Wildstalker's Set",
+			[NORMAL_DIFF] = {
+				{ 1, 1292938 }, --Wildstalker's Gauntlets / 300
+				{ 2, 1292940 }, --Wildstalker's Greaves / 300
+				{ 3, 1292937 }, --Wildstalker's Legguards / 300
+				{ 4, 1292939 }, --Wildstalker's Spaulders / 300
+			},
+		},
 	}
 }
 
@@ -1838,6 +3045,69 @@ data["Cooking"] = {
 				{ 16, 13028 }, --Goldthorn Tea / 215
 			},
 		},
+		{
+			name = "Forever Cooking 1-75",
+			[NORMAL_DIFF] = {
+				{ 1, 1249957 }, --Peace Tea / 25
+				{ 2, 1270633 }, --Skywall Souffle / 25
+				{ 3, 1250156 }, --Tasty Raptor Bites / 25
+				{ 4, 1249963 }, --Venomous Smoothie / 25
+				{ 5, 1270635 }, --Pincer Bites / 35
+				{ 6, 1250157 }, --Breakfast Omelette / 75
+				{ 7, 1250154 }, --Twice-Spiced Raptor Slice / 75
+			},
+		},
+		{
+			name = "Forever Cooking 76-150",
+			[NORMAL_DIFF] = {
+				{ 1, 1252566 }, --Savory Whimsyfin Delight / 85
+				{ 2, 1283400 }, --Journeyman Campfire Kit / 90
+				{ 3, 1249958 }, --Royal Tea / 100
+				{ 4, 1249964 }, --Slimy Smoothie / 100
+				{ 5, 1249965 }, --Mrrggl Smrrthle / 125
+				{ 6, 1249959 }, --Root Tea / 125
+				{ 7, 1262978 }, --Cookie's Feast / 140
+			},
+		},
+		{
+			name = "Forever Cooking 151-225",
+			[NORMAL_DIFF] = {
+				{ 1, 1250151 }, --Bear Brisket / 175
+				{ 2, 1250155 }, --Giant Scrambled Eggs / 175
+				{ 3, 1249966 }, --Calcified Smoothie / 180
+				{ 4, 1250150 }, --Raging Raptor Ribs / 180
+				{ 5, 1249960 }, --Triage Tea / 180
+				{ 6, 1295834 }, --Plain Ol' Paletusk / 185
+				{ 7, 1295805 }, --Briny Seafood Stew / 200
+				{ 8, 1291341 }, --Expert Campfire Kit / 200
+				{ 9, 1249967 }, --Spicy Smoothie / 200
+				{ 10, 1249961 }, --Sunny Tea / 200
+				{ 11, 1319313 }, --Plated Armorfish / 225
+				{ 12, 1250153 }, --Raptor Rouladen / 225
+				{ 13, 1250142 }, --Savory Stag Sliders / 225
+			},
+		},
+		{
+			name = "Forever Cooking 226-300",
+			[NORMAL_DIFF] = {
+				{ 1, 1225759 }, --Filet o' Flank / 250
+				{ 2, 1225758 }, --Prowler Steak / 250
+				{ 3, 1249962 }, --Sage's Tea / 250
+				{ 4, 1225760 }, --Sunrise Omelette / 250
+				{ 5, 1249968 }, --Wicked Smoothie / 250
+				{ 6, 1250144 }, --Bat Hachee / 275
+				{ 7, 1250147 }, --Bear Bruscitti / 275
+				{ 8, 1250158 }, --Clam Linguine / 275
+				{ 9, 1250146 }, --Flank au Poivre / 275
+				{ 10, 1250152 }, --Prehistoric Pulled Raptor / 275
+				{ 11, 1250145 }, --Savory Turtle Stew / 275
+				{ 12, 1250143 }, --Soaring Pamplona / 275
+				{ 13, 1250148 }, --Steaming Stag Steak / 275
+				{ 14, 1294014 }, --Sweetpaw Jam / 275
+				{ 15, 1250149 }, --Swiftstrike Steak / 275
+				{ 16, 1263067 }, --Iron Oven / 300
+			},
+		},
 	}
 }
 
@@ -1865,6 +3135,40 @@ data["FirstAid"] = {
 				{ 17, 7935 }, --Strong Anti-Venom / 130
 				{ 18, 7934 }, --Anti-Venom / 80
 			}
+		},
+		{
+			name = "Forever Healing Potions",
+			[NORMAL_DIFF] = {
+				{ 1, 1244436 }, --Major Healing Potion / 275
+				{ 2, 1244435 }, --Superior Healing Potion / 215
+				{ 3, 1244434 }, --Greater Healing Potion / 155
+				{ 4, 1244433 }, --Healing Potion / 110
+				{ 5, 1244432 }, --Lesser Healing Potion / 80
+				{ 6, 1244431 }, --Minor Healing Potion / 1
+			},
+		},
+		{
+			name = "Forever First Aid 76-150",
+			[NORMAL_DIFF] = {
+				{ 1, 1259343 }, --Clever Poultice / 140
+				{ 2, 1262996 }, --Toxin Study / 140
+			},
+		},
+		{
+			name = "Forever First Aid 151-225",
+			[NORMAL_DIFF] = {
+				{ 1, 1259348 }, --Leather Tourniquet / 200
+				{ 2, 1259344 }, --Superior Poultice / 210
+				{ 3, 1259341 }, --Potent Anti-Venom / 215
+			},
+		},
+		{
+			name = "Forever First Aid 226-300",
+			[NORMAL_DIFF] = {
+				{ 1, 1259349 }, --Surgical Tourniquet / 265
+				{ 2, 1259345 }, --Powerful Poultice / 280
+				{ 3, 1263001 }, --Plague Doctor's Laboratory / 300
+			},
 		},
 	}
 }

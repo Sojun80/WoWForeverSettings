@@ -1,4 +1,5 @@
 local _, GQ = ...
+local L = GQ.L
 
 GQ.Map = GQ.Map or {}
 
@@ -26,10 +27,13 @@ local function FindMapId(zoneName)
     end
     local found = false
     local bestScore = -1
+    -- Data names zones in English. A non-English client names its maps in
+    -- its own language, so match the client's name for the zone too.
+    local localName = GQ.TClient and GQ.TClient("zone", zoneName) or zoneName
     if C_Map and C_Map.GetMapInfo then
         for id = 1, 3000 do
             local info = C_Map.GetMapInfo(id)
-            if info and info.name == zoneName then
+            if info and (info.name == zoneName or info.name == localName) then
                 local score = info.mapType == ZONE_MAP and 100 or 10
                 if MapAcceptsWorld(id) then
                     score = score + 50
@@ -50,6 +54,9 @@ function GQ.Map:ZoneMap(zoneName)
 end
 
 function GQ.Map:KindFor(entry)
+    if GQ.Log and GQ.Log.SourceMarkKind then
+        return GQ.Log:SourceMarkKind(entry)
+    end
     local src = entry and entry.sourceType or ""
     if GQ.NormalizeSourceType then
         src = GQ:NormalizeSourceType(src) or src
@@ -175,21 +182,33 @@ function GQ.Map:Show(entry)
         GQ.Guide:ShowEntry(entry)
     end
     local spot = self:SpotForEntry(entry)
-    local mapId = spot and spot.mapId or self:ZoneMap(entry.zone)
-    local label = entry.questName or entry.npc or entry.zone or "GearQuest"
+    -- The pin is the stored spot. Hall of Thanes is the Ironforge door, and
+    -- the Excavation Site is the Wetlands door, so the spot's map wins.
+    local mapId = spot and spot.mapId
+    if not mapId and spot and spot.map then
+        mapId = self:ZoneMap(spot.map)
+    end
+    if not mapId then
+        mapId = self:ZoneMap(entry.zone)
+    end
+    local label = (GQ.Data and GQ.Data.RewardQuestTitle and GQ.Data:RewardQuestTitle(entry))
+        or (entry.questName and GQ.TN("quest", entry.questName))
+        or (entry.npc and GQ.TN("npc", entry.npc))
+        or (entry.zone and GQ.TN("zone", entry.zone))
+        or "GearQuest"
 
     OpenToMap(mapId)
 
     if not spot then
-        GQ:Chat(PREFIX .. "No exact spot for this item.")
+        GQ:Chat(PREFIX .. L["No exact spot for this item."])
         return
     end
 
-    local pinned = SetPin(spot.mapId, spot.x, spot.y, label)
+    local pinned = SetPin(mapId, spot.x, spot.y, label)
     GuardWaypointClipboard()
     if C_Timer and C_Timer.After then
         C_Timer.After(0, GuardWaypointClipboard)
     end
-    local where = string.format("%s %.1f, %.1f", spot.map or label, spot.x, spot.y)
-    GQ:Chat(PREFIX .. where .. (pinned and " — pin placed" or ""))
+    local where = string.format("%s %.1f, %.1f", spot.map and GQ.TN("zone", spot.map) or label, spot.x, spot.y)
+    GQ:Chat(PREFIX .. where .. (pinned and L[" — pin placed"] or ""))
 end

@@ -1,6 +1,15 @@
 local _, GQ = ...
+local L = GQ.L
 
 GQ.Compare = GQ.Compare or {}
+
+-- Damage specs ignore Healing Done at score time (pipeline score.py and CustomSpec.lua).
+local HEALER_SPEC = {
+    PALADIN = { holy = true },
+    DRUID = { restoration = true },
+    SHAMAN = { restoration = true },
+    PRIEST = { holy = true, discipline = true },
+}
 
 local function GetItemLevel(itemLinkOrId, entry)
     if type(entry) == "table" and entry.minLevel then
@@ -54,7 +63,7 @@ end
 local LOWER_ARMOR_ILVL_MARGIN = 8
 local LOWER_ARMOR_SCORE_PENALTY = 500
 
--- Stat-based BiS reordering applies to generated sub-60 picks and notables only.
+-- Stat-based BiS reordering applies to generated sub-60 picks only.
 -- Level 60 Wowhead guide rows (origin="guide") and hand-curated Data.lua rows
 -- (generated=false, curatedRank) keep their professional list order untouched.
 -- Weights come from GearQuest/_generated/*.weights.json (TBC stat priorities) via
@@ -85,6 +94,13 @@ local STAT_NAME_TO_KEY = {
     ["Spell Critical Strike Rating"] = "spellCrit",
     ["Spell Critical Strike"] = "spellCrit",
     ["Spell Haste Rating"] = "spellHaste",
+    ["Shadow Spell Power"] = "spShadow",
+    ["Fire Spell Power"] = "spFire",
+    ["Frost Spell Power"] = "spFrost",
+    ["Nature Spell Power"] = "spNature",
+    ["Arcane Spell Power"] = "spArcane",
+    ["Holy Spell Power"] = "spHoly",
+    Armor = "armor",
 }
 
 local DEFAULT_STAT_WEIGHT = {
@@ -228,16 +244,23 @@ function GQ.Compare:GetStatWeight(statName)
     local specId = GQ.GetEffectiveSpec and GQ:GetEffectiveSpec() or nil
 
     local profile = GetStatWeightProfile(classFile, playerLevel, specId)
+    local key = ResolveStatWeightKey(statName)
+    -- School spell power and armor are on the scoring row. The shorter
+    -- stat table does not carry them, and the 0.5 fallback would turn
+    -- +9 shadow spell power, or 21 armor, into a nonsense score.
+    if key then
+        local scoring = GQ.ScoringWeights and GQ.ScoringWeights[classFile]
+        local specRow = scoring and specId and scoring[specId]
+        local weights = specRow and specRow.weights
+        if weights and weights[key] ~= nil and (not profile or profile[key] == nil) then
+            return weights[key]
+        end
+    end
     if profile then
-        local key = ResolveStatWeightKey(statName)
         if key and profile[key] ~= nil then
             -- Gear "+N Attack Power" is ranged DPS for hunters (1 AP ≈ 1 RAP).
             if classFile == "HUNTER" and key == "ap" then
                 return math.max(profile.ap or 0, profile.rap or 0)
-            end
-            -- Pet-tank DPS classes: stamina is QoL, not BiS rank fuel.
-            if (classFile == "HUNTER" or classFile == "WARLOCK") and key == "sta" then
-                return 0
             end
             return profile[key]
         end
@@ -373,6 +396,20 @@ local function ParseStatAmount(statKey)
         ITEM_MOD_HASTE_SPELL_RATING = "Spell Haste Rating",
         ITEM_MOD_SPELLPOWER_SHORT = "Spell Damage",
         ITEM_MOD_SPELL_POWER_SHORT = "Spell Damage",
+        -- Classic healing and spell damage are separate stats. The combined
+        -- "damage and healing" line arrives as spell power and is also added
+        -- to Healing in ScoreNormalizedStats.
+        ITEM_MOD_SPELL_HEALING_DONE_SHORT = "Healing",
+        ITEM_MOD_SPELL_HEALING_DONE = "Healing",
+        ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "Spell Damage",
+        ITEM_MOD_SPELL_DAMAGE_DONE = "Spell Damage",
+        ITEM_MOD_ARMOR_SHORT = "Armor",
+        ITEM_MOD_SHADOW_SPELL_POWER = "Shadow Spell Power",
+        ITEM_MOD_FIRE_SPELL_POWER = "Fire Spell Power",
+        ITEM_MOD_FROST_SPELL_POWER = "Frost Spell Power",
+        ITEM_MOD_NATURE_SPELL_POWER = "Nature Spell Power",
+        ITEM_MOD_ARCANE_SPELL_POWER = "Arcane Spell Power",
+        ITEM_MOD_HOLY_SPELL_POWER = "Holy Spell Power",
     }
     local alias = modAliases[statKey]
     if alias then
@@ -411,8 +448,20 @@ local function CollectItemStats(itemLink, itemId)
     return statTable
 end
 
-local function ScoreNormalizedStats(statTable)
+local function IsSpellPowerKey(statKey)
+    return statKey == "ITEM_MOD_SPELL_POWER_SHORT"
+        or statKey == "ITEM_MOD_SPELLPOWER_SHORT"
+        or statKey == "Spell Power"
+end
+
+-- The sheet number is the score. Do not multiply stamina, armor, or mana by level.
+local function LeveledStatWeight(statName)
+    return SuffixStatWeight(statName)
+end
+
+local function ScoreNormalizedStats(statTable, leveled)
     local byName = {}
+    local spellPower = 0
 
     for statKey, amount in pairs(statTable) do
         if type(amount) == "number" and amount > 0 then
@@ -421,13 +470,23 @@ local function ScoreNormalizedStats(statTable)
                 local value = parsedAmount or amount
                 -- Melee/ranged hit often duplicate the same equip aura — take max.
                 byName[statName] = math.max(byName[statName] or 0, value)
+                if IsSpellPowerKey(statKey) and value > spellPower then
+                    spellPower = value
+                end
             end
         end
     end
 
+    -- Classic spell power is damage and healing. Healers score the healing
+    -- half, and casters still score the damage half.
+    if spellPower > 0 then
+        byName.Healing = math.max(byName.Healing or 0, spellPower)
+    end
+
+    local weightOf = leveled and LeveledStatWeight or SuffixStatWeight
     local total = 0
     for statName, amount in pairs(byName) do
-        total = total + amount * SuffixStatWeight(statName)
+        total = total + amount * weightOf(statName)
     end
 
     return total
@@ -437,6 +496,44 @@ local function ParseTooltipStatLine(text, byName)
     text = GQ.PublicText(text)
     if not text then
         return
+    end
+
+    local lower = text:lower()
+    -- A party-only line is not the wearer's stat.
+    if not lower:find("party", 1, true) then
+        local heal, damage = text:match("[Ii]ncreases healing done by up to (%d+) and damage done by up to (%d+)")
+        if heal and damage then
+            byName.Healing = math.max(byName.Healing or 0, tonumber(heal))
+            byName["Spell Damage"] = math.max(byName["Spell Damage"] or 0, tonumber(damage))
+        end
+        local both = text:match("[Ii]ncreases damage and healing done by magical spells and effects by up to (%d+)")
+        if both then
+            local amount = tonumber(both)
+            byName.Healing = math.max(byName.Healing or 0, amount)
+            byName["Spell Damage"] = math.max(byName["Spell Damage"] or 0, amount)
+        end
+        -- "Increases damage done by Shadow spells and effects by up to 9."
+        -- A school line is that school's spell power, not generic spell power.
+        -- "magical" is the generic line above.
+        local school, schoolAmount = text:match("[Ii]ncreases damage done by (%a+) spells and effects by up to (%d+)")
+        if school and schoolAmount and school:lower() ~= "magical" then
+            local schoolStat = {
+                shadow = "Shadow Spell Power",
+                fire = "Fire Spell Power",
+                frost = "Frost Spell Power",
+                nature = "Nature Spell Power",
+                arcane = "Arcane Spell Power",
+                holy = "Holy Spell Power",
+            }
+            local statName = schoolStat[school:lower()]
+            if statName then
+                byName[statName] = math.max(byName[statName] or 0, tonumber(schoolAmount))
+            end
+        end
+    end
+    local armorAmount = text:match("^(%d+) Armor%s*$")
+    if armorAmount then
+        byName.Armor = math.max(byName.Armor or 0, tonumber(armorAmount))
     end
 
     for amount, stat in text:gmatch("+(%d+) ([^+]+)") do
@@ -457,7 +554,6 @@ local function ParseTooltipStatLine(text, byName)
         { "[Ii]ncreases healing done by spells and effects by up to (%d+)", "Healing" },
     }
 
-    local lower = text:lower()
     for _, pattern in ipairs(patterns) do
         local amount = text:match(pattern[1])
         if not amount and lower then
@@ -470,7 +566,7 @@ local function ParseTooltipStatLine(text, byName)
     end
 end
 
-local function ScoreItemStatsFromTooltip(itemId, itemLink)
+local function ScoreItemStatsFromTooltip(itemId, itemLink, leveled)
     if not GQ.Data or not GQ.Data.GetTooltipScanner then
         return 0
     end
@@ -492,20 +588,107 @@ local function ScoreItemStatsFromTooltip(itemId, itemLink)
     end
 
     local byName = {}
+    local dps
     local scannerName = scanner:GetName()
+    local weightOf = leveled and LeveledStatWeight or SuffixStatWeight
     for i = 1, scanner:NumLines() do
         local line = _G[scannerName .. "TextLeft" .. i]
-        if line then
-            ParseTooltipStatLine(line:GetText(), byName)
+        local text = line and GQ.PublicText(line:GetText())
+        if text then
+            ParseTooltipStatLine(text, byName)
+            if not dps then
+                local found = text:match("%(([%d%.]+) damage per second%)")
+                    or text:match("([%d%.]+) damage per second")
+                dps = found and tonumber(found)
+            end
         end
     end
 
     local total = 0
     for statName, amount in pairs(byName) do
-        total = total + amount * SuffixStatWeight(statName)
+        total = total + amount * weightOf(statName)
     end
 
-    return total
+    return total, dps
+end
+
+local function WeaponDpsWeight(slotName)
+    local classFile = GQ.GetEffectiveClass and GQ:GetEffectiveClass()
+    local specId = GQ.GetEffectiveSpec and GQ:GetEffectiveSpec()
+    local level = GQ.GetEffectiveLevel and GQ:GetEffectiveLevel() or 1
+    local dps, dpsRanged = 0, 0
+    local custom = GQ.Custom and classFile and specId and GQ.Custom.Get and GQ.Custom:Get(classFile, specId)
+    if custom and GQ.Custom.Weights then
+        local _, dw, dr = GQ.Custom:Weights(classFile, custom, level)
+        dps, dpsRanged = dw or 0, dr or 0
+    else
+        local classTable = GQ.ScoringWeights and classFile and GQ.ScoringWeights[classFile]
+        local specRow = classTable and specId and classTable[specId]
+        if specRow then
+            dps = specRow.dpsWeight or 0
+            dpsRanged = specRow.dpsWeightRanged or 0
+        end
+    end
+    if slotName == "Ranged" then
+        return dpsRanged
+    end
+    -- The hunt prices the printed damage the same in either hand.
+    return dps
+end
+
+local function StatTableHasSpell(statTable)
+    for key in pairs(statTable) do
+        if IsSpellPowerKey(key)
+            or key == "ITEM_MOD_SPELL_HEALING_DONE_SHORT"
+            or key == "ITEM_MOD_SPELL_HEALING_DONE"
+            or key == "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT"
+            or key == "ITEM_MOD_SPELL_DAMAGE_DONE" then
+            return true
+        end
+    end
+    return false
+end
+
+-- The worn random-suffix link, scored the way the hunt scores stats.
+-- Spell power counts as healing and as spell damage. Weapon damage uses
+-- this spec's weapon weight in either hand.
+-- A zero means the item is not loaded yet.
+function GQ.Compare:ScoreItemLinkStats(itemLink, slotName)
+    if not itemLink or itemLink == "" then
+        return 0
+    end
+    local itemId = tonumber(itemLink) or tonumber(string.match(tostring(itemLink), "item:(%d+)"))
+    if itemId and GQ.Equip and GQ.Equip.IsItemDataCached and not GQ.Equip:IsItemDataCached(itemId) then
+        if GQ.Equip.PrimeItem then
+            GQ.Equip:PrimeItem(itemId)
+        end
+        return 0
+    end
+
+    local link = type(itemLink) == "string" and itemLink or nil
+    local statTable = CollectItemStats(link, itemId)
+    local apiScore = next(statTable) and ScoreNormalizedStats(statTable, true) or 0
+    local dpsWeight = WeaponDpsWeight(slotName)
+    local tooltipScore, dps
+    -- A healer's weapon weight is 0. Item stats are enough once healing or
+    -- spell power was actually read. Otherwise the tooltip still has the line.
+    if apiScore <= 0 or dpsWeight > 0 or not StatTableHasSpell(statTable) then
+        tooltipScore, dps = ScoreItemStatsFromTooltip(itemId, link, true)
+    end
+    local statScore = apiScore or 0
+    if tooltipScore and tooltipScore > statScore then
+        statScore = tooltipScore
+    end
+    if dps and dps > 0 and dpsWeight > 0 then
+        statScore = statScore + dps * dpsWeight
+    end
+    if statScore <= 0 then
+        return 0
+    end
+    if itemId then
+        statScore = statScore * GetArmorClassMultiplier(itemId)
+    end
+    return statScore
 end
 
 function GQ.Compare:ScoreItemStats(entry)
@@ -622,7 +805,7 @@ function GQ.Compare:GetSortScore(entry, slotName, equippedIlvl, maxPreferredIlvl
     -- A hand-placed Forever piece is not marked generated. Scoring it as raw
     -- item power dropped it out of the three hunt rows while the rank list
     -- still counted it, so the rows read #1, #3, #4 or #1, #3, #2.
-    if type(entry.curatedRank) == "number" and entry.curatedRank > 0 and not entry.notable then
+    if type(entry.curatedRank) == "number" and entry.curatedRank > 0 then
         return 500000 - entry.curatedRank + (tonumber(entry.pipelineScore) or 0) * 0.0001
     end
 
@@ -642,13 +825,17 @@ function GQ.Compare:RankEntries(entries, slotName, maxResults)
     local equippedIlvl = self:GetEquippedItemLevel(slotName)
     local classFile = GQ:GetEffectiveClass()
     local playerLevel = GQ:GetEffectiveLevel()
-    local maxPreferredIlvl = 0
     local equip = GQ.Equip
-    local prevSuppress = equip and equip._suppressItemPrime
-    if equip then
-        equip._suppressItemPrime = true
+    if equip and equip.WithoutItemPrime then
+        return equip:WithoutItemPrime(function()
+            return self:RankEntriesBody(entries, slotName, maxResults, equippedIlvl, classFile, playerLevel)
+        end)
     end
+    return self:RankEntriesBody(entries, slotName, maxResults, equippedIlvl, classFile, playerLevel)
+end
 
+function GQ.Compare:RankEntriesBody(entries, slotName, maxResults, equippedIlvl, classFile, playerLevel)
+    local maxPreferredIlvl = 0
     if GQ.Equip and GQ.Equip.MeetsArmorPreference then
         for _, entry in ipairs(entries) do
             if (not GQ.Equip.MeetsRequiredLevel or GQ.Equip:MeetsRequiredLevel(entry.itemId, playerLevel))
@@ -709,10 +896,6 @@ function GQ.Compare:RankEntries(entries, slotName, maxResults)
         end
     end
 
-    if equip then
-        equip._suppressItemPrime = prevSuppress
-    end
-
     return results, equippedIlvl
 end
 
@@ -731,10 +914,10 @@ local function ScoringRowsFromWeights(weights, dpsWeight, dpsRanged, speedWeight
         end
     end
     if (dpsWeight or 0) > 0 then
-        rows[#rows + 1] = { label = "Melee weapon damage", value = dpsWeight }
+        rows[#rows + 1] = { label = "Melee weapon DPS", value = dpsWeight }
     end
     if (dpsRanged or 0) > 0 then
-        rows[#rows + 1] = { label = "Ranged weapon damage", value = dpsRanged }
+        rows[#rows + 1] = { label = "Ranged weapon DPS", value = dpsRanged }
     end
     table.sort(rows, function(a, b)
         if a.value ~= b.value then
@@ -745,7 +928,7 @@ local function ScoringRowsFromWeights(weights, dpsWeight, dpsRanged, speedWeight
     if (speedWeight or 0) ~= 0 then
         local at = #rows + 1
         for i = 1, #rows do
-            if rows[i].label == "Melee weapon damage" then
+            if rows[i].label == "Melee weapon DPS" then
                 at = i + 1
                 break
             end
@@ -759,11 +942,10 @@ function GQ.Compare:GetEffectiveScoringRows(classFile, specId, playerLevel)
     playerLevel = playerLevel or 1
     local custom = GQ.Custom and classFile and specId and GQ.Custom.Get and GQ.Custom:Get(classFile, specId)
     if custom then
-        local weights, dpsWeight, dpsRanged, speedWeight = GQ.Custom:Weights(classFile, custom, playerLevel)
-        local leveling = GQ.ScoringLeveling
-        local useLeveling = leveling and playerLevel <= (leveling.untilLevel or 60)
+        local weights, dpsWeight, dpsRanged, speedWeight =
+            GQ.Custom:SheetWeights(classFile, custom)
         local rows = ScoringRowsFromWeights(weights, dpsWeight, dpsRanged, speedWeight)
-        return rows, custom.name, useLeveling, true
+        return rows, custom.name, false, true
     end
 
     local classTable = GQ.ScoringWeights and GQ.ScoringWeights[classFile]
@@ -772,30 +954,19 @@ function GQ.Compare:GetEffectiveScoringRows(classFile, specId, playerLevel)
         return nil
     end
 
-    local leveling = GQ.ScoringLeveling
-    local useLeveling = leveling and playerLevel <= (leveling.untilLevel or 60)
     local weights = {}
     for key, raw in pairs(specRow.weights) do
-        local mult = 1
-        if useLeveling and leveling[key] then
-            mult = leveling[key]
-        end
-        local value = raw * mult
-        -- Enhancement tank: 1 agility is also 2 armor, plus 1% dodge and
-        -- 1% crit per 20. Show that in the same number the scorer uses.
-        if specId == "enhancement_tank" and key == "agi" then
-            local armorMult = 1
-            if useLeveling and leveling.armor then
-                armorMult = leveling.armor
-            end
-            local armorW = (specRow.weights.armor or 0) * armorMult
-            value = value + 2 * armorW + (specRow.weights.dodge or 0) / 20 + (specRow.weights.crit or 0) / 20
-        end
-        weights[key] = value
+        weights[key] = raw
+    end
+
+    local healers = HEALER_SPEC[classFile]
+    if not (healers and healers[specId]) then
+        weights.heal = 0
+        weights.sp_from_heal = 0
     end
 
     local rows = ScoringRowsFromWeights(weights, specRow.dpsWeight, specRow.dpsWeightRanged, specRow.speedWeight)
-    return rows, specRow.label, useLeveling, false
+    return rows, specRow.label, false, false
 end
 
 function GQ.Compare:ShowScoringWeightTooltip(owner)
@@ -813,19 +984,19 @@ function GQ.Compare:ShowScoringWeightTooltip(owner)
     if GQ.Spec and GQ.Spec.GetSelectedSpecLabel then
         title = GQ.Spec:GetSelectedSpecLabel() or title
     end
-    GameTooltip:SetText(title or "Specialization", 1, 0.82, 0)
+    GameTooltip:SetText(title or L["Specialization"], 1, 0.82, 0)
 
     if not rows then
-        GameTooltip:AddLine("Click to change specialization.", 1, 1, 1, true)
+        GameTooltip:AddLine(L["Click to change specialization."], 1, 1, 1, true)
         GameTooltip:Show()
         return
     end
 
-    GameTooltip:AddLine("How GearQuest ranks gear for this spec.", 1, 1, 1, true)
+    GameTooltip:AddLine(L["How GearQuest ranks gear for this spec."], 1, 1, 1, true)
     GameTooltip:AddLine(" ")
 
     for i = 1, #rows do
-        GameTooltip:AddDoubleLine(rows[i].label, FormatScoringWeight(rows[i].value), 1, 1, 1, 1, 0.82, 0)
+        GameTooltip:AddDoubleLine(L[rows[i].label], FormatScoringWeight(rows[i].value), 1, 1, 1, 1, 0.82, 0)
     end
     GameTooltip:Show()
 end

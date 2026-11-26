@@ -353,6 +353,13 @@ function Display.TriggerStatus(data, trigger)
   if Display.InDynamicGroup(data) then
     text = text .. " " .. ORANGE .. L["In a Dynamic Group it keeps a fixed position; a Modern Aura Group is recommended."] .. "|r"
   end
+  -- ForeverAuras (1.3.9): Blizzard plays Actions sounds when the aura is gained,
+  -- lost or gains a stack; a Stack Count / Total Duration / Remaining Time
+  -- filter only clips the picture, so the sound ignores it. Say so here.
+  local actions = data.actions or {}
+  if ((actions.start or {}).do_sound or (actions.finish or {}).do_sound or (actions.stack or {}).do_sound) and Display.UsesGate(data) then
+    text = text .. " " .. ORANGE .. L["Sounds play on any stack: when the aura is gained, lost or gains a stack, not when the Stack Count / Total Duration / Remaining Time filter is met."] .. "|r"
+  end
   -- Only a list Icon with a Total Duration = / >= filter or a Remaining Time
   -- window still estimates the duration for its timed glow; the rest are exact.
   -- Only a list Icon with a Remaining Time window still estimates the
@@ -479,38 +486,100 @@ end
 -- time left, which no aura provides). The Missing look of a Show On Always or
 -- Missing icon then draws its swipe and its %p text from that timer; both
 -- clear when it runs out.
-local function ApplyListTimer(missing, data)
+-- ForeverAuras 1.2.9 (Dan's quest: 3,443 "SetText on bad self" errors from this tick; Astra's 1.2.7,
+-- dev.1 and dev.2 reviews): a refused write suspends the timer instead of erroring every tick. The
+-- looks with pending work are owned here (suspendedListTimers: a look whose text, swipe or
+-- detachment the client refused) and serviced when restrictions end (PLAYER_REGEN_ENABLED and the
+-- restriction change, settleEvents below): a look still current on a live display whose list still
+-- carries a timer is armed again from the list's current data; one without a timer, or one whose
+-- countdown ended, has its old tick detached; a disabled, replaced or released look is dropped.
+-- Every write of the tick, of its setup and of its cleanup is guarded. Each installed tick carries
+-- the generation it was made for, and every shutdown (a suspension, a cancellation, the end of a
+-- countdown) advances the generation BEFORE trying to detach the tick, so an installed tick is
+-- inert from that moment whether or not the client let it be detached; a refused detachment
+-- stays owned until it succeeds.
+local suspendedListTimers = setmetatable({}, {__mode = "k"})
+local function TryWrite(frame, method, ...)
+  if frame == nil or Locked(frame) then return false end
+  return pcall(frame[method], frame, ...)
+end
+-- The one shutdown: the installed tick is made inert (a new generation), then detached when the
+-- client lets it. kind "resume": the look is owed a new timer from current data; "cleanup": only
+-- the detachment is owed. Returns true when nothing is owed any more.
+local function ShutdownListTimer(missing, kind, data, region, single)
+  local button = missing.native and missing.native.button
+  if button then button.listTimerGeneration = (button.listTimerGeneration or 0) + 1 end
+  local detached = button == nil or TryWrite(button, "SetScript", "OnUpdate", nil)
+  if kind == "resume" or not detached then
+    suspendedListTimers[missing] = {data = data, region = region, single = single, cancelled = kind ~= "resume" or nil}
+    return false
+  end
+  suspendedListTimers[missing] = nil
+  return true
+end
+local function CancelListTimer(missing, data, region, single) return ShutdownListTimer(missing, "cleanup", data, region, single) end
+Display.CancelListTimer = CancelListTimer
+local function ApplyListTimer(missing, data, region, single)
   local native = missing.native
   local button = native.button
   local list = Display.SpellList(Display.GetTrigger(data))
   local expires, duration = list and list.expirationTime, list and list.duration
   if not (expires and duration and data.regionType == "icon") then
-    button:SetScript("OnUpdate", nil)
+    CancelListTimer(missing, data, region, single)   -- no timer: the old tick is inert at once
     return
   end
   local element
   for _, sub in ipairs(data.subRegions or {}) do
     if sub.type == "subtext" and sub.text_visible ~= false and Display.TextKind(sub.text_text) == "duration" then element = sub; break end
   end
+  local pending = false
   local cooldown = data.cooldown ~= false and native.cooldown or nil
   if cooldown then
-    cooldown:SetCooldown(expires - duration, duration)
-    cooldown:Show()
+    -- a refused swipe setup is owned: set again from the list's current data at the next opportunity
+    if not (TryWrite(cooldown, "SetCooldown", expires - duration, duration) and TryWrite(cooldown, "Show")) then pending = true end
   end
+  local generation = (button.listTimerGeneration or 0) + 1
+  button.listTimerGeneration = generation
   local function Tick(self, elapsed)
+    if self.listTimerGeneration ~= generation then return end   -- an older, suspended or cancelled countdown: inert
     self.listElapsed = (self.listElapsed or 0) + (elapsed or 1)
     if self.listElapsed < 0.05 then return end
     self.listElapsed = 0
     local remaining = expires - GetTime()
-    for _, entry in ipairs(self.bindings.DurationText or {}) do entry.widget:SetText(ListTimerText(remaining, element)) end
+    local text = ListTimerText(remaining, element)
+    for _, entry in ipairs(self.bindings.DurationText or {}) do
+      if not TryWrite(entry.widget, "SetText", text) then ShutdownListTimer(missing, "resume", data, region, single); return end
+    end
     if remaining <= 0 then
-      if cooldown then cooldown:Clear(); cooldown:Hide() end
-      self:SetScript("OnUpdate", nil)
+      if cooldown and not (TryWrite(cooldown, "Clear") and TryWrite(cooldown, "Hide")) then ShutdownListTimer(missing, "resume", data, region, single); return end
+      ShutdownListTimer(missing, "cleanup", data, region, single)   -- done; a refused detachment stays owned
     end
   end
-  button:SetScript("OnUpdate", Tick)
+  if not TryWrite(button, "SetScript", "OnUpdate", Tick) then ShutdownListTimer(missing, "resume", data, region, single); return end
+  -- the new tick is installed: the look owes nothing unless this apply left something refused
+  suspendedListTimers[missing] = pending and {data = data, region = region, single = single} or nil
   Tick(button, 1)
 end
+-- A pending entry is serviced only for the look that is still the current one of its single
+-- display, on a display that is still live.
+local function LiveFor(missing, entry)
+  if not missing.active then return false end
+  if entry.single and entry.single.missing ~= missing then return false end
+  local native = entry.region and entry.region.blizzardAuraDisplay
+  if native and native.active == false then return false end
+  return true
+end
+function Display.ResumeListTimers()
+  for missing, entry in pairs(suspendedListTimers) do
+    if not LiveFor(missing, entry) or entry.cancelled then
+      -- a disabled, replaced or released look, or a cancellation: only the detachment is owed
+      CancelListTimer(missing, entry.data, entry.region, entry.single)
+    else
+      ApplyListTimer(missing, entry.data, entry.region, entry.single)
+    end
+  end
+end
+Display.SuspendedListTimerCount = function() local n = 0 for _ in pairs(suspendedListTimers) do n = n + 1 end return n end
 
 local function StyleMissing(missing, region, data)
   local native = missing.native
@@ -624,6 +693,7 @@ local function ApplyIconSource(region, missing, data, source)
   local cooldown = native.cooldown
   local state = source and region.states and region.states[source]
   if not (type(state) == "table" and state.show) then
+    native.faInverseSource = nil -- (dev.8) no source drawn: an Inverse condition is the aura rule again
     if missing.following then
       missing.following = nil
       native.icon:SetTexture(Display.SingleIcon(data))
@@ -647,13 +717,30 @@ local function ApplyIconSource(region, missing, data, source)
     end
   end
   if not ok then
+    native.faInverseSource = nil -- (dev.8) no timer drawn from the source
     cooldown:Clear(); cooldown:Hide()
     CountdownElement(native, data, false)
     return
   end
   cooldown:SetDrawSwipe(data.cooldown ~= false and data.cooldownSwipe ~= false)
   cooldown:SetDrawEdge(data.cooldown ~= false and data.cooldownEdge == true)
-  cooldown:SetReverse(data.inverse == true)
+  -- ForeverAuras (1.4.7-dev.5): Inverse as on every other icon: off is the usual aura swipe (the client's
+  -- reverse flag set), on turns it over. Saved icons were converted (Modernize.lua, 93).
+  -- (1.4.7-dev.7, Astra's review, Inverse 3) this icon draws another trigger's state, which can be an
+  -- inverted progress or a Cooldown Manager spell cooldown: the Icon display's own rule decides, with
+  -- that state, so both draw the same way for the same Inverse setting.
+  -- (1.4.7-dev.8, Astra's dev.7 review) Two more things for that to hold through conditions:
+  -- the Inverse setting in force is an active condition's value when there is one (false included),
+  -- else the saved one, so a timer update does not undo a condition that is still on; and the state
+  -- being drawn is kept on the sample (faInverseSource, the state table itself, no timer value) so
+  -- that a condition set or reset afterwards (SecretAuraConditions.lua, ApplyProperty) turns the
+  -- swipe for this source and not as for a live aura. It is dropped above when no source or no timer
+  -- is drawn, and where the sample goes back to its own look (ApplyMissing).
+  local inverse = data.inverse == true
+  local override = region.secretAuraConditionValues and region.secretAuraConditionValues.inverse
+  if override ~= nil then inverse = override == true end
+  native.faInverseSource = state
+  cooldown:SetReverse(Private.IconEffectiveReverse(inverse, state.inverse, state))
   local countdown = CountdownElement(native, data, true)
   if countdown then
     cooldown:SetHideCountdownNumbers(false)
@@ -792,7 +879,7 @@ local function EnsurePresence(missing, region, data, filter, candidates, perUnit
   if missing.presenceFailed then return end
   local presence = missing.presence
   if not presence then
-    presence = Display.CreateAuraContainer(region, data)
+    presence = Display.CreateAuraContainer(region, data, nil, "presence")
     presence:SetEnabled(false)
     presence:SetAuraProcessingPolicy(CustomAuraContainerAuraProcessingPolicy.None)
     -- Placed on the region first, like every aura container; moved below.
@@ -903,12 +990,13 @@ local function EnsureMissing(single, region, data, trigger, instance)
   local missing = single.missing
   local perUnit = instance ~= nil
   if missing and (missing.perUnit == true) ~= perUnit then
+    CancelListTimer(missing, data, region, single)   -- (1.2.9) a retired look's countdown never resumes
     for _, key in ipairs({"container", "clip", "presence", "flowShadow"}) do Display.RetireFrame(missing[key]) end
     single.missing, missing = nil, nil
   end
   if not missing then
     missing = {perUnit = perUnit}
-    local container = Display.CreateAuraContainer(region, data, perUnit)
+    local container = Display.CreateAuraContainer(region, data, perUnit, "missing")
     container:SetEnabled(false)
     container:SetAuraProcessingPolicy(CustomAuraContainerAuraProcessingPolicy.None)
     -- TOPLEFT only: Blizzard sizes the container from the group; nothing reads it.
@@ -1050,10 +1138,14 @@ local function EnsureMissing(single, region, data, trigger, instance)
   end
   EnsurePresence(missing, region, data, filter, candidates, perUnit)
   missing.container:SetFrameLevel(region:GetFrameLevel() + 1)
+  -- (1.4.7-dev.11, Astra's dev.8 review, P2) the sample's own look: no followed source. Dropped before
+  -- the styling below, which applies an active Inverse condition and would otherwise turn the swipe
+  -- for the source the sample followed before.
+  if missing.native then missing.native.faInverseSource = nil end
   StyleMissing(missing, region, data)
   missing.active = true
   -- A plain list timer runs the look's countdown; otherwise it has none.
-  ApplyListTimer(missing, data)
+  ApplyListTimer(missing, data, region, single)
   if missing.following then ClearFollowBars(missing.native) end
   missing.following = nil
   missing.foundMode = single.foundMode == true
@@ -1066,6 +1158,8 @@ local function DisableMissing(single)
   local missing = single.missing
   if not missing or not missing.active or Locked(missing.container) then return end
   missing.active = false
+  -- (1.2.9) a disabled look's countdown is cancelled: inert at once, detached when the client lets it
+  CancelListTimer(missing, nil, nil, single)
   for _, key in ipairs({"presence", "flowShadow"}) do
     if missing[key] then
       missing[key]:SetEnabled(false)
@@ -1541,7 +1635,11 @@ local function EnsureRemaining(single, instance, region, data, trigger, op, x)
     if data.cooldown ~= false then
       cooldown:SetDrawSwipe(data.cooldownSwipe ~= false)
       cooldown:SetDrawEdge(data.cooldownEdge == true)
-      cooldown:SetReverse(data.inverse == true)
+      -- (1.4.7-dev.5, reworded in dev.7) Blizzard fills this swipe from the aura, a source that is not
+      -- inverted. For such a source the shared rule (Private.IconEffectiveReverse, RegionTypes/Icon.lua)
+      -- is exactly "reverse unless Inverse is on", written out here because this slot code is also
+      -- run on its own by the source-level harnesses; inverse7_test.lua checks the two are equal.
+      cooldown:SetReverse(data.inverse ~= true)
       cooldown:SetSwipeColor(unpack(data.blizzardAuraDisplay and data.blizzardAuraDisplay.swipeColor or {0, 0, 0, 0.8}))
       cooldown:Show()
     else
@@ -2131,6 +2229,10 @@ learnEvents:SetScript("OnEvent", function(_, event, unit, updateInfo)
   end
   if not next(watchedIDs) or InCombatLockdown()
     or (C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret()) then return end
+  -- ForeverAuras (1.4.3-dev.7, garbage review): an aura change on a unit that is never
+  -- learned from (a nameplate, a party member) left only after the table and the two
+  -- functions below had been made for it. The same check further down is unchanged.
+  if event == "UNIT_AURA" and unit ~= "target" and unit ~= "focus" and unit ~= "player" and unit ~= "pet" then return end
   local seen = SeenDurations()
   if not seen then return end
   local changed = {}
@@ -3232,9 +3334,18 @@ end
 -- Missing look flashed for that moment. From the start of a loading screen
 -- until a second after PLAYER_ENTERING_WORLD such a look is veiled (the clip's
 -- alpha, like a unit that does not exist). A clip the client will not let addon
--- code touch right now (combat) is tried again each second, a limited number of
--- times, so a veil never outlives combat.
+-- code touch right now is retried for a bounded interval. Unfinished alpha
+-- writes remain on their current look for restriction-end recovery.
 local settling = false
+-- ForeverAuras (1.3.6-dev.14, Astra's ghost/Missing finding; Dan: a Show On
+-- Missing reminder gone after releasing spirit until a reload): the veil was
+-- lifted only a second after PLAYER_ENTERING_WORLD, but a loading screen can
+-- end (LOADING_SCREEN_DISABLED) without that event following, or with it
+-- having come first - the release-spirit screen does - so the veil stayed on
+-- for the session. The loading screen's own end now owns the completion; one
+-- cancellable timer replaces the unowned callback.
+local loadingScreenActive = false
+local settleEndTimer
 local settleGeneration = 0
 local settleRetries = 0
 local settleTimer
@@ -3252,7 +3363,26 @@ local function MissingAlpha(missing, instance)
   return 0
 end
 
-function Display.SettleMissing()
+-- Alpha is not a protected geometry operation. A forbidden object or a
+-- refused call still leaves the write owed independently of the main container.
+local function WriteMissingAlpha(instance, missing)
+  if Display.Locked(missing.clip) then return false end
+  missing.clip:SetAlpha(MissingAlpha(missing, instance))
+  return true
+end
+
+function Display.RefreshSingleStatus(instance)
+  local missing = instance.single and instance.single.missing
+  if not missing or not missing.active or not missing.clip then return end
+  local ok, applied = pcall(WriteMissingAlpha, instance, missing)
+  missing.statusAlphaPending = not (ok and applied) or nil
+end
+
+local function RetryMissingAlpha()
+  Display.SettleMissing(true)
+end
+
+function Display.SettleMissing(onlyPending)
   -- One retry timer at most: a pending one is dropped whenever a pass runs
   -- (an event, the unveil, or the timer itself).
   if settleTimer then settleTimer:Cancel() end
@@ -3262,54 +3392,56 @@ function Display.SettleMissing()
     local native = region.blizzardAuraDisplay
     for _, instance in ipairs(native and native.instances or {}) do
       local missing = instance.single and instance.single.missing
-      if missing and missing.active and missing.clip then
-        if Locked(missing.clip) then
-          retry = true
-        else
-          missing.clip:SetAlpha(MissingAlpha(missing, instance))
-        end
+      if missing and missing.active and missing.clip and (not onlyPending or missing.statusAlphaPending) then
+        Display.RefreshSingleStatus(instance)
+        if missing.statusAlphaPending then retry = true end
       end
     end
   end
   if retry and settleRetries < SETTLE_RETRIES then
     settleRetries = settleRetries + 1
-    settleTimer = C_Timer.NewTimer(1, Display.SettleMissing)
+    settleTimer = C_Timer.NewTimer(1, RetryMissingAlpha)
   end
 end
 
 local settleEvents = CreateFrame("Frame")
 settleEvents:RegisterEvent("LOADING_SCREEN_ENABLED")
+settleEvents:RegisterEvent("LOADING_SCREEN_DISABLED")
 settleEvents:RegisterEvent("PLAYER_ENTERING_WORLD")
 settleEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+settleEvents:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")   -- (1.2.9) the suspended list timers
 settleEvents:SetScript("OnEvent", function(_, event)
+  if event == "ADDON_RESTRICTION_STATE_CHANGED" then
+    Display.ResumeListTimers()
+    return
+  end
   if event == "PLAYER_REGEN_ENABLED" then
-    -- Clips locked in combat get their veil, or its lifting, now.
+    -- Healthy looks need no write when combat ends.
     settleRetries = 0
-    Display.SettleMissing()
+    Display.SettleMissing(true)
+    Display.ResumeListTimers()   -- (1.2.9)
     return
   end
   settleGeneration = settleGeneration + 1
   settleRetries = 0
+  if settleEndTimer then settleEndTimer:Cancel(); settleEndTimer = nil end
+  if event == "LOADING_SCREEN_ENABLED" then loadingScreenActive = true
+  elseif event == "LOADING_SCREEN_DISABLED" then loadingScreenActive = false end
   settling = true
   Display.SettleMissing()
-  if event == "PLAYER_ENTERING_WORLD" then
+  -- A loading screen can finish without a later PLAYER_ENTERING_WORLD.
+  -- That event alone must not unveil a screen that is still loading.
+  if not loadingScreenActive then
     local generation = settleGeneration
-    C_Timer.After(SETTLE_DELAY, function()
-      -- A later loading screen owns the veil now.
+    settleEndTimer = C_Timer.NewTimer(SETTLE_DELAY, function()
       if generation ~= settleGeneration then return end
+      settleEndTimer = nil
       settling = false
       settleRetries = 0
       Display.SettleMissing()
     end)
   end
 end)
-
-function Display.RefreshSingleStatus(instance)
-  local missing = instance.single and instance.single.missing
-  if missing and missing.active and not Locked(missing.clip) then
-    missing.clip:SetAlpha(MissingAlpha(missing, instance))
-  end
-end
 
 -- Content-only counterpart of RefreshSingle. It is also used when the
 -- main container is busy, so Missing/Always never keeps the old target's
@@ -3366,7 +3498,8 @@ function Display.RefreshSingle(instance, unit, shown, force)
   -- Erased: the presence container is never enabled; only the clip follows.
   local enable = not missing.erased and container.faEnabled ~= shown
   local refresh = enable or (shown and force and not missing.erased)
-  if missing.erased and container.faEnabled then container:SetEnabled(false) end
+  -- ForeverAuras (1.4.6-dev.5): also after a refused write (faPending), whose state is unknown.
+  if missing.erased and (container.faEnabled or container.faPending ~= nil) then container:SetEnabled(false) end
   if container:IsShown() ~= shown then container:SetShown(shown) end
   if enable then container:SetEnabled(shown) end
   -- The Modern Aura Group spacing and centring shadow follow the same unit.
@@ -3382,7 +3515,7 @@ function Display.RefreshSingle(instance, unit, shown, force)
       if follower:IsShown() ~= shown then follower:SetShown(shown) end
       local followerEnable = follower.faEnabled ~= shown
       if followerEnable then follower:SetEnabled(shown) end
-      if shown and (followerEnable or force) then follower:UpdateAllAuras() end
+      if shown and (followerEnable or force) then Private.HitchOp("list refresh asked", follower.faOwnerId, follower.faRole); follower:UpdateAllAuras(); Private.HitchOp("list refresh returned", follower.faOwnerId, follower.faRole) end
     elseif follower and missing[key .. "Active"] then
       Display.RequestBoundAuraRefresh(follower, missing[key .. "BoundUnit"], unit, shown, force)
       deferred = true
@@ -3394,7 +3527,27 @@ function Display.RefreshSingle(instance, unit, shown, force)
     local strata, level = instance.drawStrata, instance.drawLevel
     if not strata then strata = instance.container:GetFrameStrata() end
     if not level then level = instance.container:GetFrameLevel() end
-    if not issecretvalue(strata) and not issecretvalue(level) then RaiseMissing(missing, strata, level + 1) end
+    if not issecretvalue(strata) and not issecretvalue(level) then
+      -- ForeverAuras (1.4.7, Dan: Aura(s) Missing drawn behind the unit frame while Aura(s) Found is
+      -- fine): the Missing look's clip is raised by as many extra levels as the sample's icon
+      -- holder sits above the sample button, so the look sits higher above the unit frame than
+      -- container + 1. Confirmed by Dan in game on Ellesmere party frames (Frame Strata Inherited);
+      -- other unit frames not checked. Why the lower place was covered is not established.
+      -- The two levels are read from the look's own frames, guarded. (Astra's dev.32 review) When
+      -- they cannot be read this time, the lift last read for this look is used again, so a
+      -- placement already made is not moved back down; with none read yet it is container + 1.
+      -- RaiseMissing does the writes as before and its errors are not swallowed.
+      local target = level + 1
+      local native = missing.native
+      local holder = native and native.elementFrames and native.elementFrames.sharedBase
+      local sample = native and native.button
+      if holder and sample then
+        local okLift, lift = pcall(function() return holder:GetFrameLevel() - sample:GetFrameLevel() end)
+        if okLift and not issecretvalue(lift) and type(lift) == "number" and lift > 0 and lift <= 20 then missing.clipLift = lift end
+      end
+      if missing.clipLift then target = target + missing.clipLift end
+      RaiseMissing(missing, strata, target)
+    end
   end
   -- No unit (no target, focus or pet): nothing is missing. The display itself
   -- stays shown, since its frames may be protected in combat; only the Missing
@@ -3403,13 +3556,13 @@ function Display.RefreshSingle(instance, unit, shown, force)
   local trigger = instance.data and Display.GetTrigger(instance.data)
   local keepWithoutUnit = trigger and trigger.unitExists
   missing.unitExists = keepWithoutUnit or Display.SingleUnitExists({unit = unit})
-  -- ForeverAuras: veiled across loading screens (MissingAlpha).
-  missing.clip:SetAlpha(MissingAlpha(missing, instance))
-  if shown and refresh then container:UpdateAllAuras(); Private.HitchCount("UpdateAllAuras") end
+  -- The child alpha has its own recovery if this write is refused.
+  Display.RefreshSingleStatus(instance)
+  if shown and refresh then Private.HitchOp("list refresh asked", container.faOwnerId, container.faRole); container:UpdateAllAuras(); Private.HitchCount("UpdateAllAuras"); Private.HitchOp("list refresh returned", container.faOwnerId, container.faRole) end
   if deferred then return false end
 end
 
-learnEvents:SetScript("OnEvent", Private.Profiled("aura (modern) - learning", learnEvents:GetScript("OnEvent")))
+learnEvents:SetScript("OnEvent", Private.ProfiledEvent("aura (modern) - learning", learnEvents:GetScript("OnEvent")))
 
 -- ForeverAuras: "/fa modern <id>" report. Plain reads only; secret values
 -- print as such. Everything goes to chat, so a report can be pasted.
@@ -3421,7 +3574,11 @@ function Display.PrintDebug(id)
     return tostring(value)
   end
   local function Read(ok, value) if not ok then return "unreadable" end return Fmt(value) end
-  local function Say(...) print("|cff88ccffFA modern|r " .. table.concat({...}, " ")) end
+  -- (1.4.7-dev.28, Dan: "so many prints it gets cut off") An instance with no unit (a Smart Group
+  -- display keeps one per possible member, forty in all) prints nothing; they are counted in one
+  -- line at the end. A Missing look's presence children are one line, not one each.
+  local muted, idle = false, 0
+  local function Say(...) if muted then return end print("|cff88ccffFA modern|r " .. table.concat({...}, " ")) end
   local function Present(value)
     if issecretvalue(value) then return "<secret>" end
     return Fmt(value ~= nil)
@@ -3473,9 +3630,21 @@ function Display.PrintDebug(id)
   Say("ids used", table.concat(Display.GetSpellIDs(trigger, true), ","), "icon", Read(pcall(Display.SingleIcon, data)))
   local okNative, native = Field(region, "blizzardAuraDisplay")
   if not okNative or issecretvalue(native) then Say("native display unreadable"); return end
-  if not native then Say("no native display"); return end
+  if not native then
+    Say("no native display")
+    -- For an inspected region, report who currently owns its unfinished build.
+    if region and Display.DescribeMissingBuild then
+      local request, drain = Display.DescribeMissingBuild(region, data)
+      Say("build request", request)
+      Say("build drain", drain)
+      if Display.DescribeBuildDispatch then Say("build dispatch", Display.DescribeBuildDispatch()) end
+    end
+    return
+  end
   Say("native active", Fmt(native.active), "instances", Fmt(native.instances and #native.instances))
   for index, instance in ipairs(native.instances or {}) do
+    muted = not issecretvalue(instance.boundUnit) and instance.boundUnit == nil
+    if muted then idle = idle + 1 end
     local single = instance.single
     local missing = single and single.missing
     local c = instance.container
@@ -3487,9 +3656,119 @@ function Display.PrintDebug(id)
     elseif okP then parentName = "<secret>" end
     Say(" container unit", Fmt(instance.boundUnit), "enabled", Read(Field(c, "faEnabled")), "parent", parentName, "visible", R(c, "IsVisible"), "alpha", R(c, "GetAlpha"), "left", R(c, "GetLeft"), "top", R(c, "GetTop"), "list disabled", Fmt(single and single.listDisabled), "alpha pending", Fmt(alphaPending[instance]), "instance visible", Fmt(instance.visible), "anchored", Fmt(instance.anchored))
     if single and single.stage then Say(" missing stage visible", R(single.stage, "IsVisible"), "alpha", R(single.stage, "GetAlpha")) end
+    -- ForeverAuras (1.4.7-dev.27, Astra's dev.26 review, item 3; Dan: Aura(s) Missing drawn behind the
+    -- unit frame): the layers. For the unit frame the display sits on and for each frame of this
+    -- instance: its strata, its frame level, and what its parent is. Then the layer the binding
+    -- pass last worked out (draw), the one it last wrote (applied) and the level the Missing look
+    -- was last lifted to (raised). Read once, when the command is typed; a value the client hides
+    -- or refuses is printed as <secret> or unreadable, never guessed.
+    do
+      local known = {}
+      local function Know(frame, label) if not issecretvalue(frame) and frame ~= nil then known[frame] = label end end
+      local unitFrame
+      local unit = instance.boundUnit
+      if type(unit) == "string" and not issecretvalue(unit) then
+        local okU, found = pcall(WeakAuras.GetUnitFrame, unit)
+        if okU and not issecretvalue(found) then unitFrame = found end
+      end
+      local slot = missing and missing.slot
+      local sample = missing and missing.native and missing.native.button
+      local sampleCooldown = missing and missing.native and missing.native.cooldown
+      Know(region, "region"); Know(unitFrame, "unit frame"); Know(instance.anchoredTo, "anchor"); Know(c, "container")
+      Know(single and single.stage, "missing stage"); Know(missing and missing.clip, "missing clip"); Know(missing and missing.container, "presence container")
+      Know(slot, "missing slot"); Know(sample, "missing sample"); Know(UIParent, "UIParent"); Know(WeakAuras.HiddenFrames, "hidden frames")
+      Know(unitFrame, "unit frame")
+      local function Layer(label, frame)
+        if not issecretvalue(frame) and frame == nil then return end
+        local okP, up = Get(frame, "GetParent")
+        local parentText = "unreadable"
+        if okP and issecretvalue(up) then parentText = "<secret>"
+        elseif okP and up == nil then parentText = "none"
+        elseif okP then parentText = known[up] or ("other (" .. R(up, "GetName") .. ")") end
+        Say("  layer", label, "strata", R(frame, "GetFrameStrata"), "level", R(frame, "GetFrameLevel"), "parent", parentText, "visible", R(frame, "IsVisible"))
+      end
+      Layer("unit frame (" .. Fmt(unit) .. ", " .. R(unitFrame, "GetName") .. ")", unitFrame)
+      -- Sample child layers without interpreting unreadable visibility or comparing different strata.
+      if unitFrame then
+        local count, unreadable, capped = 0, 0, false
+        local strata = {}
+        local function Walk(frame, depth)
+          if count >= 300 or depth > 6 then capped = true; return end
+          local kids = Objects(frame, "GetChildren")
+          if not kids then unreadable = unreadable + 1; return end
+          for n = 2, kids.n do
+            if count >= 300 then capped = true; break end
+            local child = kids[n]
+            if issecretvalue(child) then
+              count, unreadable = count + 1, unreadable + 1
+            elseif child ~= nil and child ~= c then
+              count = count + 1
+              local okV, visible = Get(child, "IsVisible")
+              if not okV or issecretvalue(visible) or type(visible) ~= "boolean" then
+                unreadable = unreadable + 1
+              elseif visible then
+                local okS, stratum = Get(child, "GetFrameStrata")
+                local okL, level = Get(child, "GetFrameLevel")
+                if okS and okL and not issecretvalue(stratum) and not issecretvalue(level) and type(stratum) == "string" and type(level) == "number" then
+                  local bucket = strata[stratum] or {count = 0}
+                  strata[stratum] = bucket
+                  bucket.count = bucket.count + 1
+                  if not bucket.highest or level > bucket.highest then bucket.highest, bucket.name = level, R(child, "GetName") end
+                else unreadable = unreadable + 1 end
+              end
+              Walk(child, depth + 1)
+            end
+          end
+        end
+        Walk(unitFrame, 1)
+        Say("  layer unit frame contents", "frames sampled", count, "unreadable observations", unreadable, "limit reached", Fmt(capped))
+        local keys = {}
+        for stratum in pairs(strata) do keys[#keys + 1] = stratum end
+        table.sort(keys)
+        for _, stratum in ipairs(keys) do
+          local bucket = strata[stratum]
+          Say("  layer unit frame contents", "strata", stratum, "visible frames", bucket.count, "highest level", Fmt(bucket.highest), "(" .. bucket.name .. ")")
+        end
+      end
+      if instance.anchoredTo ~= unitFrame then Layer("anchor", instance.anchoredTo) end
+      Layer("region", region)
+      Layer("container", c)
+      Layer("missing stage", single and single.stage)
+      Layer("missing slot", slot)
+      Layer("missing clip", missing and missing.clip)
+      Layer("presence container", missing and missing.container)
+      Layer("missing sample", sample)
+      Layer("missing sample cooldown", sampleCooldown)
+      -- Compare the texture owners in both drawing paths, not just their outer buttons.
+      local function IconLayers(label, texture)
+        if issecretvalue(texture) then Say("  layer", label, "texture <secret>"); return end
+        if texture == nil then return end
+        local okH, holder = Get(texture, "GetParent")
+        if not okH then Say("  layer", label .. " holder", "unreadable")
+        elseif issecretvalue(holder) then Say("  layer", label .. " holder", "<secret>")
+        elseif holder == nil then Say("  layer", label .. " holder", "none")
+        else
+          Know(holder, label .. " holder")
+          Layer(label .. " holder", holder)
+        end
+        local okD, drawLayer, sublevel = Get(texture, "GetDrawLayer")
+        Say("  layer", label .. " texture", "shown", R(texture, "IsShown"), "visible", R(texture, "IsVisible"), "alpha", R(texture, "GetAlpha"),
+          "draw layer", Read(okD, drawLayer), "sublevel", Read(okD, sublevel))
+      end
+      IconLayers("missing icon", missing and missing.native and missing.native.icon)
+      for n, button in ipairs(instance.buttons or {}) do
+        if n > 3 then break end
+        Layer("list button " .. n, button.button)
+        IconLayers("list icon " .. n, button.icon)
+      end
+      if #(instance.buttons or {}) > 3 then Say("  layer list icons", "first 3 records only of", #instance.buttons, "not selected by visibility") end
+      Say("  layer cache", "draw", Fmt(instance.drawStrata), Fmt(instance.drawLevel), "applied", Fmt(instance.appliedStrata), Fmt(instance.appliedLevel),
+        "raised", Fmt(missing and missing.raisedLevel), "anchored", Fmt(instance.anchored), "display strata setting", Fmt(data.frameStrata))
+    end
     if missing then
       local presence, clip = missing.container, missing.clip
       Say(" missing active", Fmt(missing.active), "erased", Fmt(missing.erased), "failed", Fmt(single.missingFailed))
+      Say(" missing visibility", "loading", Fmt(loadingScreenActive), "settling", Fmt(settling), "unit exists", Fmt(missing.unitExists), "status hidden", Fmt(instance.statusHidden), "alpha owed", Fmt(missing.statusAlphaPending), "clip alpha", R(clip, "GetAlpha"))
       Say(" presence container", R(presence, "GetWidth"), "x", R(presence, "GetHeight"), "left", R(presence, "GetLeft"), "top", R(presence, "GetTop"), "shown", R(presence, "IsShown"))
       Say(" clip", R(clip, "GetWidth"), "x", R(clip, "GetHeight"), "left", R(clip, "GetLeft"), "top", R(clip, "GetTop"), "shown", R(clip, "IsShown"))
       local sample = missing.native and missing.native.button
@@ -3497,13 +3776,13 @@ function Display.PrintDebug(id)
       Say(" sample", R(sample, "GetWidth"), "left", R(sample, "GetLeft"), "top", R(sample, "GetTop"), "alpha", R(sample, "GetAlpha"), "texture", R(icon, "GetTexture"))
       local children = Objects(presence, "GetChildren")
       if children then
-        for n = 2, children.n do
-          local child = children[n]
-          Say("  presence child", n - 1, R(child, "GetWidth"), "x", R(child, "GetHeight"), "shown", R(child, "IsShown"))
-        end
+        local first = children[2]
+        Say("  presence children", children.n - 1, "first", R(first, "GetWidth"), "x", R(first, "GetHeight"), "shown", R(first, "IsShown"))
       else Say("  presence children unreadable") end
     end
   end
+  muted = false
+  if idle > 0 then Say(idle, "instances have no unit and are not listed") end
   Say("region", R(region, "GetWidth"), "x", R(region, "GetHeight"), "left", R(region, "GetLeft"), "top", R(region, "GetTop"), "scale", R(region, "GetEffectiveScale"))
   local labels = {}
   local function Label(object, label)
@@ -3518,6 +3797,7 @@ function Display.PrintDebug(id)
     for index, element in pairs(owner.sharedElements or {}) do Label(element.text, prefix .. " element " .. tostring(index)) end
   end
   for index, instance in ipairs(native.instances or {}) do
+    muted = not issecretvalue(instance.boundUnit) and instance.boundUnit == nil
     for n, button in ipairs(instance.buttons or {}) do
       LabelNative(button, "list button " .. index .. "." .. n)
       local okS, shown = Get(button.button, "IsShown")
@@ -3559,6 +3839,7 @@ function Display.PrintDebug(id)
     end
     if single and single.missing then LabelNative(single.missing.native, "missing sample") end
   end
+  muted = false
   local okSamples, samples = Field(region, "secretAuraSamples")
   for index, sample in ipairs(okSamples and not issecretvalue(samples) and samples or {}) do LabelNative(sample, "preview sample " .. index) end
   local okParts, parts = Field(region, "subRegions")

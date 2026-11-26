@@ -985,6 +985,7 @@ local UnitGUID, GetMerchantNumItems, GetMerchantItemID, GetMerchantItemCostInfo,
 	UnitGUID, GetMerchantNumItems, GetMerchantItemID, GetMerchantItemCostInfo, GetMerchantItemCostItem, C_Item.GetItemInfoInstant
 
 local function GetNpcIDFromGuid(guid)
+	if issecretvalue and issecretvalue(guid) then return end
 	local npcID = select(6, strsplit("-", guid))
 	if npcID then
 		return tonumber(npcID)

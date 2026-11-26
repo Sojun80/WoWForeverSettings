@@ -34,7 +34,7 @@ function Slots:Populate()
 		end).left = 20
 	end
 
-	self:AddChoice {arg = 'slotBackground', LAYOUT_STYLE_MODERN and {key = 3, text = LAYOUT_STYLE_MODERN} or false, {key = 2, text = EXPANSION_NAME0}, {key = 1, text = NONE}}
+	self:AddChoice {arg = 'slotBackground', Addon.IsMainline and {key = 3, text = LAYOUT_STYLE_MODERN} or false, {key = 2, text = EXPANSION_NAME0}, {key = 1, text = NONE}}
 end
 
 function Slots:SlotTypes()
@@ -50,7 +50,11 @@ function Slots:SlotTypes()
 	end
 
 	if not Addon.IsRetail then
-		tAppendAll(ignore, {'account', 'reagent'})
+		tAppendAll(ignore, {'account'})
+	end
+	
+	if not Addon.IsMainline then
+		tAppendAll(ignore, {'reagent'})
 	end
 
 	for name in pairs(Addon.sets.color) do

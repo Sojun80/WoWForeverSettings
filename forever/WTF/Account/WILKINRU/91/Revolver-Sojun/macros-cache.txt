@@ -16,8 +16,8 @@ VER 3 0100000000000003 "new ambush" "132090"
 END
 VER 3 0100000000000004 "new cheap" "132353"
 #showtooltip Cheap Shot
-/cast [stealth] Pick Pocket
-/cast Cheap Shot
+/cast [mod:shift] Cheap Shot
+/castsequence [nomod] reset=target/combat Pick Pocket, Cheap Shot
 END
 VER 3 0100000000000009 "new garrote" "134400"
 #showtooltip Garrote
@@ -31,7 +31,12 @@ END
 VER 3 0100000000000002 "SS" "132157"
 #showtooltip Sinister Strike
 /startattack
+/console Sound_EnableErrorSpeech 0
+/cast [nostealth] Eureka!
+/cast Riposte
 /cast Sinister Strike
+/console Sound_EnableErrorSpeech 1
+/run UIErrorsFrame:Clear()
 END
 VER 3 0100000000000007 "vael1" "132116"
 /castsequence reset=target Backstab, Backstab, Backstab, Backstab, Slice and Dice, Vanish, Ambush

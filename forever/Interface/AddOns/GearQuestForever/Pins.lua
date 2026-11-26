@@ -1,4 +1,5 @@
 local ADDON_NAME, GQ = ...
+local L = GQ.L
 
 GQ.Pins = GQ.Pins or {}
 
@@ -7,28 +8,82 @@ GQ.Pins = GQ.Pins or {}
 local PIN_ICONS = {
     boss_drop = { path = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" },
     object_drop = { path = "Interface\\GossipFrame\\BankerGossipIcon" },
-    raid_trash = { path = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7" },
+    -- The eye on the Looking For Group window portrait.
+    raid_trash = { path = "Interface\\LFGFrame\\UI-LFG-PORTRAIT" },
     profession = { path = "Interface\\QuestFrame\\UI-QuestLog-BookIcon" },
     quest_reward = { path = "Interface\\GossipFrame\\AvailableQuestIcon" },
+    -- The round mark on a dungeon quest in the quest log. The atlas is that
+    -- same picture. The sheet is the fallback when the client has no atlas.
+    quest_dungeon = {
+        atlases = {
+            "questlog-questtypeicon-dungeon",
+            "QuestLog-QuestTypeIcon-Dungeon",
+        },
+        path = "Interface\\QuestFrame\\QuestTypeIcons",
+        coord = { 0.421875, 0.5625, 0, 0.28125 },
+    },
     rare_npc = {
         atlas = "nameplates-icon-elite-silver",
         path = "Interface\\TargetingFrame\\UI-TargetingFrame-Rare",
         coord = { 0, 0.22, 0, 0.62 },
     },
-    unsourced = { path = "Interface\\RaidFrame\\ReadyCheck-NotReady" },
+    unsourced = { path = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Art\\GQ-Unsourced.png" },
     vendor = { path = "Interface\\Cursor\\Buy" },
     -- Far Sight is not in this client, so the sunset ships with the addon.
     world_drop = { path = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Art\\GQ-WorldDrop.png" },
 }
 
+-- Spellbook pictures. A profession hunt uses its own one; the book stays
+-- the Profession checkbox.
+local PROFESSION_ICONS = {
+    Alchemy = "Interface\\Icons\\Trade_Alchemy",
+    Blacksmithing = "Interface\\Icons\\Trade_BlackSmithing",
+    Enchanting = "Interface\\Icons\\Trade_Engraving",
+    Engineering = "Interface\\Icons\\Trade_Engineering",
+    Fishing = "Interface\\Icons\\Trade_Fishing",
+    Herbalism = "Interface\\Icons\\Trade_Herbalism",
+    Leatherworking = "Interface\\Icons\\INV_Misc_ArmorKit_17",
+    Mining = "Interface\\Icons\\Trade_Mining",
+    Skinning = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01",
+    Tailoring = "Interface\\Icons\\Trade_Tailoring",
+    Cooking = "Interface\\Icons\\INV_Misc_Food_15",
+    ["First Aid"] = "Interface\\Icons\\Spell_Holy_SealOfSacrifice",
+}
+
+local function IconSpec(kind)
+    local spec = PIN_ICONS[kind]
+    if spec then
+        return spec
+    end
+    if type(kind) == "string" then
+        local name = kind:match("^profession:(.+)$")
+        if name and PROFESSION_ICONS[name] then
+            return { path = PROFESSION_ICONS[name] }
+        end
+        if name then
+            return PIN_ICONS.profession
+        end
+    end
+    return PIN_ICONS.unsourced
+end
+
 local function ApplyPinIcon(icon, kind, owner)
-    local spec = PIN_ICONS[kind] or PIN_ICONS.unsourced
+    local spec = IconSpec(kind)
     icon:SetVertexColor(1, 1, 1, 1)
     icon:SetTexCoord(0, 1, 0, 1)
-    if spec.atlas and icon.SetAtlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(spec.atlas) then
-        icon:SetAtlas(spec.atlas, false)
+    local atlasName = spec.atlas
+    if not atlasName and spec.atlases and C_Texture and C_Texture.GetAtlasInfo then
+        for i = 1, #spec.atlases do
+            if C_Texture.GetAtlasInfo(spec.atlases[i]) then
+                atlasName = spec.atlases[i]
+                break
+            end
+        end
+    end
+    if atlasName and icon.SetAtlas and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlasName) then
+        icon:SetAtlas(atlasName, false)
         if owner and owner.SetNormalAtlas then
-            owner:SetNormalAtlas(spec.atlas)
+            owner:SetNormalAtlas(atlasName)
         end
         icon:Show()
         return
@@ -68,7 +123,7 @@ local pinGen = 0
 local frames = {}
 local driver
 local placed = 0
-local placedMap, placedGen, placedGuided
+local placedMap, placedGen, placedGuided, placedCanvas
 
 local function ShowPinTooltip(frame)
     local pin = frame.pinData
@@ -77,15 +132,16 @@ local function ShowPinTooltip(frame)
     end
     local entry = pin.entry
     GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
-    local name = GQ.Data and GQ.Data.GetEntryDisplayName and GQ.Data:GetEntryDisplayName(entry)
+    local name = GQ.Data and ((GQ.Data.ShownEntryName and GQ.Data:ShownEntryName(entry))
+        or (GQ.Data.GetEntryDisplayName and GQ.Data:GetEntryDisplayName(entry)))
     GameTooltip:AddLine(name or ("Item " .. tostring(entry.itemId)), 1, 0.82, 0)
     local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(pin.mapId)
-    local zone = pin.map or (info and info.name) or entry.zone or ""
+    local zone = (pin.map and GQ.TN("zone", pin.map)) or (info and info.name) or (entry.zone and GQ.TN("zone", entry.zone)) or ""
     if zone ~= "" then
         GameTooltip:AddLine(string.format("%s %.1f, %.1f", zone, pin.x, pin.y), 0.6, 0.8, 1)
     end
-    GameTooltip:AddLine("Left-click to Guide", 0.75, 0.75, 0.75)
-    GameTooltip:AddLine("Right click to open Hunt", 0.75, 0.75, 0.75)
+    GameTooltip:AddLine(L["Left-click to Guide"], 0.75, 0.75, 0.75)
+    GameTooltip:AddLine(L["Right click to open Hunt"], 0.75, 0.75, 0.75)
     GameTooltip:Show()
 end
 
@@ -224,11 +280,46 @@ end
 
 local PinMixin = {}
 
+-- The pin is a child of the canvas, and OpenMap zooms by scaling that canvas.
+-- Dividing the pin's scale by the canvas scale keeps it one size on screen.
+-- Ignoring the parent scale instead leaves that division in place, and a
+-- zoomed-out canvas turns the icon gigantic.
+local function CanvasScale()
+    local canvasScale = WorldMapFrame and WorldMapFrame.GetCanvasScale and WorldMapFrame:GetCanvasScale()
+    if not canvasScale or canvasScale <= 0 then
+        return 1
+    end
+    return canvasScale
+end
+
+local function ChosenPinScale()
+    local settings = GearQuestForeverDB and GearQuestForeverDB.settings
+    local percent = settings and tonumber(settings.mapPinScalePercent)
+    percent = math.floor((tonumber(percent) or 100) + 0.5)
+    if percent < 50 then
+        percent = 50
+    elseif percent > 150 then
+        percent = 150
+    end
+    return percent / 100
+end
+
+local function PinScreenScale()
+    return ChosenPinScale() / CanvasScale()
+end
+
+function PinMixin:ApplyCurrentScale()
+    if self.SetIgnoreParentScale then
+        self:SetIgnoreParentScale(false)
+    end
+    self:SetScale(PinScreenScale())
+end
+
 function PinMixin:OnLoad()
     if self.owningMap and self.UseFrameLevelType then
         self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI")
     end
-    self:SetScalingLimits(1, 1, 1.2)
+    self:ApplyCurrentScale()
 end
 
 function PinMixin:OnAcquired(pin, x, y)
@@ -236,7 +327,9 @@ function PinMixin:OnAcquired(pin, x, y)
     if self.UseFrameLevelType then
         self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI")
     end
-    self:SetScalingLimits(1, 1, 1.2)
+    -- Scale first. SetPosition divides the offset by the pin scale.
+    self.placedX, self.placedY = x, y
+    self:ApplyCurrentScale()
     self:SetPosition(x, y)
     self.pinData = {
         entry = pin.entry,
@@ -320,8 +413,35 @@ local function EnsureFrame(index)
     return frame
 end
 
+local function MapPinsHidden()
+    local settings = GearQuestForeverDB and GearQuestForeverDB.settings
+    return settings and settings.hideMapPins and true or false
+end
+
+local function ReleasePlaced()
+    for i = 1, #frames do
+        local frame = frames[i]
+        if frame then
+            frame:Hide()
+            if frame.OnReleased then
+                frame:OnReleased()
+            end
+        end
+    end
+    placed = 0
+    placedMap = nil
+    placedCanvas = nil
+    placedGen = nil
+end
+
 -- Runs from our own OnUpdate, never from the map's show or hide.
 local function PlacePins()
+    if MapPinsHidden() then
+        if placed > 0 or placedMap then
+            ReleasePlaced()
+        end
+        return
+    end
     if not MapIsOpen() then
         return
     end
@@ -332,13 +452,28 @@ local function PlacePins()
     -- Normalized pin positions do not change while the same map stays open.
     -- Projecting every pin on every frame was a steady map-API cost.
     local guided = GuidedEntryId()
-    if mapId == placedMap and pinGen == placedGen and guided == placedGuided then
+    local canvas = CanvasScale()
+    if placedCanvas and math.abs(canvas - placedCanvas) < 0.0001 then
+        canvas = placedCanvas
+    end
+    if mapId == placedMap and pinGen == placedGen and guided == placedGuided and canvas == placedCanvas then
+        return
+    end
+    if mapId == placedMap and pinGen == placedGen and guided == placedGuided and placed > 0 then
+        placedCanvas = canvas
+        for i = 1, placed do
+            local frame = frames[i]
+            if frame and frame:IsShown() and frame.placedX and frame.SetPosition then
+                frame:ApplyCurrentScale()
+                frame:SetPosition(frame.placedX, frame.placedY)
+            end
+        end
         return
     end
     if not MapReady() then
         return
     end
-    placedMap, placedGen, placedGuided = mapId, pinGen, guided
+    placedMap, placedGen, placedGuided, placedCanvas = mapId, pinGen, guided, canvas
     local n = 0
     for i = 1, #pins do
         local x, y = ProjectPin(pins[i], mapId)
@@ -368,6 +503,10 @@ local function RefreshPins()
     PlacePins()
 end
 
+function GQ.Pins:Rescale()
+    placedCanvas = nil
+end
+
 function GQ.Pins:Sync()
     if not driver then
         self:Init()
@@ -379,6 +518,15 @@ function GQ.Pins:Sync()
         pins = {}
         pinGen = pinGen + 1
         placedMap = nil
+        placedCanvas = nil
+        return
+    end
+    -- Hunt settings can hide these icons. The waypoint from Show on map
+    -- and the guide stays.
+    if MapPinsHidden() then
+        pins = {}
+        pinGen = pinGen + 1
+        ReleasePlaced()
         return
     end
     pins = {}

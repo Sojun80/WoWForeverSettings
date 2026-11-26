@@ -3,12 +3,14 @@ local QuestieCompat = QuestieLoader:ImportModule("QuestieCompat")
 
 ---@class AutoQuesting
 local AutoQuesting = QuestieLoader:CreateModule("AutoQuesting")
+---@type TaintWatch
+local TaintWatch = QuestieLoader:ImportModule("TaintWatch")
 ---@type QuestieDB
 local QuestieDB = QuestieLoader:ImportModule("QuestieDB")
 ---@type l10n
 local l10n = QuestieLoader:ImportModule("l10n")
 
-local _StartStoppedTalkingTimer, _AllQuestWindowsClosed, _IsAllowedNPC, _IsQuestAllowedToAccept, _IsQuestAllowedToTurnIn
+local _StartStoppedTalkingTimer, _AllQuestWindowsClosed, _IsAllowedNPC, _IsQuestAllowedToAccept, _IsQuestAllowedToTurnIn, _IsGossipQuestTrivial
 
 local shouldRunAuto = true
 
@@ -28,6 +30,7 @@ function AutoQuesting.OnQuestDetail()
         local giverGuid = UnitGUID("questnpc")
         local unitType = giverGuid and strsplit("-", giverGuid)
         if unitType == "Player" then
+            TaintWatch.Note("DeclineQuest")
             DeclineQuest()
             Questie:Print(l10n("Automatically rejected quest shared by player."))
             return
@@ -48,6 +51,7 @@ function AutoQuesting.OnQuestDetail()
     end
 
     if doAcceptQuest then
+        TaintWatch.Note("AcceptQuest")
         AcceptQuest()
     end
 end
@@ -62,6 +66,7 @@ function AutoQuesting.OnQuestGreeting()
         for index = 1, GetNumActiveQuests() do
             local quest, isComplete = GetActiveTitle(index)
             if isComplete then
+                TaintWatch.Note("SelectActiveQuest")
                 SelectActiveQuest(index)
                 return
             end
@@ -73,7 +78,24 @@ function AutoQuesting.OnQuestGreeting()
         if availableQuestsCount > 0 then
             -- It is correct to use SelectAvailableQuest, instead of QuestieCompat.SelectAvailableQuest
             -- TODO: Do we want to call SelectAvailableQuest in QuestieCompat.SelectAvailableQuest when C_GossipInfo.GetAvailableQuests() is an empty table?
-            SelectAvailableQuest(1)
+            local indexToAccept = 1
+            if not Questie.db.profile.autoAccept.trivial then
+                indexToAccept = 0
+                local npcGuid = UnitGUID("npc")
+                for i = 1, availableQuestsCount do
+                    local questId = QuestieCompat.GetQuestGreetingQuestID(i, false, npcGuid)
+                    local questLevel = questId > 0 and QuestieDB.QueryQuestSingle(questId, "questLevel") or nil
+                    if not QuestieDB.IsTrivial(questLevel) then
+                        indexToAccept = i
+                        break
+                    end
+                end
+            end
+
+            if indexToAccept > 0 then
+                TaintWatch.Note("SelectAvailableQuest")
+                SelectAvailableQuest(indexToAccept)
+            end
         end
     end
 end
@@ -97,6 +119,7 @@ function AutoQuesting.OnGossipShow()
             end
 
             if firstCompleteQuestIndex > 0 then
+                TaintWatch.Note("SelectActiveQuest")
                 QuestieCompat.SelectActiveQuest(firstCompleteQuestIndex)
                 return
             end
@@ -115,8 +138,7 @@ function AutoQuesting.OnGossipShow()
                 for i = 1, #availableQuests do
                     local shouldAccept = true
                     if (not Questie.db.profile.autoAccept.trivial) then
-                        local isTrivial = availableQuests[i].isTrivial
-                        if isTrivial then
+                        if _IsGossipQuestTrivial(availableQuests[i]) then
                             shouldAccept = false
                         end
                     end
@@ -141,6 +163,7 @@ function AutoQuesting.OnGossipShow()
             end
 
             if indexToAccept > 0 then
+                TaintWatch.Note("SelectAvailableQuest")
                 QuestieCompat.SelectAvailableQuest(indexToAccept)
             end
         end
@@ -161,6 +184,7 @@ function AutoQuesting.OnQuestProgress()
         return
     end
 
+    TaintWatch.Note("CompleteQuest")
     CompleteQuest()
 end
 
@@ -169,6 +193,7 @@ function AutoQuesting.OnQuestAcceptConfirm()
         return
     end
 
+    TaintWatch.Note("ConfirmAcceptQuest")
     ConfirmAcceptQuest()
 end
 
@@ -178,6 +203,7 @@ function AutoQuesting.OnQuestComplete()
         return
     end
 
+    TaintWatch.Note("GetQuestReward")
     GetQuestReward(1)
 end
 
@@ -240,10 +266,29 @@ _IsAllowedNPC = function(unit)
     return true
 end
 
+---@param quest GossipQuestUIInfo
+---@return boolean?
+_IsGossipQuestTrivial = function(quest)
+    local questLevel = quest.questLevel
+    if quest.questID and quest.questID > 0 then
+        questLevel = QuestieDB.QueryQuestSingle(quest.questID, "questLevel") or questLevel
+    end
+    if questLevel == nil then
+        return quest.isTrivial
+    end
+
+    return QuestieDB.IsTrivial(questLevel)
+end
+
 _IsQuestAllowedToAccept = function()
     local questId = GetQuestID()
     if questId > 0 then
         if AutoQuesting.private.disallowedQuests.accept[questId] then
+            return false
+        end
+
+        local questTagId = QuestieDB.GetQuestTagInfo(questId)
+        if questTagId == QuestieDB.questTagIds.ESCORT then
             return false
         end
     end

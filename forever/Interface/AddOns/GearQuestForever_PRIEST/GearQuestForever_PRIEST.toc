@@ -2,7 +2,7 @@
 ## Title: GearQuest Forever: Priest
 ## Notes: Hunt lists for this class. GearQuest Forever loads this when you play or simulate it.
 ## Author: Henrik8210
-## Version: 1.0.7
+## Version: 1.3.8
 ## IconTexture: Interface\Icons\ClassIcon_Priest
 ## LoadOnDemand: 1
 ## Dependencies: GearQuestForever

@@ -1955,6 +1955,7 @@ data["ScarletMonasteryCathedral"] = {
 }
 
 data["RazorfenDowns"] = {
+	name = C_Map.GetAreaInfo(722) .. LTNX,
 	MapID = 722,
 	InstanceID = 129,
 	AtlasModule = ATLAS_MODULE_NAME,
@@ -1998,6 +1999,8 @@ data["RazorfenDowns"] = {
 			[NORMAL_DIFF] = {
 				{ 1, 10774 }, -- Fleshhide Shoulders
 				{ 3, 10772 }, -- Glutton's Cleaver
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274385 }, -- Abomination Chain
 			},
 		},
 		{ -- RFDRagglesnout
@@ -2025,6 +2028,8 @@ data["RazorfenDowns"] = {
 				{ 3, 10764 }, -- Deathchill Armor
 				{ 4, 10761 }, -- Coldrage Dagger
 				{ 6, 10765 }, -- Bonefingers
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274381 }, -- Coldbringer Spine
 			},
 		},
 		{ -- RFDPlaguemaw
@@ -2036,6 +2041,8 @@ data["RazorfenDowns"] = {
 			[NORMAL_DIFF] = {
 				{ 1, 10766 }, -- Plaguerot Sprig
 				{ 3, 10760 }, -- Swine Fists
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274380 }, -- Decaying Flesh Bands
 			},
 		},
 
@@ -2084,6 +2091,7 @@ data["RazorfenDowns"] = {
 }
 
 data["Uldaman"] = {
+	name = C_Map.GetAreaInfo(1337) .. LTNX,
 	MapID = 1337, -- just no...
 	InstanceID = 70,
 	AtlasModule = ATLAS_MODULE_NAME,
@@ -2154,6 +2162,8 @@ data["Uldaman"] = {
 				{ 1, 9409 }, -- Ironaya's Bracers
 				{ 2, 9407 }, -- Stoneweaver Leggings
 				{ 3, 9408 }, -- Ironshod Bludgeon
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274484 }, -- Axe of Inevitable Ruin
 			},
 		},
 		{ -- UldObsidianSentinel
@@ -2164,6 +2174,11 @@ data["Uldaman"] = {
 			AtlasMapBossID = 5,
 			[NORMAL_DIFF] = {
 				{ 1, 8053 }, -- Obsidian Power Source
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274425 }, -- White Obsidian Wand
+				{ 18, 274428 }, -- Dark Golem Breastplate
+				{ 19, 274430 }, -- Rock Sentinel Slicer
+				{ 20, 274485 }, -- Axe of Lingering Dread
 			},
 		},
 		{ -- UldAncientStoneKeeper
@@ -2175,6 +2190,8 @@ data["Uldaman"] = {
 			[NORMAL_DIFF] = {
 				{ 1, 9410 }, -- Cragfists
 				{ 3, 9411 }, -- Rockshard Pauldrons
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274431 }, -- Sandstorm Staff
 			},
 		},
 		{ -- UldGalgannFirehammer
@@ -2213,6 +2230,8 @@ data["Uldaman"] = {
 				{ 1, 11118 }, -- Archaedic Stone
 				{ 2, 9413 }, -- The Rockpounder
 				{ 3, 9418 }, -- Stoneslayer
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274432 }, -- Stone Keeper Spire
 			},
 		},
 		{ -- UldTrash
@@ -2283,6 +2302,7 @@ data["Uldaman"] = {
 
 data["Zul'Farrak"] = {
 	MapID = 1176,
+	name = C_Map.GetAreaInfo(1176) .. LTNX,
 	InstanceID = 209,
 	AtlasModule = ATLAS_MODULE_NAME,
 	AtlasMapID = "Zul'Farrak",
@@ -2314,6 +2334,10 @@ data["Zul'Farrak"] = {
 			specialType = "quest",
 			[NORMAL_DIFF] = {
 				{ 1, 10660 }, -- First Mosh'aru Tablet
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274638 }, -- Sandfury Pauldrons
+				{ 18, 274639 }, -- Sacrificial Chain Vest
+				{ 19, 274641 }, -- Theka's Last Breath
 			},
 		},
 		{ -- ZFSandarrDunereaver
@@ -2326,6 +2350,9 @@ data["Zul'Farrak"] = {
 			specialType = "rare",
 			[NORMAL_DIFF] = {
 				{ 1, 9523, [ATLASLOOT_IT_AMOUNT1] = "2-4" }, -- First Mosh'aru Tablet
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274659 }, -- Bloodsand Belt
+				{ 18, 274660 }, -- Sandarr's Shoulders
 			},
 		},
 		{ -- ZFWitchDoctorZumrah
@@ -2335,8 +2362,10 @@ data["Zul'Farrak"] = {
 			DisplayIDs = { { 6434 } },
 			AtlasMapBossID = 3,
 			[NORMAL_DIFF] = {
-				{ 1, 18083 }, -- Jumanza Grips
-				{ 2, 18082 }, -- Zum'rah's Vexing Cane
+				{ 1, 18082 }, -- Zum'rah's Vexing Cane
+				{ 2, 18083 }, -- Jumanza Grips
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274642 }, -- Blood Ritual Ring
 			},
 		},
 		{ -- ZFNekrumGutchewer
@@ -2348,6 +2377,10 @@ data["Zul'Farrak"] = {
 			specialType = "quest",
 			[NORMAL_DIFF] = {
 				{ 1, 9471 }, -- Nekrum's Medallion
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274643 }, -- Gutcutter Hatchet
+				{ 18, 274644 }, -- Undying Headdress
+				{ 19, 274645 }, -- Desert Ziggurat Drape
 			},
 		},
 		{ -- ZFSezzziz
@@ -2393,6 +2426,10 @@ data["Zul'Farrak"] = {
 			specialType = "quest",
 			[NORMAL_DIFF] = {
 				{ 1, 8548 }, -- Divino-matic Rod
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274646 }, -- Arch of the Covenant
+				{ 18, 274647 }, -- Farraki Kris
+				{ 19, 274648 }, -- The Desert Rose
 			},
 		},
 		{ -- ZFHydromancerVelratha
@@ -2405,6 +2442,10 @@ data["Zul'Farrak"] = {
 			[NORMAL_DIFF] = {
 				{ 1, 9234 }, -- Tiara of the Deep
 				{ 2, 10661 }, -- Second Mosh'aru Tablet
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274651 }, -- Zealot Plate
+				{ 18, 274652 }, -- Wall of Water
+				{ 19, 274653 }, -- Deep Ritual Girdle
 			},
 		},
 		{ -- ZFGahzrilla
@@ -2416,6 +2457,8 @@ data["Zul'Farrak"] = {
 			[NORMAL_DIFF] = {
 				{ 1, 9469 }, -- Gahz'rilla Scale Armor
 				{ 3, 9467 }, -- Gahz'rilla Fang
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274657 }, -- Hydra Leather Legs
 			},
 		},
 		{ -- ZFChiefUkorzSandscalp
@@ -2430,6 +2473,9 @@ data["Zul'Farrak"] = {
 				{ 3, 9478 }, -- Ripsaw
 				{ 4, 9477 }, -- The Chief's Enforcer
 				{ 6, 11086 }, -- Jang'thraze the Protector
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274654 }, -- Sandfury Guillotine
+				{ 18, 274655 }, -- Peacekeeper Wand
 			},
 		},
 		{ -- ZFZerillis
@@ -2441,6 +2487,8 @@ data["Zul'Farrak"] = {
 			specialType = "rare",
 			[NORMAL_DIFF] = {
 				{ 1, 12470 }, -- Sandstalker Ankleguards
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 274658 }, -- Dune Hacker
 			},
 		},
 		{ -- ZFTrash
@@ -2465,6 +2513,7 @@ data["Zul'Farrak"] = {
 }
 
 data["Maraudon"] = {
+	name = C_Map.GetAreaInfo(2100) .. LTNX,
 	MapID = 2100,
 	InstanceID = 349,
 	AtlasModule = ATLAS_MODULE_NAME,
@@ -2530,6 +2579,8 @@ data["Maraudon"] = {
 				{ 1, 17755 }, -- Satyrmane Sash
 				{ 2, 17754 }, -- Infernal Trickster Leggings
 				{ 3, 17752 }, -- Satyr's Lash
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 275864 }, -- Putridus Wall
 			},
 		},
 		{ -- MaraMeshlok
@@ -2555,6 +2606,8 @@ data["Maraudon"] = {
 				{ 1, 17740 }, -- Soothsayer's Headdress
 				{ 2, 17739 }, -- Grovekeeper's Drape
 				{ 3, 17738 }, -- Claw of Celebras
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 14448 }, -- Highborne Bracelets
 			},
 		},
 		{ -- MaraLandslide
@@ -2568,6 +2621,11 @@ data["Maraudon"] = {
 				{ 2, 17736 }, -- Rockgrip Gauntlets
 				{ 3, 17737 }, -- Cloud Stone
 				{ 4, 17943 }, -- Fist of Stone
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 15642 }, -- Ironhide Greaves
+				{ 18, 14666 }, -- Keeper's Gloves
+				{ 19, 14960 }, -- High Chief's Belt
+				{ 20, 14794 }, -- Protector Ankleguards
 			},
 		},
 		{ -- MaraTinkererGizlock
@@ -2592,6 +2650,9 @@ data["Maraudon"] = {
 				{ 1, 17732 }, -- Rotgrip Mantle
 				{ 2, 17728 }, -- Albino Crocscale Boots
 				{ 3, 17730 }, -- Gatorbite Axe
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 14948 }, -- Bloodforged Chestpiece
+				{ 18, 15637 }, -- Formidable Legguards
 			},
 		},
 		{ -- MaraPrincessTheradras
@@ -2609,6 +2670,28 @@ data["Maraudon"] = {
 				{ 7, 17713 }, -- Blackstone Ring
 				{ 8, 17710 }, -- Charstone Dirk
 				{ 9, 17766 }, -- Princess Theradras' Scepter
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 14922 }, -- Lofty Sabatons
+				{ 18, 14904 }, -- Brutish Breastplate
+			},
+		},
+		{ -- MaraQuest
+			name = AL["Quest Rewards"],
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1,  17705 }, -- Thrash Blade
+				{ 2,  17743 }, -- Resurgence Rod
+				{ 3,  17753 }, -- Verdant Keeper's Aim
+				{ 4,  17772 }, -- Zealous Shadowshard Pendant
+				{ 5,  17773 }, -- Prodigious Shadowshard Pendant
+				{ 6,  17768 }, -- Woodseed Hoop
+				{ 7,  17770 }, -- Branchclaw Gauntlets
+				{ 8,  17778 }, -- Sagebrush Girdle
+				{ 9,  17775 }, -- Acumen Robes
+				{ 10, 17776 }, -- Sprightring Helm
+				{ 11, 17777 }, -- Relentless Chain
+				{ 12, 17779 }, -- Hulkstone Pauldrons
+				{ 13, 17774 }, -- Mark of the Chosen
 			},
 		},
 		{ -- MaraNamelesProphet
@@ -2870,6 +2953,7 @@ data["TheTempleOfAtal'Hakkar"] = {
 }
 
 data["BlackrockDepths"] = {
+	name = C_Map.GetAreaInfo(1584) .. LTNX,
 	MapID = 1584,
 	InstanceID = 230,
 	SubAreaIDs = { 26758, 26761, 26747, 26733, 26755, 26740, 26751, 26759, 26735, 26769, 26768, 26766, 26781, 26765, 26764, 26742, 26750, 26745, 26784, 26749 },
@@ -2957,6 +3041,8 @@ data["BlackrockDepths"] = {
 				{ 4, 11702 }, -- Grizzle's Skinner
 				{ 6, 11610 }, -- Plans: Dark Iron Pulverizer
 				--{ 2,  11608 }, -- Dark Iron Pulverizer
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 277117 }, -- Savage Gladiator Shoulders
 			},
 		},
 		{ -- BRDEviscerator
@@ -3080,6 +3166,8 @@ data["BlackrockDepths"] = {
 			[NORMAL_DIFF] = {
 				{ 1, 11755 }, -- Verek's Collar
 				{ 2, 22242 }, -- Verek's Leash
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 276884 }, -- Verek's Loyal Wraps
 			},
 		},
 		{ -- BRDWatchmanDoomgrip
@@ -3169,6 +3257,9 @@ data["BlackrockDepths"] = {
 				{ 2, 11822 }, -- Omnicast Boots
 				{ 3, 11669 }, -- Naglering
 				{ 4, 11819 }, -- Second Wind
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 273113 }, -- Blueprint: Master Forge
+				{ 18, 273127 }, -- Golem Heart
 			},
 		},
 		{ -- BRDGuzzler
@@ -3199,6 +3290,8 @@ data["BlackrockDepths"] = {
 				{ 27, 15759 }, -- Pattern: Black Dragonscale Breastplate
 				{ 28, 11325 }, -- Dark Iron Ale Mug
 				{ 29, 11602 }, -- Grim Guzzler Key
+				{ 31, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 32, 276877 }, -- Brewmancer Nightcap
 			},
 		},
 		{ -- Phalanx
@@ -3213,6 +3306,8 @@ data["BlackrockDepths"] = {
 				{ 2, 11745 }, -- Fists of Phalanx
 				{ 3, 11744 }, -- Bloodfist
 				{ 4, 11743 }, -- Rockfist
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 276879 }, -- Backroom Bulwark
 			},
 		},
 		{ -- BRDFlamelash
@@ -3229,6 +3324,8 @@ data["BlackrockDepths"] = {
 				{ 5, 11832 }, -- Burst of Knowledge
 				{ 6, 11809 }, -- Flame Wrath
 				{ 8, 23320 }, -- Tablet of Flame Shock VI
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 273122 }, -- Blueprint: Molten Foundry
 			},
 		},
 		{ -- BRDPanzor
@@ -3314,6 +3411,8 @@ data["BlackrockDepths"] = {
 				{ 11, 11931 }, -- Dreadforge Retaliator
 				{ 12, 11932 }, -- Guiding Stave of Wisdom
 				{ 16, 12033 }, -- Thaurissan Family Jewels
+				{ 17, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 18, 272019 }, -- Bronzebeard Wedding Contract
 			},
 		},
 		{ -- BRDTrash
@@ -3343,6 +3442,8 @@ data["BlackrockDepths"] = {
 				{ 25, 16049 }, -- Schematic: Dark Iron Bomb
 				{ 26, 18654 }, -- Schematic: Gnomish Alarm-O-Bot
 				{ 27, 18661 }, -- Schematic: World Enlarger
+				{ 31, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 32, 251467 }, -- Plans: Thorium Poleaxe
 			},
 		},
 		{ -- BRDBSPlans
@@ -4398,6 +4499,7 @@ data["DireMaulNorth"] = {
 }
 
 data["Scholomance"] = {
+	name = C_Map.GetAreaInfo(2057) .. LTNX,
 	MapID = 2057,
 	InstanceID = 289,
 	SubAreaIDs = { 32549, 32574, 32567, 32577, 32566, 32565, 32581, 32579, 32573, 32568, 32576, 32569 },
@@ -4500,6 +4602,9 @@ data["Scholomance"] = {
 			[NORMAL_DIFF] = {
 				{ 1, 18692 }, -- Death Knight Sabatons
 				{ 2, 14576 }, -- Ebon Hilt of Marduk
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 276069 }, -- Gravetoll Gavel
+				{ 18, 276071 }, -- The Black Helm
 			},
 		},
 		{ -- SCHOLOVectus
@@ -4512,6 +4617,11 @@ data["Scholomance"] = {
 			[NORMAL_DIFF] = {
 				{ 1, 18691 }, -- Dark Advisor's Pendant
 				{ 2, 14577 }, -- Skullsmoke Pants
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 273121 }, -- Blueprint: Sewing Machine
+				{ 18, 273130 }, -- Undeath Engine
+				{ 19, 276072 }, -- Soulwoven Drape
+				{ 20, 276073 }, -- Band of the Damned
 			},
 		},
 		{ -- SCHOLORasFrostwhisper
@@ -4536,6 +4646,9 @@ data["Scholomance"] = {
 				{ 14, 13952 }, -- Iceblade Hacker
 				{ 15, 14487 }, -- Bonechill Hammer
 				{ 16, 13521 }, -- Recipe: Flask of Supreme Power
+				{ 17, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 18, 273112 }, -- Blueprint: Alchemy Laboratory
+				{ 19, 273125 }, -- Lich's Index Finger
 			},
 		},
 		{ -- SCHOLOInstructorMalicia
@@ -4613,6 +4726,8 @@ data["Scholomance"] = {
 				{ 28, 23200 }, -- Totem of Sustaining
 				{ 29, 18680 }, -- Ancient Bone Bow
 				{ 30, 18683 }, -- Hammer of the Vesper
+				{ 31, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 32, 273118 }, -- Blueprint: Plague Doctor's Laboratory
 			},
 		},
 		{ -- SCHOLOLorekeeperPolkelt
@@ -4825,6 +4940,9 @@ data["Scholomance"] = {
 				{ 26, 15773 }, -- Pattern: Wicked Leather Armor
 				{ 27, 15776 }, -- Pattern: Runic Leather Armor
 				{ 29, 13920 }, -- Healthy Dragon Scale
+				{ 31, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 32, 249523 }, -- Formula: Enchant 2H Weapon - Strength
+				{ 33, 252940 }, -- Pattern: Pristine Scorpid Leggings
 			},
 		},
 		{ -- SCHOLOLordB
@@ -4861,6 +4979,7 @@ data["Scholomance"] = {
 }
 
 data["Stratholme"] = {
+	name = C_Map.GetAreaInfo(2017) .. LTNX,
 	MapID = 2017,
 	InstanceID = 329,
 	SubAreaIDs = {
@@ -4907,6 +5026,22 @@ data["Stratholme"] = {
 				{ 4, 13307 }, -- Fras Siabi's Postbox Key
 				{ 5, 13306 }, -- King's Square Postbox Key
 				{ 6, 13302 }, -- Market Row Postbox Key
+			},
+		},
+		{ -- STRATEzraGrimm
+			name = AL["Ezra Grimm"],
+			NameColor = GREEN,
+			npcID = 11058,
+			Level = 61,
+			DisplayIDs = { { 10475 } },
+			AtlasMapBossID = 2,
+			[NORMAL_DIFF] = {
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 273117 }, -- Blueprint: Anarchist's Workbench
+				{ 18, 273129 }, -- Essence of Anarchy
+				{ 19, 276394 }, -- Luxurious Smoking Jacket
+				{ 20, 276395 }, -- Grimm's Packing Gloves
+				{ 21, 276396 }, -- Ezra's Seal of Authenticity
 			},
 		},
 		{ -- STRATHearthsingerForresten
@@ -4986,6 +5121,10 @@ data["Stratholme"] = {
 			[NORMAL_DIFF] = {
 				{ 1, "INV_Box_01", nil, AL["Malors Strongbox"], nil },
 				{ 2, 12845 }, -- Medallion of Faith
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 276397 }, -- Hand of the Zealous
+				{ 18, 276398 }, -- Scarlet Malice
+				{ 19, 276399 }, -- Plate of the Scarlet Bastion
 			},
 		},
 		{ -- STRATCrimsonHammersmith
@@ -4999,6 +5138,10 @@ data["Stratholme"] = {
 			[NORMAL_DIFF] = {
 				{ 1, 18781 }, -- Bottom Half of Advanced Armorsmithing: Volume II
 				--{ 3,  12824 }, -- Plans: Enchanted Battlehammer
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 276403 }, -- Scarlet Bonebreaker
+				{ 18, 276404 }, -- Masterwork Crimson Hammer
+				{ 19, 276419 }, -- Lightcrest Hammer
 			},
 		},
 		{ -- STRATCannonMasterWilley
@@ -5120,6 +5263,9 @@ data["Stratholme"] = {
 				{ 10, 13537 }, -- Chillhide Bracers
 				{ 11, 13539 }, -- Banshee's Touch
 				{ 12, 13514 }, -- Wail of the Banshee
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 273124 }, -- Blueprint: Loom
+				{ 18, 273131 }, -- Bottled Screams
 			},
 		},
 		{ -- STRATBlackGuardSwordsmith
@@ -5136,6 +5282,10 @@ data["Stratholme"] = {
 				--{ 3,  12620 }, -- Enchanted Thorium Helm
 				--{ 3,  12825 }, -- Plans: Blazing Rapier
 				--{ 6,  12777 }, -- Blazing Rapier
+				{ 16, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 17, 276434 }, -- Black Guard Skullcap
+				{ 18, 276455 }, -- Swordsmith Mitts
+				{ 19, 276456 }, -- Plague Defiled Buckler
 			},
 		},
 		{ -- STRATNerubenkan
@@ -5265,6 +5415,10 @@ data["Stratholme"] = {
 				{ 28, 15768 }, -- Pattern: Wicked Leather Belt
 				{ 29, 18658 }, -- Schematic: Ultra-Flash Shadow Reflector
 				{ 30, 16052 }, -- Schematic: Voice Amplification Modulator
+				{ 31, "INV_Box_01", nil, AL["Forever"], nil },
+				{ 32, 249524 }, -- Formula: Enchant Bracer - Superior Agility
+				{ 33, 252937 }, -- Pattern: Red Dragonscale Leggings
+				{ 34, 254140 }, -- Pattern: Bottomless Reagent Bag
 			},
 		},
 		{ -- STRATBSPlansSerenity / STRATBSPlansCorruption
@@ -7645,6 +7799,7 @@ data["ExcavationSiteWetlands"] = {
 				{ 1, 273025 }, -- Raptorclaw Greaves (feet, mail)
 				{ 2, 273026 }, -- Garb of Florid Feathers (chest, leather)
 				{ 3, 273027 }, -- Raptor's Gaze (held in off-hand)
+				{ 4, 273106 }, -- Blueprint: Greenhouse
 			},
 		},
 		{ -- Boss 3: Relic Guardian
@@ -7653,6 +7808,8 @@ data["ExcavationSiteWetlands"] = {
 				{ 1, 273028 }, -- Reliquary Mantle (shoulder, mail)
 				{ 2, 273030 }, -- Ring of Power Regulation (finger)
 				{ 3, 273029 }, -- Golemsight Long Gun
+				{ 4, 273097 }, -- Blueprint: Rock Garden
+				{ 6, 270865 }, -- Titan Relic
 			},
 		},
 	},
@@ -7728,71 +7885,443 @@ data["TheCityOfDalaran"] = {
 				{ 3, 273052 }, -- Ponderous Orb (held in off-hand)
 			},
 		},
+		{ -- Boss 9: Trash
+			name = AL["Trash"],
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1, 286987 }, -- Violet Sorcerer's Sandals
+				{ 2, 286989 }, -- Violet Sorcerer's Wraps
+				{ 3, 286988 }, -- Violet Sorcerer's Leggings
+			},
+		},
 	},
 }
 
-
 data["TheDrownedCity"] = {
-	name = "The Drowned City",
+	name = "The Drowned City" .. LTNX,
 	ContentType = FOREVER_DUNGEON_CONTENT,
 	LoadDifficulty = NORMAL_DIFF,
 	LevelRange = { 30, 35, 40 },
 	items = {
-		{
-			name = "Loot will be updated asap! Data mining is not yet fully possible!",
-			[NORMAL_DIFF] = {},
+		{ -- Boss 1: Zul'Alai
+			name = "Zul'Alai",
+			[NORMAL_DIFF] = {
+				{ 1, 274598 }, -- Bloodslash Axe (one-hand, axe)
+				{ 2, 274599 }, -- Oathbound Bracers (wrist, leather)
+				{ 3, 274600 }, -- Berserker Shackles (wrist, mail)
+			},
+		},
+		{ -- Boss 2: Gill
+			name = "Gill",
+			[NORMAL_DIFF] = {
+				{ 1, 286646 }, -- Gill's Gills (trinket)
+				{ 2, 286649 }, -- Tidebound Dagger (main hand, dagger)
+			},
+		},
+		{ -- Boss 3: Captain Dreadrise
+			name = "Captain Dreadrise",
+			[NORMAL_DIFF] = {
+				{ 1, 274603 }, -- Dreadfrost Saber (main hand, sword)
+				{ 2, 274604 }, -- Frosty Blunderbuss (ranged, gun)
+				{ 3, 274605 }, -- Briny Sash (waist, cloth)
+			},
+		},
+		{ -- Boss 4: Primeval Elemental
+			name = "Primeval Elemental",
+			[NORMAL_DIFF] = {
+				{ 1, 274611 }, -- Robe of the Drowned (chest, cloth)
+				{ 2, 274612 }, -- Waterlogged Burial Shroud (back, cloth)
+				{ 3, 274615 }, -- Heart of the Primeval (trinket)
+			},
+		},
+		{ -- Boss 5: Var'Taka
+			name = "Var'Taka",
+			[NORMAL_DIFF] = {
+				{ 1, 274601 }, -- Harpoon of Command (two-hand, polearm)
+				{ 2, 274602 }, -- Brinebelly Leggings (legs, leather)
+				{ 3, 274613 }, -- Priestess Cloak (back, cloth)
+			},
+		},
+		{ -- Boss 6: Deathless Marrow
+			name = "Deathless Marrow",
+			[NORMAL_DIFF] = {
+				{ 1, 274614 }, -- Knucklebone Ring (finger)
+			},
+		},
+		{ -- Boss 7: Min'loth the Serpent
+			name = "Min'loth the Serpent",
+			[NORMAL_DIFF] = {
+				{ 1, 274608 }, -- Maw of Min'loth (off hand, shield)
+				{ 2, 274609 }, -- Serpentbane Crown (head, mail)
+			},
 		},
 	},
 }
 
-data["KroldokStronghold"] = {
-	name = "Krol'dok Stronghold",
+data["TheKrolDokStronghold"] = {
+	name = "Krol'dok Stronghold" .. LTNX,
 	ContentType = FOREVER_DUNGEON_CONTENT,
 	LoadDifficulty = NORMAL_DIFF,
 	LevelRange = { 35, 40, 45 },
 	items = {
-		{
-			name = "Loot will be updated asap! Data mining is not yet fully possible!",
-			[NORMAL_DIFF] = {},
+		{ -- Boss 1: Slavecrusher Grox
+			name = "Slavecrusher Grox",
+			[NORMAL_DIFF] = {
+				{ 1, 274995 }, -- Slavecrusher Scepter (one-hand, mace)
+				{ 2, 274996 }, -- Resistance Breaker Spaulder (shoulder, mail)
+				{ 3, 274997 }, -- Chain of Binding (waist, mail)
+			},
+		},
+		{ -- Boss 2: Twilight Commander Zarmok
+			name = "Twilight Commander Zarmok",
+			[NORMAL_DIFF] = {
+				{ 1, 274998 }, -- Shadowlight Athame (main hand, dagger)
+				{ 2, 274999 }, -- Shadecaster's Leggings (legs, cloth)
+				{ 3, 275000 }, -- Zarmok's Plated Signet (finger)
+			},
+		},
+		{ -- Boss 3: War Handler Ashka
+			name = "War Handler Ashka",
+			[NORMAL_DIFF] = {
+				{ 1, 275001 }, -- Bloodied Gutslicer (two-hand, sword)
+				{ 2, 275002 }, -- War Handler's Gaze (head, leather)
+				{ 3, 275003 }, -- Worgbinder's Treads (feet, plate)
+			},
+		},
+		{ -- Boss 4: Bossman Toof
+			name = "Bossman Toof",
+			[NORMAL_DIFF] = {
+				{ 1, 286428 }, -- Band of Bossman (finger)
+				{ 2, 286429 }, -- Big-Belly Belt (waist, cloth)
+				{ 3, 286430 }, -- Toofbreaker (one-hand, mace)
+			},
+		},
+		{ -- Boss 5: Nar'gurk
+			name = "Nar'gurk",
+			[NORMAL_DIFF] = {
+				{ 1, 275004 }, -- Chain of the Corruptor (neck)
+				{ 2, 275005 }, -- Krol'dok Warplate Chest (chest, plate)
+				{ 3, 275006 }, -- Krol'dok Warplate Helmet (head, plate)
+			},
+		},
+		{ -- Boss 6: Overlord Mugg
+			name = "Overlord Mugg",
+			[NORMAL_DIFF] = {
+				{ 1, 275007 }, -- Mugg's Jabber (one-hand, fist weapon)
+				{ 2, 275008 }, -- Mugg's Crosser (one-hand, fist weapon)
+				{ 3, 275009 }, -- Emblem of Slamming (trinket)
+			},
+		},
+		{ -- Boss 7: Quest Rewards Eye of Mugg
+			name = "Quest Rewards (Eye of Mugg)",
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1, 279480 }, -- Bigger Rock on Bigger Stick (two-hand, mace)
+				{ 2, 279852 }, -- Rock on Stick (one-hand, mace)
+				{ 3, 279853 }, -- Stick No Rock (two-hand, staff)
+			},
+		},
+		{ -- Boss 8: Alliance Only Quest Rewards
+			name = "Alliance Only Quest Rewards",
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1, 279850 }, -- Curio-Adorned Necklace (neck)
+				{ 2, 279859 }, -- Indoctrinated Choker (neck)
+				{ 3, 279860 }, -- Convert's Bindings (wrist, cloth)
+			},
+		},
+		{ -- Boss 9: Horde Only Quest Rewards
+			name = "Horde Only Quest Rewards",
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1, 279854 }, -- Twilight Initiate's Belt (waist, leather)
+				{ 2, 279855 }, -- Torn Cultist Cloak (back, cloth)
+			},
 		},
 	},
 }
 
-data["AlcazPrison"] = {
-	name = "Alcaz Prison",
+data["TheAlcazPrison"] = {
+	name = "Alcaz Prison" .. LTNX,
 	ContentType = FOREVER_DUNGEON_CONTENT,
 	LoadDifficulty = NORMAL_DIFF,
 	LevelRange = { 45, 48, 53 },
 	items = {
-		{
-			name = "Loot will be updated asap! Data mining is not yet fully possible!",
-			[NORMAL_DIFF] = {},
+		{ -- Boss 1: Tidemistress Ca'zass
+			name = "Tidemistress Ca'zass",
+			[NORMAL_DIFF] = {
+				{ 1, 276735 }, -- Tidesong Wand (ranged, wand)
+				{ 2, 276736 }, -- Seascale Bracers (wrist, mail)
+				{ 3, 276737 }, -- Cloak of the Tidemistress (back, cloth)
+			},
+		},
+		{ -- Boss 2: Overseer Wrex
+			name = "Overseer Wrex",
+			[NORMAL_DIFF] = {
+				{ 1, 276732 }, -- Alcaz Willcrusher (two-hand, mace)
+				{ 2, 276733 }, -- Grips of Control (hands, plate)
+				{ 3, 276734 }, -- Wrex's Pinky Ring (finger)
+			},
+		},
+		{ -- Boss 3: Katerina the Cleaner
+			name = "Katerina the Cleaner",
+			[NORMAL_DIFF] = {
+				{ 1, 276738 }, -- Katerina's Shanker (one-hand, dagger)
+				{ 2, 276739 }, -- Cutthroat Chestguard (chest, mail)
+				{ 3, 276740 }, -- Sentimental Locket (neck)
+			},
+		},
+		{ -- Boss 4: Zarla Ober
+			name = "Zarla Ober - No drops discovered yet",
+			[NORMAL_DIFF] = {
+			},
+		},
+		{ -- Boss 5: The Questioner
+			name = "The Questioner",
+			[NORMAL_DIFF] = {
+				{ 1, 276741 }, -- Defias Enforcer's Shoulderpads (shoulder, leather)
+				{ 2, 276742 }, -- Girdle of Extracted Answers (waist, plate)
+				{ 3, 276743 }, -- Fingerbreaker Stamp (trinket)
+			},
+		},
+		{ -- Trash
+			name = AL["Trash"],
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1,  287020 }, -- Defias Enforcer's Chest
+				{ 2,  276746 }, -- Defias Enforcer's Legguards
+				{ 3,  287021 }, -- Defias Enforcer's Prowlers
+				{ 4,  287019 }, -- Defias Enforcer's Mask
+			},
+		},
+		{ -- Boss 7: Blood Red Bandanas (Horde)
+			name = "Blood Red Bandanas (Horde Quest)",
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1, 279448 }, -- Bloodsplattered Bandana (head, leather)
+				{ 2, 279473 }, -- Makeshift Belt (waist, cloth)
+			},
+		},
+		{ -- Boss 8: Thrall Needs to Know (Horde)
+			name = "Thrall Needs to Know (Horde Quest)",
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1, 279474 }, -- Dustwallow Dirk (one-hand, dagger)
+				{ 2, 279831 }, -- Fatebound Buckler (off hand, shield)
+				{ 3, 279833 }, -- Courier's Clasp (neck)
+			},
+		},
+		{ -- Boss 9: A Little Payback (Horde)
+			name = "A Little Payback (Horde Quest)",
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1, 279824 }, -- Kor'kron Battle Gauntlets (hands, plate)
+			},
+		},
+		{ -- Boss 10: A Bit of Wet Work (Alliance)
+			name = "A Bit of Wet Work (Alliance Quest)",
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1, 279825 }, -- Theramore Defender's Gauntlets (hands, plate)
+				{ 2, 279826 }, -- Marshdweller's Pants (legs, cloth)
+				{ 3, 279829 }, -- Naga Scale Spaulders (shoulder, mail)
+			},
+		},
+		{ -- Boss 11: A Bit of Wet Work (Horde)
+			name = "A Bit of Wet Work (Horde Quest)",
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1, 279826 }, -- Marshdweller's Pants (legs, cloth)
+				{ 2, 279829 }, -- Naga Scale Spaulders (shoulder, mail)
+			},
 		},
 	},
 }
 
-data["BlackmawHold"] = {
-	name = "Blackmaw Hold",
+data["TheBlackmawHold"] = {
+	name = "Blackmaw Hold" .. LTNX,
 	ContentType = FOREVER_DUNGEON_CONTENT,
 	LoadDifficulty = NORMAL_DIFF,
 	LevelRange = { 50, 55, 60 },
 	items = {
-		{
-			name = "Loot will be updated asap! Data mining is not yet fully possible!",
-			[NORMAL_DIFF] = {},
+		{ -- Boss 1: Withermaw
+			name = "Withermaw",
+			[NORMAL_DIFF] = {
+				{ 1, 280062 }, -- Cloak of the Fleshborer (back, cloth)
+				{ 2, 280063 }, -- Bloodfur Bulwark (off hand, shield)
+				{ 3, 280064 }, -- Withering Grips (hands, leather)
+			},
+		},
+		{ -- Boss 2: Bonesnout the Unbroken
+			name = "Bonesnout the Unbroken",
+			[NORMAL_DIFF] = {
+				{ 1, 280059 }, -- Tuskblade Halberd (two-hand, polearm)
+				{ 2, 280060 }, -- Lucky Shovelnose Tuft (trinket)
+				{ 3, 280061 }, -- Spike Crested Bracers (wrist, plate)
+			},
+		},
+		{ -- Boss 3: Moontouched Wanderer
+			name = "Moontouched Wanderer",
+			[NORMAL_DIFF] = {
+				{ 1, 280079 }, -- Lunarlight Robe (chest, leather)
+				{ 2, 280080 }, -- Claymore of Two Moons (two-hand, sword)
+			},
+		},
+		{ -- Boss 4: Impaan the Imprisoner
+			name = "Impaan the Imprisoner",
+			[NORMAL_DIFF] = {
+				{ 1, 280056 }, -- Flameslash Crescent (two-hand, axe)
+				{ 2, 280057 }, -- Robes of Dark Summons (chest, cloth)
+				{ 3, 280058 }, -- Impish Chain Hood (head, mail)
+			},
+		},
+		{ -- Boss 5: Unbound Spirit
+			name = "Unbound Spirit",
+			[NORMAL_DIFF] = {
+				{ 1, 280071 }, -- Flamebreak Talisman (trinket)
+				{ 2, 280072 }, -- Cowl of Dark Ambition (head, cloth)
+				{ 3, 280073 }, -- Burnished Pridescales (chest, plate)
+			},
+		},
+		{ -- Boss 6: Blackmaw Behemoth
+			name = "Blackmaw Behemoth",
+			[NORMAL_DIFF] = {
+				{ 1, 280065 }, -- Behemoth Bones (trinket)
+				{ 2, 280066 }, -- Trousers of the Ebon Giant (legs, cloth)
+				{ 3, 280067 }, -- Blackmaw Chain Belt (waist, mail)
+			},
+		},
+		{ -- Boss 7: Varrox Bleakhoof
+			name = "Varrox Bleakhoof",
+			[NORMAL_DIFF] = {
+				{ 1, 280074 }, -- Scalding Flamehoof (trinket)
+				{ 2, 280075 }, -- Bleak Eye Shoulderplates (shoulder, plate)
+				{ 3, 280076 }, -- Horns of Varrox (head, leather)
+			},
+		},
+		{ -- Boss 8: Elder Shaman Bloodmane
+			name = "Elder Shaman Bloodmane",
+			[NORMAL_DIFF] = {
+				{ 1, 280068 }, -- Bloody Claws of Attack (one-hand, fist weapon)
+				{ 2, 280070 }, -- Veilpiercer Girdle (waist, leather)
+			},
+		},
+		{ -- Boss 9: Trash
+			name = AL["Trash"],
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1,  287032 }, -- Den Champion's Binding
+				{ 2,  251453 }, -- Plans: Breastplate of Salvation
+				{ 3,  287034 }, -- Grove Subjugator's Blade
+				{ 4,  287028 }, -- Tormented Cuffs
+			},
+		},
+		{ -- Boss 10: Gortek
+			name = AL["Gortek the Apprentice"],
+			specialType = "rare",
+			[NORMAL_DIFF] = {
+				{ 1,  280077 }, -- Fist of Revelation
+				{ 2,  280078 }, -- Apprentice's Protective Treads
+			},
+		},
+		{ -- Boss 11: Tunnelweb Matriarch
+			name = AL["Tunnelweb Matriarch"],
+			specialType = "rare",
+			[NORMAL_DIFF] = {
+				{ 1,  280085 }, -- Tunnelweb Pincer
+				{ 2,  280086 }, -- Octofinger Gauntlets
+			},
 		},
 	},
 }
 
 data["ShapersTerrace"] = {
-	name = "Shaper's Terrace",
+	name = "Shaper's Terrace" .. LTNX,
 	ContentType = FOREVER_DUNGEON_CONTENT,
 	LoadDifficulty = NORMAL_DIFF,
 	LevelRange = { 55, 58, 60 },
 	items = {
-		{
-			name = "Loot will be updated asap! Data mining is not yet fully possible!",
-			[NORMAL_DIFF] = {},
+				{ -- Boss 1: Titanosaur
+			name = "Titanosaur",
+			[NORMAL_DIFF] = {
+				{ 1, 280009 }, -- Titanosaur Scale Pendant
+				{ 2, 280011 }, -- Deeproar Cord
+				{ 3, 280010 }, -- Gargantuan Wristguards
+			},
+		},
+		{ -- Boss 2: Venomridge
+			name = "Venomridge",
+			[NORMAL_DIFF] = {
+				{ 1, 280015 }, -- Venomvessel Ring
+				{ 2, 280017 }, -- Octoclaw Chain Boots
+				{ 3, 280016 }, -- Spiderchitin Wrap
+			},
+		},
+		{ -- Boss 3: Thunderhoof
+			name = "Thunderhoof",
+			[NORMAL_DIFF] = {
+				{ 1, 280018 }, -- Hammer of Thundering Hooves
+				{ 2, 280020 }, -- Deep Jungle Rifle
+				{ 3, 280019 }, -- Dinofrill Casque
+			},
+		},
+		{ -- Boss 4: Direhorn Matriarch
+			name = "Direhorn Matriarch",
+			[NORMAL_DIFF] = {
+				{ 1, 280045 }, -- Regal Direhorn Drape
+				{ 2, 280022 }, -- Scaleguard Scimitar
+				{ 3, 280021 }, -- Tooth of the Matriarch
+			},
+		},
+		{ -- Boss 5: Cinder
+			name = "Cinder",
+			[NORMAL_DIFF] = {
+				{ 1, 280029 }, -- Cinderedge Crescent
+			},
+		},
+		{ -- Boss 6: Bolt
+			name = "Bolt",
+			[NORMAL_DIFF] = {
+				{ 1, 280031 }, -- Sparklance Wand
+				{ 2, 280032 }, -- Bolt's Charged Eyeball
+			},
+		},
+		{ -- Boss 7: Snowtalon
+			name = "Snowtalon",
+			[NORMAL_DIFF] = {
+				{ 1, 280026 }, -- Albinofur Grips
+			},
+		},
+		{ -- Boss 8: Vitrix
+			name = "Vitrix",
+			[NORMAL_DIFF] = {
+				{ 1, 280031 }, -- Sparklance Wand
+				{ 2, 280027 }, -- Crownroar Chestplate
+			},
+		},
+		{ -- Boss 9: Izha'Rel and Tor'Rel
+			name = "Izha'Rel and Tor'Rel",
+			[NORMAL_DIFF] = {
+				{ 1, 280014 }, -- Raptorscale Bulwark
+				{ 2, 280013 }, -- Frostfang Mail Vest
+				{ 3, 280012 }, -- Talon of Tor'Rel
+			},
+		},
+		{ -- Boss 10: Nanaya
+			name = "Nanaya",
+			[NORMAL_DIFF] = {
+				{ 1, 280023 }, -- Nanaya's Control Spire
+				{ 2, 280025 }, -- Leggings of Curation
+				{ 3, 273128 }, -- Maker's Spark
+				{ 4, 280024 }, -- Legplates of Reinforced Crystal
+			},
+		},
+		{ -- Trash
+			name = "Trash",
+			ExtraList = true,
+			[NORMAL_DIFF] = {
+				{ 1, 287037 }, -- Shaper's Robe
+			},
 		},
 	},
 }

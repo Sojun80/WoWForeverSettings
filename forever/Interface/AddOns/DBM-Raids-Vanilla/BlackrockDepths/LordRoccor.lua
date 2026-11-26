@@ -3,7 +3,7 @@ local L		= mod:GetLocalizedStrings()
 
 mod.statTypes = "lfr"
 
-mod:SetRevision("20261019224112")
+mod:SetRevision("20261123043828")
 mod:SetCreatureID(226315)
 mod:SetEncounterID(3042)
 --mod:SetUsedIcons(8, 7, 6)
@@ -14,8 +14,7 @@ mod:SetZone(2792)
 
 mod:RegisterCombat("combat")
 if DBM:IsRestricted() then
-	--do stuff
-	--mod:AddAuraSoundOption(372820, true, 372820, 1, 2, "watchfeet", 8, 0)
+	mod:AddAuraSoundOption(462352, true, 462352, 1, 2, "watchfeet", 8, 0)
 else
 
 	mod:RegisterEventsInCombat(

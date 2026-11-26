@@ -1,4 +1,4 @@
-## Interface: 16001
+﻿## Interface: 16001
 
 ## Title: |TInterface\AddOns\AtlasLootClassic\atlas_tga:16|t AtlasLoot Forever |cFF22B14C[Core]|r
 ## Title-deDE: |TInterface\AddOns\AtlasLootClassic\atlas_tga:16|t AtlasLoot Forever |cFF22B14C[Kern]|r
@@ -37,7 +37,7 @@
 ## Category-zhTW: 戰利品
 
 ## Author: sliccer
-## Version: v1.2.9
+## Version: v1.4.9
 ## Group: AtlasLootClassic
 ## IconTexture: Interface\Icons\INV_Box_01
 ## SavedVariables: AtlasLootClassicDB

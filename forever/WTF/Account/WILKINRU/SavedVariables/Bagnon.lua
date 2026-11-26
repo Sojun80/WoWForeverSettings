@@ -1,11 +1,13 @@
 
 Bagnon_Sets = {
 ["latest"] = {
-["cooldown"] = 1795364144,
+["id"] = "12.1.12",
+["cooldown"] = 1795972906,
+["who"] = "Fig Jophie",
 },
 ["global"] = {
 ["inventory"] = {
-["y"] = 83.25877380371094,
+["y"] = 137.900146484375,
 ["rules"] = {
 ["sidebar"] = {
 "all",
@@ -18,10 +20,10 @@ Bagnon_Sets = {
 },
 ["color"] = {
 },
-["x"] = 0.0001510307197349903,
+["showBags"] = true,
 ["activeRules"] = {
 },
-["showBags"] = true,
+["x"] = -336.7222610786553,
 },
 ["vault"] = {
 ["color"] = {
@@ -66,10 +68,6 @@ Bagnon_Sets = {
 ["showBags"] = true,
 ["color"] = {
 },
-["borderColor"] = {
-},
-["activeRules"] = {
-},
 ["rules"] = {
 ["sidebar"] = {
 "all",
@@ -80,6 +78,10 @@ Bagnon_Sets = {
 "miscellaneous",
 },
 },
+["activeRules"] = {
+},
+["borderColor"] = {
+},
 },
 },
 ["customRules"] = {
@@ -87,33 +89,33 @@ Bagnon_Sets = {
 ["color"] = {
 ["quiver"] = {
 },
-["account"] = {
+["herb"] = {
 },
-["enchant"] = {
+["normal"] = {
 },
 ["soul"] = {
 },
-["fridge"] = {
+["leather"] = {
 },
 ["mine"] = {
 },
-["engineer"] = {
+["gem"] = {
 },
-["leather"] = {
+["inscribe"] = {
 },
 ["reagent"] = {
 },
-["gem"] = {
+["engineer"] = {
 },
 ["key"] = {
 },
 ["tackle"] = {
 },
-["inscribe"] = {
+["fridge"] = {
 },
-["normal"] = {
+["enchant"] = {
 },
-["herb"] = {
+["account"] = {
 },
 },
 ["display"] = {

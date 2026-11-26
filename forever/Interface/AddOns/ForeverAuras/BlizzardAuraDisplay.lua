@@ -29,6 +29,56 @@ end
 -- ForeverAuras: the paced drain of `pending` (defined below; ApplyDisplay queues to it).
 local draining, drainingNow, DrainPending = false, false, nil
 local drainCursor = 0   -- ForeverAuras (dev.74): where the paced drain's walk of the queue resumes (DrainPending)
+-- Build dispatch observations for /fa modern. A timer call can return before
+-- its callback runs. A scale change can also enter the drain directly.
+local buildTrace = { attempted = 0, posted = 0, entered = 0, passes = 0, budgetYields = 0, applies = 0, lastStep = "idle" }
+-- ForeverAuras (1.4.8-dev.12, Dan's capture on dev.11: "attempted=60 posted=60
+-- entered=59 ... lastStep=timer call returned age=1.4s" with 31 builds
+-- pending): the timer call returned and its callback had not run 1.4 seconds
+-- later. The queue was then marked running with nothing coming, and every
+-- place that starts it looks at that mark first, so nothing started it again
+-- (the rows that never came back). Two things follow.
+--   Tickets: each scheduled pass carries the number it was posted with, and
+--   only the latest number may enter the drain. A pass posted earlier that
+--   turns up late does nothing, so a replacement can never double the work.
+--   Overdue: a posted pass that has not entered within BUILD_PASS_OVERDUE
+--   seconds counts as not coming (a callback is due on the next frame). The
+--   places that start the queue then start it as if it were idle, and the
+--   display events (below, the "events" frame) do the same when they find
+--   work waiting. Nothing polls: this is looked at only when something
+--   already asks for the queue, or on an event the addon already handles.
+buildTrace.ticket, buildTrace.superseded, buildTrace.restarts = 0, 0, 0
+local BUILD_PASS_OVERDUE = 1
+local function ScheduleBuildPass()
+  buildTrace.attempted = buildTrace.attempted + 1
+  buildTrace.at = GetTime()
+  buildTrace.lastStep = "requesting timer"
+  local ticket = buildTrace.ticket + 1
+  buildTrace.ticket = ticket
+  buildTrace.dueSince = buildTrace.at
+  C_Timer.After(0, function()
+    if buildTrace.ticket ~= ticket then
+      buildTrace.superseded = buildTrace.superseded + 1
+      return
+    end
+    buildTrace.dueSince = nil
+    buildTrace.entered = buildTrace.entered + 1
+    DrainPending()
+  end)
+  buildTrace.posted = buildTrace.posted + 1
+  buildTrace.lastStep = "timer call returned"
+end
+-- Whether the queue may be started: it is not marked running, or it is and
+-- its posted pass is overdue (counted as a restart when that is why).
+function buildTrace.Idle()
+  if not draining then return true end
+  local due = buildTrace.dueSince
+  if due and GetTime() - due > BUILD_PASS_OVERDUE then
+    buildTrace.restarts = buildTrace.restarts + 1
+    return true
+  end
+  return false
+end
 -- ForeverAuras (combat-reload probe): displays whose first build under
 -- restrictions failed; built again, as new, when the restrictions end (the
 -- restriction-end handler moves them to pending). Not tried again before.
@@ -55,8 +105,15 @@ end
 -- (dev.63) showed the chained members only after combat, and the stop's
 -- reason is in these reports. Printed under pcall: a report may carry a
 -- client error text.
+-- ForeverAuras (1.3.8, Dan's combat garbage): the reports on the hot paths (every unit refresh,
+-- every instance, every target change) formatted their text before this function dropped it, about
+-- 4 KB of strings per 40-slot pass with the flag off. Those sites ask BuildReporting() first.
+local function BuildReporting()
+  return type(ForeverAurasSaved) == "table" and ForeverAurasSaved.rowCellsDebug == true
+end
+Display.BuildReporting = BuildReporting   -- (the hot sites read it through Display: a review harness runs them as slices)
 local function CombatBuildReport(msg)
-  if type(ForeverAurasSaved) == "table" and ForeverAurasSaved.rowCellsDebug then
+  if BuildReporting() then
     pcall(print, "|cff88ccff" .. L["FA build:"] .. "|r " .. tostring(msg))
   end
 end
@@ -190,13 +247,37 @@ local function CleanFrame(frame)
   end)
 end
 -- Cleans what it can; returns true when nothing is left in the ledger.
+-- ForeverAuras (1.4.8-dev.8, Astra's dev.7 recovery review): a stopped build's
+-- retirement steps that were refused when it was stopped (AbandonProbeBuild
+-- keeps them on region.faRetireOwed) are tried again here first, and count
+-- as part of the ledger: while any is still owed this returns false and the
+-- ledger stays, so nothing is built in the display's place meanwhile (every
+-- caller that builds asks this function or the ledger first). A refusal
+-- that raises is a step not done yet, never an error out of the cleanup.
 local function CleanAbandoned(region)
+  local owed = region.faRetireOwed
+  if owed then
+    if owed.spine and (not Display.ReleaseChainSpine or pcall(Display.ReleaseChainSpine, owed.spine)) then owed.spine = nil end
+    for _, key in ipairs({"alpha", "bindings"}) do
+      local left = {}
+      for _, instance in ipairs(owed[key] or {}) do
+        local done
+        if key == "alpha" then done = not Display.CancelPendingListAlpha or pcall(Display.CancelPendingListAlpha, instance)
+        else done = pcall(RetireInstanceGlowBindings, region, instance) end
+        if not done then left[#left + 1] = instance end
+      end
+      owed[key] = #left > 0 and left or nil
+    end
+    if owed.allocations and pcall(RetainAllocations, region) then owed.allocations = nil end
+    if next(owed) == nil then region.faRetireOwed, owed = nil, nil end
+  end
   local list = abandonedFrames[region]
   local bindings = abandonedGlowBindings[region]
-  if not list and not bindings then return true end
+  if not list and not bindings and not owed then return true end
   if bindings then
     for owner, entry in pairs(bindings) do
-      if Display.DisableGlowBinding(entry) then bindings[owner] = nil end
+      local ok, disabled = pcall(Display.DisableGlowBinding, entry)
+      if ok and disabled then bindings[owner] = nil end
     end
     if not next(bindings) then abandonedGlowBindings[region], bindings = nil, nil end
   end
@@ -204,12 +285,21 @@ local function CleanAbandoned(region)
   for _, frame in ipairs(list or {}) do
     if not CleanFrame(frame) then kept[#kept + 1] = frame end
   end
-  abandonedFrames[region] = (#kept > 0 or bindings) and kept or nil
-  return #kept == 0 and bindings == nil
+  abandonedFrames[region] = (#kept > 0 or bindings or owed) and kept or nil
+  return #kept == 0 and bindings == nil and owed == nil
 end
 -- Containers locked in combat: hidden, or given their units, once it ends.
 local lockedHide = setmetatable({}, {__mode = "k"})
 local lockedUnits = setmetatable({}, {__mode = "k"})
+-- ForeverAuras (1.3.6-dev.10, Astra's nameplate combat-end review): the unit
+-- tokens a display still owes a refresh for, per region, when a targeted unit
+-- event (a plate added or removed, a plate changing side) met a container the
+-- client would not let the addon touch. Before, that refusal marked the whole
+-- region (lockedUnits) and the restriction-end drain refreshed all its slots
+-- (40 for a nameplate display) for one plate's worth of work. lockedUnits
+-- keeps its meaning for refusals that concern the whole display (geometry,
+-- erasers, status, a full refresh).
+local pendingTokens = setmetatable({}, {__mode = "k"})
 local pendingSounds = {}
 local activeRegions = {}
 -- ForeverAuras: the active Modern displays, for the Missing veil across
@@ -303,7 +393,14 @@ function Display.GetTrigger(data, displayFilters)
       if trigger.sortMethod == "UnitFrameDebuff" then trigger.sortMethod = "Default" end
       for _, field in ipairs(Display.processingOptions) do trigger[field[1]] = nil end
     end
-    if trigger.processedAuraType or trigger.sortMethod == "UnitFrameDebuff" then
+    -- ForeverAuras (1.4.3-dev.7, combat garbage review): "any" is the classification every
+    -- new Aura (Modern) trigger is saved with, and it means no classification
+    -- (HasAdditionalFilters reads it the same as none). It was copied away here like a real
+    -- one, so nearly every call made a full copy of the trigger (about 1.5 KB), and this is
+    -- called per display on every nameplate, target and unit event. "any" now returns the
+    -- saved trigger as an unset classification always has; only a real classification or
+    -- the unit-frame debuff order still gets the stripped copy.
+    if (trigger.processedAuraType and trigger.processedAuraType ~= "any") or trigger.sortMethod == "UnitFrameDebuff" then
       trigger = CopyTable(trigger)
       trigger.processedAuraType = nil
       if trigger.sortMethod == "UnitFrameDebuff" then trigger.sortMethod = "Default" end
@@ -320,7 +417,8 @@ function Display.HasTrigger(data)
 end
 
 function Display.UsesNameplates(data)
-  local trigger = Display.GetTrigger(data)
+  -- ForeverAuras (1.4.3-dev.7): only the unit is read, which the stripped copy never changes.
+  local trigger = Display.GetSavedTrigger(data)
   return (trigger and trigger.unit == "nameplate") or data.anchorFrameType == "NAMEPLATE"
 end
 
@@ -937,6 +1035,20 @@ local function SyncSounds(region)
   pendingSounds[region] = nil
   local native = region.blizzardAuraDisplay
   if not native then return end
+  -- ForeverAuras (1.3.10-dev.1, Astra's nameplate review, same principle as item 1): a display
+  -- with no sound action and no registration has no signature to compare; it leaves before
+  -- the eligible-unit scan (40 nameplate tokens judged, strings built) that every plate event
+  -- asked of every display with a unit filter, sounds or not.
+  do
+    local actions = native.data.actions or {}
+    if not ((actions.start or {}).do_sound or (actions.finish or {}).do_sound or (actions.stack or {}).do_sound)
+      and not (native.soundIDs and next(native.soundIDs)) and native.soundSignature == nil then
+      -- The warning slot is cleared once, as the full path did on its first signature.
+      if not native.soundQuiet then native.soundQuiet = true; SoundWarning(native.data) end
+      return
+    end
+    native.soundQuiet = nil
+  end
   -- Unchanged units, spells and sound actions: the registrations stand.
   local signature
   local live = native.active and Display.GetTrigger(native.data) ~= nil and region:IsShown() and not IsPreview()
@@ -944,7 +1056,8 @@ local function SyncSounds(region)
     local trigger = Display.GetTrigger(native.data)
     local actions = native.data.actions or {}
     local parts = {}
-    for _, key in ipairs({"start", "finish"}) do
+    -- ForeverAuras (1.3.9): "stack" is the On Stack Gain slot (Actions tab, Aura (Modern) only).
+    for _, key in ipairs({"start", "finish", "stack"}) do
       local action = actions[key] or {}
       parts[#parts + 1] = table.concat({tostring(action.do_sound), tostring(action.sound), tostring(action.sound_path),
         tostring(action.sound_fojji), tostring(action.sound_channel)}, ",")
@@ -963,7 +1076,7 @@ local function SyncSounds(region)
   SoundWarning(data)
   if not live then return end
   local actions = data.actions or {}
-  if not ((actions.start or {}).do_sound or (actions.finish or {}).do_sound) then return end
+  if not ((actions.start or {}).do_sound or (actions.finish or {}).do_sound or (actions.stack or {}).do_sound) then return end
   if not C_UnitAuras or not C_UnitAuras.AddAuraSound or not C_UnitAuras.RemoveAuraSound
     or not Enum.UnitAuraSoundTrigger then
     SoundWarning(data, L["This client does not provide native aura sound registration."])
@@ -990,10 +1103,19 @@ local function SyncSounds(region)
   -- On Show / On Hide follow the display: with Show On Missing the display
   -- appears when the aura is removed, so the sounds swap over.
   local showOnMissing = Display.RawShowOn(trigger) == "showOnMissing"
-  for _, event in ipairs({"Added", "Removed"}) do
-    local onShow = (event == "Added") ~= showOnMissing
-    local action = actions[onShow and "start" or "finish"] or {}
-    if action.do_sound then
+  -- ForeverAuras (1.3.9): On Stack Gain registers Blizzard's ApplicationsIncreased
+  -- trigger (every stack gained, no threshold); clients without it get a warning.
+  for _, event in ipairs({"Added", "Removed", "ApplicationsIncreased"}) do
+    local action
+    if event == "ApplicationsIncreased" then
+      action = actions.stack or {}
+    else
+      local onShow = (event == "Added") ~= showOnMissing
+      action = actions[onShow and "start" or "finish"] or {}
+    end
+    if action.do_sound and not Enum.UnitAuraSoundTrigger[event] then
+      failure = L["This client has no sound trigger for stacks gained."]
+    elseif action.do_sound then
       local file, message
       if action.sound == " Fojji" then
         file, message = Private.ResolveFojjiRecordedSound(action.sound_fojji or "")
@@ -1018,7 +1140,7 @@ local function SyncSounds(region)
             if ok and id then
               native.soundIDs[#native.soundIDs + 1] = id
             else
-              failure = L["Blizzard could not register the %s sound for spell %s."]:format(event:lower(), spellID)
+              failure = L["Blizzard could not register the %s sound for spell %s."]:format(event == "ApplicationsIncreased" and L["stack gain"] or event:lower(), spellID)
             end
           end
         end
@@ -1446,7 +1568,7 @@ local function QuietInstance(region, instance)
     -- pass restores the container; disabling here was the reset
   else
     -- (dev.94) said with "/fa cells debug on" for a chained member: the quiet that disables, and why it was not retained
-    if CombatBuildReport and instance.chained then
+    if instance.chained and Display.BuildReporting and Display.BuildReporting() then
       CombatBuildReport(("%s: list quieted (retaining %s, restricted %s, applied %s, enabled %s, retained %s)"):format(tostring(instance.data and instance.data.id),
         tostring(editorRetaining), tostring(Restricted()), tostring(instance.applied), tostring(instance.container.faEnabled), tostring(instance.retainedMuted)))
     end
@@ -1464,8 +1586,9 @@ local function QuietInstance(region, instance)
     if shadow then
       if Locked(shadow) then
         locked = true
-      elseif shadow.faEnabled or shadow:IsShown() then
-        shadow.faEnabled = false
+      -- ForeverAuras (1.4.6-dev.5): the state is committed by SetEnabled itself (TrackEnabled),
+      -- and a shadow whose last write was refused (faPending) is switched off again here.
+      elseif shadow.faEnabled or shadow.faPending ~= nil or shadow:IsShown() then
         shadow:SetEnabled(false)
         shadow:Hide()
       end
@@ -1488,22 +1611,49 @@ local function QuietInstance(region, instance)
     locked = true
   end
   if locked then lockedHide[region] = true end
+  return not locked
+end
+-- ForeverAuras (1.4.6-dev.6, Astra's dev.5 review): the switch-off of a hidden display with its
+-- owner. The request (lockedHide, served when restrictions end) is noted BEFORE anything is
+-- written and given back only when every write went through, so a setter that throws leaves the
+-- display owed to the next drain; the error itself is not caught here and reaches the caller as
+-- before. A request that was already there (another instance of the region) is kept.
+local function QuietHidden(region, instance)
+  local owed = lockedHide[region]
+  lockedHide[region] = true
+  local quiet = QuietInstance(region, instance)
+  Display.RefreshSingle(instance, nil, false)
+  if quiet and not owed then lockedHide[region] = nil end
+end
+
+-- The same switch-off as at release time, for a display still hidden when restrictions end;
+-- a frame still locked is noted again.
+local function DrainHidden(region)
+  local native = region.blizzardAuraDisplay
+  if native and not (native.active and region:IsShown()) then
+    Private.HitchOp("owed hide attempted", native.data and native.data.id)   -- (1.4.6-dev.9, capture only)
+    for _, instance in ipairs(native.instances) do QuietHidden(region, instance) end
+  end
 end
 
 function Display.HideUnitGlows(region)
   local native = region.blizzardAuraDisplay
   if not native then return end
   native.unitGlowsHidden = true
+  -- ForeverAuras (1.4.6-dev.6): owned through a throwing write, as QuietHidden
+  local owed, locked = lockedHide[region], false
+  lockedHide[region] = true
   for _, instance in ipairs(native.instances) do
     if instance.unitGlow then
       if Locked(instance.unitGlow.container) then
-        lockedHide[region] = true
+        locked = true
       else
         instance.unitGlow.container:SetEnabled(false)
         instance.unitGlow.container:Hide()
       end
     end
   end
+  if not (locked or owed) then lockedHide[region] = nil end
 end
 
 function Display.Release(region)
@@ -1558,6 +1708,9 @@ function Display.Release(region)
     if native and Display.ReleaseChainSpine and #native.instances == 0 then Display.ReleaseChainSpine(native) end
   end
   if Display.CancelEditorApply then Display.CancelEditorApply(region) end
+  -- ForeverAuras (1.3.6-dev.12, Astra's dev.10 review): a released display owes
+  -- no token work; nothing of it may be served to whatever this region shows next.
+  pendingTokens[region] = nil
   local native = region.blizzardAuraDisplay
   if native then
     native.active = false
@@ -1566,10 +1719,7 @@ function Display.Release(region)
     -- guard lets the review harnesses run this function as a slice.
     if ReconcileLedger then ReconcileLedger(region, native.instanceQueue) end
     native.instanceQueue = nil
-    for _, instance in ipairs(native.instances) do
-      QuietInstance(region, instance)
-      Display.RefreshSingle(instance, nil, false)
-    end
+    for _, instance in ipairs(native.instances) do QuietHidden(region, instance) end
     -- A released display draws nothing, so no Missing or Remaining Time part can be failing.
     Private.AuraWarnings.UpdateWarning(native.data.uid, "blizzard_aura_single", nil)
     Private.AuraWarnings.UpdateWarning(native.data.uid, "blizzard_aura_dynamicgroup", nil)
@@ -1755,6 +1905,13 @@ local function StyleFlash(native, data)
     out:SetFromAlpha(1); out:SetToAlpha(0); out:SetDuration(FLASH_OUT); out:SetOrder(3)
     flash = {group = group, hold = hold}
     native.flash = flash
+    -- ForeverAuras (1.4.8-dev.2, diagnostic cleanup; Astra's review of the Gained capture): the
+    -- OnPlay / OnStop / OnFinished prints and counters that stood here are removed. The client's
+    -- aura button blocks addon script execution and that passes to its child objects, this group
+    -- included, so those scripts never ran (seen in game, 23 November 2026: the flash played and
+    -- nothing printed, out of combat). The client still plays the group on every assignment of an
+    -- aura to the button, new or already there; the settling hide in RefreshUnits covers the
+    -- already-there case. The animation itself and that settling are unchanged.
   end
   flash.hold:SetDuration(seconds)
   if not flash.registered then
@@ -2139,7 +2296,7 @@ local function Layout(native, region, data)
   container:SetAuraGroupMaxFrameCount("Auras", Display.MaxAuras(data))
 end
 
-local function BuildButton(container, button, withBox)
+local function BuildButton(container, button, withBox, carrierFlow)
   local native = {container = container}
   native.button = button
   button:EnableMouse(false)
@@ -2155,7 +2312,15 @@ local function BuildButton(container, button, withBox)
     -- like the clip and the chain's frames (a Centered row hangs it, through
     -- the chain, from the shadows' end: a secret-sized container)
     native.box = CreateFrame("Frame", nil, button, "DisableUntrustedLayoutScriptsTemplate")
-    native.box:SetAllPoints(button)
+    if carrierFlow and carrierFlow.growth and carrierFlow.startSize then
+      -- A restricted carrier placement can replace this same corner in place.
+      -- Keep the artwork at the button's configured size and position until it succeeds.
+      local corner = carrierFlow.growth.start
+      native.box:SetSize(carrierFlow.startSize[1], carrierFlow.startSize[2])
+      native.box:SetPoint(corner, button, corner, 0, 0)
+    else
+      native.box:SetAllPoints(button)
+    end
     native.box:EnableMouse(false)
   end
   local box = native.box or button
@@ -2236,7 +2401,7 @@ Display.WantsSlot = WantsSlot
 local CreateBody
 local function Create(region, data)
   local display = {buttons = {}, data = data}
-  local container, inFlow = Display.CreateAuraContainer(region, data)
+  local container, inFlow = Display.CreateAuraContainer(region, data, nil, "main")
   display.container = container
   local ok, err = pcall(CreateBody, display, container, inFlow, region, data)
   if not ok then
@@ -2339,6 +2504,7 @@ function CreateBody(display, container, inFlow, region, data)
   end
   local function initializeFrame(button)
     local native
+    local carrierFlow = independent and region.blizzardAuraDisplay and region.blizzardAuraDisplay.flow
     local phase = display.creating and "initial" or "later"
     local counter = display.callbacks[phase]
     local restricted = phase == "later" and Restricted()
@@ -2361,7 +2527,7 @@ function CreateBody(display, container, inFlow, region, data)
     if display.styleEarly then
       -- A button that could not be built is counted; the failure stops the
       -- build (Apply). Other builds raise as before.
-      local okBuild, built = pcall(BuildButton, container, button, withBox)
+      local okBuild, built = pcall(BuildButton, container, button, withBox, carrierFlow)
       if not okBuild then
         display.earlyFailed = display.earlyFailed + 1
         display.styleError = display.styleError or tostring(built)
@@ -2377,7 +2543,7 @@ function CreateBody(display, container, inFlow, region, data)
       -- BuildButton, ten times over). It is left as the client made it and
       -- the display is applied again when the restrictions end, which
       -- builds and styles it (SecretAuraSingle.lua, TakePendingRelayout).
-      local okBuild, built = pcall(BuildButton, container, button, withBox)
+      local okBuild, built = pcall(BuildButton, container, button, withBox, carrierFlow)
       if not okBuild then
         -- The client never offers this frame again, so the re-apply must
         -- make new containers (ApplyDisplay, rebuildFresh): applied in
@@ -2536,6 +2702,16 @@ end
 function Display.UpdateDetachedFrameLevels(region)
   local native = region.blizzardAuraDisplay
   if not native or not native.active then return end
+  Private.HitchCount("layout: frame-level pass asked")
+  -- ForeverAuras (1.3.10-dev.1, Astra's nameplate review, item 1): the scan of every
+  -- container's level only serves detached elements; a display with none (every
+  -- nameplate debuff display) leaves without touching its containers. Read from the
+  -- region's actual elements, not assumed from the display kind.
+  local detached = false
+  for _, element in ipairs(region.subRegions or {}) do
+    if element.secretAuraDetached then detached = true; break end
+  end
+  if not detached then return end
   local level = region:GetFrameLevel()
   for _, instance in ipairs(native.instances) do
     -- A Modern Aura Group's containers may report a secret level; they sit
@@ -2583,7 +2759,18 @@ local function ApplyUnitStatus(instance, trigger)
   if instance.settleUntil and GetTime() < instance.settleUntil then hidden = true end
   instance.statusHidden = hidden or nil
   -- (dev.90) a container muted for the editor stays at alpha 0 (RefreshUnits)
-  if not Locked(instance.container) then instance.container:SetAlpha((hidden or instance.previewMuted) and 0 or instance.baseAlpha or 1) end
+  -- ForeverAuras 1.2.10 (Dan's reminders gone after a wipe until a reload): a container the client
+  -- has locked (a death in combat) takes no alpha; before, the status was still recorded as applied,
+  -- so a later event found nothing to do and the part stayed faded for the session. The write is
+  -- owed instead (statusAlphaPending) and made when restrictions end (statusEvents below).
+  -- ForeverAuras 1.2.10-dev.3 (Dan: reminders stuck in combat until combat drop since dev.2): alpha is
+  -- not a protected write, so a container that is merely protected in combat (Display.Busy) still takes
+  -- it, as it always did; only a forbidden or unparentable container (Display.Locked) owes the write.
+  if not (Display.Locked and Display.Locked(instance.container)) and pcall(instance.container.SetAlpha, instance.container, (hidden or instance.previewMuted) and 0 or instance.baseAlpha or 1) then
+    instance.statusAlphaPending = nil
+  else
+    instance.statusAlphaPending = true
+  end
 end
 
 -- A protected layout can still accept the native content delegate. This is
@@ -2592,8 +2779,9 @@ end
 -- Return accepted/refused request counts; ineligible containers return 0, 0.
 function Display.RequestBoundAuraRefresh(container, boundUnit, unit, shown, force)
   if not (container and force and shown and unit and boundUnit == unit and container.faEnabled == true) then return 0, 0 end
+  Private.HitchOp("list refresh asked", container.faOwnerId, container.faRole)   -- (dev.10) before the call: a refused request is still a request
   local ok = pcall(function() container:UpdateAllAuras() end)
-  if ok then Private.HitchCount("UpdateAllAuras"); return 1, 0 end
+  if ok then Private.HitchCount("UpdateAllAuras"); Private.HitchOp("list refresh returned", container.faOwnerId, container.faRole); return 1, 0 end
   return 0, 1
 end
 
@@ -2618,16 +2806,57 @@ local function RefreshUnits(region, removedUnit, changedUnit, unitChanged)
   -- A Modern Aura Group grouped by frame places these on unit frames or
   -- nameplates itself (RelinkFlowUnits, below).
   local frameMode = Display.FlowFrameMode(data)
+  -- ForeverAuras (1.3.6-dev.1, Astra's nameplate combat-end review): what a
+  -- unit refresh is asked to do and what it visits, counted into the hitch
+  -- capture only (/fa phitch); nothing here runs when no capture is active.
+  local counting = Private.HitchCounting and Private.HitchCounting()
+  -- ForeverAuras (1.3.6-dev.12, Astra's dev.10 review): changedUnit is one
+  -- token (a string) or a SET of tokens (a table, from the restriction-end
+  -- drain), refreshed in this one pass; the instances it names are selected
+  -- BEFORE anything is asked of their containers, so an unrelated instance is
+  -- neither visited nor lock-checked. A full pass (no token) covers every
+  -- token; what it cannot do now it marks for the whole region again
+  -- (lockedUnits), so tokens owed from earlier targeted events are no longer
+  -- separately owed once that pass has run (below the loop).
+  -- (Astra's dev.12 review) a token is acknowledged only when its instance's
+  -- refresh has run to the end: a refresh that stops early (an error in a
+  -- write) leaves it, and every token not yet reached, owed to the next drain.
+  local tokenSet = type(changedUnit) == "table" and changedUnit or nil
+  local owed = pendingTokens[region]
+  local fullPass = not changedUnit and not removedUnit
+  local selected = 0
+  if counting then
+    local what = "all tokens"
+    if tokenSet then local n = 0; for _ in pairs(tokenSet) do n = n + 1 end; what = ("%d owed tokens, one pass"):format(n)
+    elseif changedUnit then what = "one token" elseif removedUnit then what = "one removed" end
+    Private.HitchCount(("units refresh %s: %s"):format(tostring(trigger.unit), what))
+    Private.HitchCount("units refresh: " .. tostring(data.id))   -- (1.3.6-dev.17, diagnostic) the display
+  end
   for index, instance in ipairs(native.instances) do
     local container = instance.container
     local unit = units[index]
-    if Locked(container) then
-      lockedUnits[region] = true
+    if changedUnit and not (tokenSet and unit ~= nil and tokenSet[unit] or unit == changedUnit) then
+      -- not selected: nothing is asked of this instance
+    elseif Locked(container) then
+      selected = selected + 1
+      -- ForeverAuras (1.3.6-dev.10/12): a targeted event owes work for the
+      -- token it could not serve; a full refresh (no token) still marks the
+      -- whole region as before.
+      if changedUnit then
+        if unit ~= nil then
+          owed = owed or {}
+          pendingTokens[region] = owed
+          owed[unit] = true
+        end
+      else
+        lockedUnits[region] = true
+      end
+      if counting then Private.HitchCount("units refresh: locked instance") end
       -- Re-read every active part for this token, not only its live picture:
       -- Always/Missing clips and row measurements must observe the same unit.
       -- Protected geometry remains deferred through lockedUnits above.
       local accepted, refused = 0, 0
-      if (not changedUnit or unit == changedUnit) and unitChanged and instance.visible == true
+      if unitChanged and instance.visible == true
         and not instance.retainedMuted and not instance.previewMuted and not IsPreview() then
         accepted, refused = Display.RequestBoundAuraRefresh(container, instance.boundUnit, unit, true, true)
         local a, r = Display.RefreshSingleContent(instance, unit, true, true)
@@ -2640,8 +2869,13 @@ local function RefreshUnits(region, removedUnit, changedUnit, unitChanged)
           accepted, refused = accepted + a, refused + r
         end
       end
-      if unitChanged and CombatBuildReport then CombatBuildReport(("%s: container %d is locked: content refresh requests accepted %d, refused %d (the full refresh waits for restrictions to end)"):format(tostring(data.id), index, accepted, refused)) end
-    elseif not changedUnit or unit == changedUnit then
+      if unitChanged and Display.BuildReporting and Display.BuildReporting() then CombatBuildReport(("%s: container %d is locked: content refresh requests accepted %d, refused %d (the full refresh waits for restrictions to end)"):format(tostring(data.id), index, accepted, refused)) end
+      if counting and (accepted > 0 or refused > 0) then
+        Private.HitchCount("units refresh: locked content requests accepted", accepted)
+        Private.HitchCount("units refresh: locked content requests refused", refused)
+      end
+    else
+      selected = selected + 1
       -- In a Modern Aura Group the group's mode decides (screen, unit frames or
       -- nameplates); the display's own anchor is not used for its auras.
       local unitFrames, nameplates
@@ -2836,23 +3070,29 @@ local function RefreshUnits(region, removedUnit, changedUnit, unitChanged)
       -- that kept unit, parent and anchors needs no full refresh.
       if container.faEnabled ~= shown or (shown and not unchanged) then
         -- (dev.91) said with "/fa cells debug on" for a chained member: the write that resets the list's buttons
-        if CombatBuildReport and instance.chained then
+        if instance.chained and Display.BuildReporting and Display.BuildReporting() then
           CombatBuildReport(("%s: list %s (enabled %s -> %s, unchanged %s: unit %s/%s, parent %s, visible %s, removed %s, changed %s, preview %s, muted %s)"):format(tostring(data.id),
             shown and "enabled and re-read" or "disabled", tostring(container.faEnabled), tostring(shown), tostring(unchanged), tostring(instance.boundUnit), tostring(unit),
             tostring(container:GetParent() == parent), tostring(instance.visible), tostring(removedUnit), tostring(changedUnit), tostring(IsPreview()), tostring(muted)))
         end
         container:SetEnabled(shown)
-        if shown then container:UpdateAllAuras(); Private.HitchCount("UpdateAllAuras") end
-        if unitChanged and CombatBuildReport then CombatBuildReport(("%s: container %s (unit %s)"):format(tostring(data.id), shown and "enabled and re-read" or "disabled", tostring(unit))) end
+        -- (1.3.6-dev.1) the enable cycle, apart from the re-read in place below
+        Private.HitchCount(shown and "units refresh: container enabled" or "units refresh: container disabled")
+        if shown then
+          Private.HitchOp("list refresh asked", container.faOwnerId, container.faRole); container:UpdateAllAuras(); Private.HitchCount("UpdateAllAuras"); Private.HitchOp("list refresh returned", container.faOwnerId, container.faRole)
+          if counting then Private.HitchCount("UpdateAllAuras: " .. tostring(data.id)) end   -- (1.3.6-dev.17, diagnostic)
+        end
+        if unitChanged and Display.BuildReporting and Display.BuildReporting() then CombatBuildReport(("%s: container %s (unit %s)"):format(tostring(data.id), shown and "enabled and re-read" or "disabled", tostring(unit))) end
       elseif shown and unitChanged then
-        if CombatBuildReport then CombatBuildReport(("%s: list re-read in place (unit changed; unit %s, bound %s)"):format(tostring(data.id), tostring(unit), tostring(instance.boundUnit))) end
+        Private.HitchCount("units refresh: re-read in place")
+        if Display.BuildReporting and Display.BuildReporting() then CombatBuildReport(("%s: list re-read in place (unit changed; unit %s, bound %s)"):format(tostring(data.id), tostring(unit), tostring(instance.boundUnit))) end
         -- A new unit behind a kept token: the client only re-reads a container
         -- on UNIT_AURA for its unit or when it is shown or enabled again, so
         -- it would keep showing the previous unit's auras. Re-read in place,
         -- without the enable cycle (which clears and lays out again).
-        container:UpdateAllAuras(); Private.HitchCount("UpdateAllAuras")
+        Private.HitchOp("list refresh asked", container.faOwnerId, container.faRole); container:UpdateAllAuras(); Private.HitchCount("UpdateAllAuras"); Private.HitchOp("list refresh returned", container.faOwnerId, container.faRole)
       end
-      if unitChanged and unchanged and not shown and CombatBuildReport then CombatBuildReport(("%s: unit changed but the container is not shown (unit %s, eligible %s)"):format(tostring(data.id), tostring(unit), tostring(wouldShow))) end
+      if unitChanged and unchanged and not shown and Display.BuildReporting and Display.BuildReporting() then CombatBuildReport(("%s: unit changed but the container is not shown (unit %s, eligible %s)"):format(tostring(data.id), tostring(unit), tostring(wouldShow))) end
       Private.StopProfileSystem("aura (modern) - units: status")
       -- (dev.90) the muted container hidden by alpha; shown again as it was when the editor closes
       if muted then
@@ -2916,8 +3156,19 @@ local function RefreshUnits(region, removedUnit, changedUnit, unitChanged)
         if glowShown then glowContainer:UpdateAllAuras() end
       end
       Private.StopProfileSystem("aura (modern) - units: glow")
+      -- ForeverAuras (1.3.6-dev.12): this token's work ran to the end (a write
+      -- it refused above became whole-region debt, lockedUnits), so an entry
+      -- owed for it from an earlier refused pass is retired now, not before.
+      if owed and unit ~= nil and owed[unit] then
+        owed[unit] = nil
+        if next(owed) == nil then pendingTokens[region] = nil; owed = nil end
+      end
     end
   end
+  -- (1.3.6-dev.12) a full pass has now covered every token: what it could not do
+  -- is whole-region debt, so nothing stays separately owed.
+  if fullPass and pendingTokens[region] then pendingTokens[region] = nil end
+  if counting then Private.HitchCount("units refresh: instances visited", selected) end
   -- A healthy activation reuses prepared records, so their private glow
   -- bindings must resume without restyling or resetting native assignments.
   -- Retained/editor-hidden instances wait until their live appearance returns.
@@ -2937,7 +3188,8 @@ local function RefreshUnits(region, removedUnit, changedUnit, unitChanged)
   -- Every display in the group relinks all of them, so the order in which
   -- they rebind their units does not matter.
   Private.StartProfileSystem("aura (modern) - units: relink")
-  if frameMode then Display.RelinkFlowUnits(Display.FlowGroup(data)) end
+  -- (1.3.8) a targeted pass relinks the rows of the units it served only (SecretAuraFlow.lua)
+  if frameMode then Display.RelinkFlowUnits(Display.FlowGroup(data), changedUnit) end
   Private.StopProfileSystem("aura (modern) - units: relink")
   Private.StartProfileSystem("aura (modern) - units: levels")
   Display.UpdateDetachedFrameLevels(region)
@@ -2951,14 +3203,15 @@ local function RefreshUnits(region, removedUnit, changedUnit, unitChanged)
 end
 Display.RefreshUnits = RefreshUnits
 
--- ForeverAuras: LibGetFrame rescans the unit frames a second after a roster
--- change (GROUP_ROSTER_UPDATE), so a display grouped by unit frame sat on
--- the old frame for about that long after a party became a raid, or the
--- reverse. Blizzard's frames announce the change themselves when they are
--- given their units (CompactUnitFrame_SetUnit for raid-style frames,
--- UnitFrame_SetUnit for the party frames); a rescan is asked for at once,
--- once per frame, and only while a shown display is placed on unit frames.
--- The rescan fires FRAME_UNIT_UPDATE, which reaches UnitFramesChanged.
+-- ForeverAuras (1.4.6-dev.12, Dan; Astra's delayed-finder build and review of the hook removal):
+-- Blizzard's frames announce it themselves when they are given their units
+-- (CompactUnitFrame_SetUnit for raid-style frames, UnitFrame_SetUnit for the party frames).
+-- Such an assignment asks the finder for its existing one-second delayed scan, once per frame
+-- and only while a shown display is placed on unit frames. Before, it asked for a scan at
+-- once: a walk of every frame on screen, followed by a refresh of the displays placed on
+-- unit frames when frames were found added, changed or removed. Bursts share a pending scan;
+-- an assignment during a running scan still queues the follow-up pass. The hooks are kept:
+-- a frame can be assigned without any roster, combat or world event to ask for the scan.
 local unitFrameRescanQueued = false
 local function QueueUnitFrameRescan(unit)
   if unitFrameRescanQueued or (issecretvalue and issecretvalue(unit)) then return end
@@ -2973,7 +3226,7 @@ local function QueueUnitFrameRescan(unit)
   C_Timer.After(0, function()
     unitFrameRescanQueued = false
     local LGF = LibStub and LibStub("LibGetFrame-1.0", true)
-    if LGF and LGF.ScanForUnitFrames then LGF.ScanForUnitFrames() end
+    if LGF and LGF.ScanForUnitFrames then LGF.ScanForUnitFrames(false) end
   end)
 end
 if CompactUnitFrame_SetUnit then hooksecurefunc("CompactUnitFrame_SetUnit", function(_, unit) QueueUnitFrameRescan(unit) end) end
@@ -3050,7 +3303,7 @@ local function ApplyInstance(region, data, index, instance)
   if Display.FlowChain and Display.FlowChain(data) then instance.container.faReportDisable = data.id end   -- (dev.94 diagnostic, SecretAuraFlow.lua TrackEnabled)
   -- (dev.91) said with "/fa cells debug on", for a member of a row with cells: whether the list was kept or
   -- configured again, and why (Dan: the A icons still move)
-  if CombatBuildReport and Display.FlowChain and Display.FlowChain(data) then
+  if Display.FlowChain and Display.FlowChain(data) and Display.BuildReporting and Display.BuildReporting() then
     CombatBuildReport(("%s: list %s (%s)"):format(tostring(data.id), keep and "kept" or "configured again",
       keep and "same configuration" or (not instance.applied and "first build" or instance.appliedConfig ~= config and ("configuration changed: " .. tostring(instance.appliedConfig) .. " -> " .. tostring(config))
         or instance.container.faEnabled ~= true and "container not live" or instance.styleEarly and "styled early" or Restricted() and "restricted" or "?")))
@@ -3172,26 +3425,38 @@ local instanceQueues = {}
 -- is set aside until the restrictions end, when it is built again as new.
 -- Nothing of it is counted as finished meanwhile.
 local function AbandonProbeBuild(region, data, why)
+  -- ForeverAuras (1.4.8-dev.8, Astra's dev.7 recovery review): the retirement
+  -- contract. Before, the retry was recorded last, after steps the client
+  -- can refuse: a refusal there threw away the retry and replaced the error
+  -- that stopped the build. Now:
+  --   1. Ownership is settled first, in plain Lua that cannot be refused:
+  --      the build is no longer a display, and its retry is recorded with
+  --      the settings rule below.
+  --   2. Every frame the build owned goes on the abandoned-frame ledger
+  --      (plain Lua again where the usual call was refused), so the ledger,
+  --      which every rebuild waits for, knows all of them.
+  --   3. Each step the client can refuse runs guarded. One that is refused
+  --      stays owed on region.faRetireOwed; CleanAbandoned tries it again
+  --      and holds the rebuild until it is done. No replacement is built
+  --      while an old container is not retired.
+  --   4. A refusal here is reported through the error handler and never
+  --      raised, so the caller's own error is the one that is seen.
   local native = region.blizzardAuraDisplay
+  local instances = native and native.instances or {}
   if native then
     native.applying = nil -- ForeverAuras (cell chain): no longer being applied (RequestReapply)
-    for _, instance in ipairs(native.instances) do
+    for _, instance in ipairs(instances) do
       local missing = instance.single and instance.single.missing
       if missing then missing.active = false end
-      RetainInstanceFrames(region, instance)
-      if Display.CancelPendingListAlpha then Display.CancelPendingListAlpha(instance) end
     end
     native.instances = {}
     -- (A probe build keeps its own allocation list, RetainAllocations below;
     -- the ordinary-reserve ledger does not exist for it.)
     native.instanceQueue, instanceQueues[region] = nil, nil
     native.active = false
+    native.probeBuild = nil
   end
-  if native then native.probeBuild = nil end
-  -- ForeverAuras (dev.68): the stopped build's spine is let go (the retry prepares it again).
-  if native and Display.ReleaseChainSpine then Display.ReleaseChainSpine(native) end
-  RetainAllocations(region)
-  CleanAbandoned(region)
+  pendingTokens[region] = nil -- (1.3.6-dev.12) a stopped build owes no token work
   activeRegions[region] = nil
   -- ForeverAuras (cell chain, dev.48 review): the settings the retry builds
   -- are the display's CURRENT ones. A newer saved table already queued for
@@ -3203,12 +3468,45 @@ local function AbandonProbeBuild(region, data, why)
   pending[region] = nil
   if queued and queued ~= data and WeakAuras.GetData(data.id) == queued then data = queued end
   retryAfterRestrictions[region] = data
+  local firstError
+  local function Step(fn, ...)
+    local ok, err = pcall(fn, ...)
+    if not ok and firstError == nil then firstError = err end
+    return ok
+  end
+  local owed = {}
+  local function Owe(key, value)
+    if value == true then owed[key] = true return end
+    owed[key] = owed[key] or {}
+    owed[key][#owed[key] + 1] = value
+  end
+  for _, instance in ipairs(instances) do
+    if not Step(RetainInstanceFrames, region, instance) then
+      -- Its glow bindings were refused: the frames are noted by name all the
+      -- same, and the bindings are retired when CleanAbandoned next runs.
+      Step(function() for frame in pairs(InstanceFrames(instance)) do RetainFrame(region, frame) end end)
+      Owe("bindings", instance)
+    end
+    if Display.CancelPendingListAlpha and not Step(Display.CancelPendingListAlpha, instance) then Owe("alpha", instance) end
+  end
+  -- ForeverAuras (dev.68): the stopped build's spine is let go (the retry prepares it again).
+  if native and Display.ReleaseChainSpine and not Step(Display.ReleaseChainSpine, native) then owed.spine = native end
+  if not Step(RetainAllocations, region) then Owe("allocations", true) end
+  if next(owed) ~= nil then
+    region.faRetireOwed = owed
+    abandonedFrames[region] = abandonedFrames[region] or {}
+  end
+  Step(CleanAbandoned, region)
   -- ForeverAuras: shown on the aura (cleared by Finish when the display is
   -- built), so a display missing during a fight is explained in the editor.
   -- Seen in game: Remaining Time (slot) displays, whose slot buttons the
   -- client locks together with every frame under them once made in combat.
-  Warn(data, L["This display will be built when aura restrictions end."])
-  CombatBuildReport(("%s stopped (%s); built again when restrictions end."):format(tostring(data.id), tostring(why)))
+  Step(Warn, data, L["This display will be built when aura restrictions end."])
+  Step(CombatBuildReport, ("%s stopped (%s); built again when restrictions end."):format(tostring(data.id), tostring(why)))
+  if firstError ~= nil then
+    local handler = geterrorhandler and geterrorhandler()
+    if handler then pcall(handler, "ForeverAuras: retiring a stopped build of " .. tostring(data.id) .. ": " .. tostring(firstError)) end
+  end
 end
 -- Whether a display set aside must still wait (Apply, Activate).
 local function WaitingForRetry(region)
@@ -3350,9 +3648,9 @@ function Display.HandOverStoppedBuild(region)
     pending[region] = retry
     if MarkRequest then MarkRequest(region) end
     -- the drain runs a frame later (never a rebuild inside the reserve loop); one already scheduled sees it
-    if not draining then
+    if buildTrace.Idle() then
       draining = true
-      C_Timer.After(0, DrainPending)
+      ScheduleBuildPass()
     end
   end
 end
@@ -3390,9 +3688,9 @@ local function FinishProbeBuild(region, data)
     retryAfterRestrictions[region] = nil
     pending[region] = retry
     if MarkRequest then MarkRequest(region) end
-    if not draining then
+    if buildTrace.Idle() then
       draining = true
-      C_Timer.After(0, DrainPending)
+      ScheduleBuildPass()
     end
   end
   return false
@@ -3430,9 +3728,9 @@ function Display.SettleProbeCommit(region)
     retryAfterRestrictions[region] = nil
     pending[region] = retry
     if MarkRequest then MarkRequest(region) end
-    if not draining then
+    if buildTrace.Idle() then
       draining = true
-      C_Timer.After(0, DrainPending)
+      ScheduleBuildPass()
     end
   end
 end
@@ -3515,9 +3813,9 @@ local function FailReserveAttempt(region, queue, failed, why)
   CleanAbandoned(region)
   pending[region] = data
   if MarkRequest then MarkRequest(region) end
-  if not draining then
+  if buildTrace.Idle() then
     draining = true
-    C_Timer.After(0, DrainPending)
+    ScheduleBuildPass()
   end
 end
 
@@ -3560,9 +3858,9 @@ function Display.RequestReapply(region, why)
   end
   pending[region] = data
   record.stamp = MarkRequest and MarkRequest(region) or nil -- (guarded: review harnesses run this function alone)
-  if not draining then
+  if buildTrace.Idle() then
     draining = true
-    C_Timer.After(0, DrainPending)
+    ScheduleBuildPass()
   end
 end
 -- ForeverAuras (cell chain, dev.43 review): a chain completed outside an
@@ -3774,6 +4072,29 @@ function Display.FlushInstanceQueue(region)
   end
 end
 
+-- ForeverAuras (1.4.8-dev.8, Astra's dev.7 recovery review): an apply that
+-- raises before its own guarded stages (EnsureFlowStart writes the start
+-- and content geometry ahead of them) used to clear "applying" and nothing
+-- else. Its request had already been taken off the paced queue, so a
+-- restricted first build left nothing for the end of the restrictions to
+-- build. A restricted probe build that had ENTERED construction (applying
+-- was set; an older healthy probe whose reserve is still finishing is not
+-- this apply's to retire) now goes through the usual retirement and retry.
+-- Nothing raised here replaces the apply's own error, which the caller
+-- raises again.
+local function RetireFailedProbeApply(region, data, why)
+  local native = region.blizzardAuraDisplay
+  if not native then return end
+  local applying = native.applying
+  native.applying = nil
+  if not applying or not native.probeBuild then return end
+  local handler = geterrorhandler and geterrorhandler()
+  local ok, err = pcall(AbandonProbeBuild, region, data, "apply failed: " .. tostring(why))
+  if not ok and handler then pcall(handler, err) end
+  ok, err = pcall(Display.HandOverStoppedBuild, region)
+  if not ok and handler then pcall(handler, err) end
+end
+
 local ApplyDisplay
 function Display.Apply(region, data)
   -- ForeverAuras (combat-reload probe): a build set aside is not tried
@@ -3795,7 +4116,7 @@ function Display.Apply(region, data)
     -- the frames below this one are not in the handler's stack any more).
     local okApply, errApply = pcall(ApplyDisplay, region, data)
     if not okApply then
-      if region.blizzardAuraDisplay then region.blizzardAuraDisplay.applying = nil end
+      RetireFailedProbeApply(region, data, errApply)
       error(errApply, 0)
     end
     local tookBuild = debugprofilestop() - startedBuild
@@ -3816,7 +4137,7 @@ function Display.Apply(region, data)
   local started = debugprofilestop()
   local okApply, errApply = pcall(ApplyDisplay, region, data) -- ForeverAuras (cell chain): as above
   if not okApply then
-    if region.blizzardAuraDisplay then region.blizzardAuraDisplay.applying = nil end
+    RetireFailedProbeApply(region, data, errApply)
     error(errApply, 0)
   end
   profile.modern[data.id] = (profile.modern[data.id] or 0) + debugprofilestop() - started
@@ -3871,9 +4192,9 @@ function ApplyDisplay(region, data)
   if Restricted() and not (existing and #existing.instances > 0) and not drainingNow then
     pending[region] = data
     if MarkRequest then MarkRequest(region) end
-    if not draining then
+    if buildTrace.Idle() then
       draining = true
-      C_Timer.After(0, DrainPending)
+      ScheduleBuildPass()
     end
     return
   end
@@ -3904,15 +4225,14 @@ function ApplyDisplay(region, data)
   if not native.hooksInstalled then
     native.hooksInstalled = true
     TimedHookScript(region, "OnHide", function()
+      Private.HitchOp("display hidden", native.data and native.data.id)   -- (1.4.6-dev.9, capture only)
       Display.HideUnitGlows(region)
-      for _, instance in ipairs(native.instances) do
-        QuietInstance(region, instance)
-        Display.RefreshSingle(instance, nil, false)
-      end
+      for _, instance in ipairs(native.instances) do QuietHidden(region, instance) end
       SyncSounds(region)
       Display.RefreshGridFor(region)
     end)
     TimedHookScript(region, "OnShow", function()
+      Private.HitchOp("display shown", native.data and native.data.id)   -- (1.4.6-dev.9, capture only)
       native.unitGlowsHidden = false
       if native.active then RefreshUnits(region); SyncSounds(region) end
     end)
@@ -4177,12 +4497,19 @@ function Display.Activate(region, data)
       if not pending[region] then
         pending[region] = data
         if MarkRequest then MarkRequest(region) end
-        if not draining then draining = true; C_Timer.After(0, DrainPending) end
+        if buildTrace.Idle() then draining = true; ScheduleBuildPass() end
       end
       repack = pending[region] == data   -- the kept one-spot instance is reused meanwhile
     end
   end
+  -- ForeverAuras (1.4.2-dev.2, Dan's reminder report, reviewer's list-reactivation patch): a display can
+  -- unload, have its spell list corrected while unloaded (the queued re-apply visits loaded displays only)
+  -- and load again after that re-apply ran; reusing its construction then keeps the old list's pictures.
+  -- Outside restrictions the construction is reused only while it was built from the current list;
+  -- otherwise the ordinary Apply below rebuilds it. Under restrictions reuse stays as before and the
+  -- existing combat-end stale-list recovery (SecretAuraTrigger.lua) catches up.
   if native and native.data == data and (not pending[region] or ownRepair or repack) and not native.rebuildFresh and Display.Validate(data) == nil
+    and (Restricted() or not Display.ListSignature or native.listSignature == Display.ListSignature(data))
     and #native.instances >= Capacity(Display.GetTrigger(data), data) then
     Display.FlushInstanceQueue(region)
     -- Reloading an existing display must restore its learning subscription too.
@@ -4283,6 +4610,51 @@ end
 
 function Display.CancelEditorApply(region)
   editorQueue[region] = nil
+end
+
+-- ForeverAuras (diagnostic, Dan's stray numbers after the editor closes):
+-- "/fa bindcheck" lists Modern displays whose native binding and frame
+-- disagree: a binding whose data names another display than the frame now
+-- serves, an active binding on a hidden frame, a container whose parent is
+-- not the frame it was bound to, and a frame in the editor or pending
+-- queues that no longer belongs to the display queued for it. Read only;
+-- it changes nothing.
+function Display.BindingCheck()
+  local lines, checked = {}, 0
+  local function note(text) lines[#lines + 1] = "  " .. text end
+  for region in pairs(activeRegions) do
+    checked = checked + 1
+    local native = region.blizzardAuraDisplay
+    local data = native and native.data
+    if data and data.id ~= region.id then
+      note(("%s (clone %s): bound as %s"):format(tostring(region.id), tostring(region.cloneId), tostring(data.id)))
+    end
+    if native and native.active and not region:IsShown() then
+      note(("%s (clone %s): active binding on a hidden frame"):format(tostring(region.id), tostring(region.cloneId)))
+    end
+    for index, instance in ipairs(native and native.instances or {}) do
+      local container = instance.container
+      if container then
+        local ok, parent = pcall(container.GetParent, container)
+        if ok and parent ~= nil and parent ~= region and (not region.GetParent or parent ~= region:GetParent()) then
+          local name = parent.GetName and parent:GetName() or (parent.id and tostring(parent.id)) or "?"
+          note(("%s (clone %s): container %d parented to %s"):format(tostring(region.id), tostring(region.cloneId), index, tostring(name)))
+        end
+        if container.IsShown and container:IsShown() and not region:IsShown() then
+          note(("%s (clone %s): container %d shown while its display is hidden"):format(tostring(region.id), tostring(region.cloneId), index))
+        end
+      end
+    end
+  end
+  for region, data in pairs(editorQueue) do
+    if data and data.id ~= region.id then note(("editor queue: frame of %s queued for %s"):format(tostring(region.id), tostring(data.id))) end
+  end
+  for region, data in pairs(pending) do
+    if data and data.id ~= region.id then note(("pending queue: frame of %s queued for %s"):format(tostring(region.id), tostring(data.id))) end
+  end
+  local prettyPrint = WeakAuras.prettyPrint or print
+  prettyPrint(("Binding check: %d active Modern displays, %d problem(s)."):format(checked, #lines))
+  for _, line in ipairs(lines) do prettyPrint(line) end
 end
 
 -- ForeverAuras: a Remaining Time window on an Icon shows one aura, the first
@@ -4456,14 +4828,35 @@ end
 -- Deaths, releases and disconnects only change the affected unit's alpha.
 local statusEvents = CreateFrame("Frame")
 for _, event in ipairs({"UNIT_CONNECTION", "UNIT_HEALTH", "UNIT_FLAGS", "PLAYER_FLAGS_CHANGED"}) do statusEvents:RegisterEvent(event) end
+-- ForeverAuras 1.2.10 (Dan's reminders gone after a death until a reload): Ignore Out of Range
+-- (ignoreInvisible) hides every member's part while the player is a ghost (nobody is visible from
+-- the graveyard), and nothing re-checked it: a member's own flags do not change when the PLAYER
+-- comes back. The player's own death, release and return re-check every bound unit's status.
+for _, event in ipairs({"PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST"}) do statusEvents:RegisterEvent(event) end
+local playerStatusEvents = {PLAYER_DEAD = true, PLAYER_ALIVE = true, PLAYER_UNGHOST = true}
 -- A group member coming into or leaving the client's view (UnitIsVisible), for
 -- Ignore out of checking range: the events Aura (Legacy) uses for it. (Not
 -- UNIT_IN_RANGE_UPDATE, which tracks UnitInRange and costs the client extra.)
 statusEvents:RegisterEvent("PARTY_MEMBER_ENABLE")
 statusEvents:RegisterEvent("PARTY_MEMBER_DISABLE")
 statusEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+statusEvents:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")   -- (1.2.10) the owed status alphas
 statusEvents:SetScript("OnEvent", function(_, event, unit)
-  if event == "PLAYER_REGEN_ENABLED" then
+  if event == "PLAYER_REGEN_ENABLED" or event == "ADDON_RESTRICTION_STATE_CHANGED" then
+    -- (1.2.10) the status alphas the client refused in combat are written now, from the current status
+    for region in pairs(activeRegions) do
+      local native = region.blizzardAuraDisplay
+      local trigger = Display.GetSavedTrigger(native.data)
+      for _, instance in ipairs(native and native.instances or {}) do
+        local missing = instance.single and instance.single.missing
+        if trigger and (instance.statusAlphaPending or (missing and missing.active and missing.statusAlphaPending)) then
+          Private.HitchOp("owed status look attempted", native.data and native.data.id)   -- (1.4.6-dev.9, capture only)
+          if instance.statusAlphaPending then ApplyUnitStatus(instance, trigger) end
+          Display.RefreshSingleStatus(instance)
+        end
+      end
+    end
+    if event ~= "PLAYER_REGEN_ENABLED" then return end
     -- Glow status changes skipped in combat are replayed.
     for region in pairs(glowStatusPending) do
       glowStatusPending[region] = nil
@@ -4472,7 +4865,8 @@ statusEvents:SetScript("OnEvent", function(_, event, unit)
     end
     return
   end
-  if type(unit) ~= "string" then return end
+  local everyUnit = playerStatusEvents[event] == true   -- (1.2.10) the player's death, release or return
+  if not everyUnit and type(unit) ~= "string" then return end
   for region in pairs(activeRegions) do
     local native = region.blizzardAuraDisplay
     -- Read only: the saved trigger, without the copy GetTrigger may make.
@@ -4480,11 +4874,17 @@ statusEvents:SetScript("OnEvent", function(_, event, unit)
     -- ForeverAuras: hidden displays skip this too (see the event dispatch).
     if region:IsShown() and trigger and (trigger.ignoreDead or trigger.ignoreDisconnected or trigger.ignoreInvisible) then
       -- ForeverAuras: a grid member draws in the grid's container, not its own.
-      if native.gridMember and Display.RefreshGridStatus then Display.RefreshGridStatus(region, unit) end
+      if native.gridMember and Display.RefreshGridStatus then
+        if everyUnit then
+          for _, instance in ipairs(native.instances) do if instance.boundUnit then Display.RefreshGridStatus(region, instance.boundUnit) end end
+        else
+          Display.RefreshGridStatus(region, unit)
+        end
+      end
       local single = #native.instances == 1
       for _, instance in ipairs(native.instances) do
         local bound = instance.visible and instance.boundUnit
-        if bound and (bound == unit or (single and Private.ExecEnv.UnitIsUnit(bound, unit)))
+        if bound and (everyUnit or bound == unit or (single and Private.ExecEnv.UnitIsUnit(bound, unit)))
           and (UnitIgnored(trigger, bound) or nil) ~= instance.statusHidden then
           ApplyUnitStatus(instance, trigger)
           Display.RefreshSingleStatus(instance)
@@ -4514,8 +4914,16 @@ local gridPending = {}
 -- ForeverAuras: true while DrainPending applies its batch (see ApplyDisplay).
 drainingNow = false
 DrainPending = function()
+  buildTrace.dueSince = nil   -- (dev.12) a pass is running: nothing is overdue (a direct entry too)
+  buildTrace.passes = buildTrace.passes + 1
+  buildTrace.at = GetTime()
+  buildTrace.lastStep = "entered pass"
   -- Before login completes, the login callback starts the drain.
-  if not WeakAuras.IsLoginFinished() then draining = false; return end
+  if not WeakAuras.IsLoginFinished() then
+    buildTrace.lastStep = "waiting for login"
+    draining = false
+    return
+  end
   -- ForeverAuras (combat-reload probe): under restrictions (a reload in
   -- combat) only a display that already has buttons waits, as Apply itself
   -- decides; a first build goes ahead, its buttons styled in the client's
@@ -4525,7 +4933,11 @@ DrainPending = function()
   local started = debugprofilestop()
   -- The frame's shared budget (FrameBudgetLeft): none left, the next frame.
   local budget = math.min(PENDING_BUDGET, FrameBudgetLeft())
-  if budget <= 0 then C_Timer.After(0, DrainPending); return end
+  if budget <= 0 then
+    buildTrace.budgetYields = buildTrace.budgetYields + 1
+    ScheduleBuildPass()
+    return
+  end
   -- Modern Aura Groups re-anchor once per group after this batch, not once
   -- per rebuilt display (the same batching a load scan uses).
   if Display.BeginFlowLoad then Display.BeginFlowLoad() end
@@ -4545,7 +4957,20 @@ DrainPending = function()
     -- the count is per queued request (cleared when the wait ends)
     local waited = (chainOrderWaits[region] or 0)
     if waited >= 180 then chainOrderWaits[region] = nil; return false end
-    local blocker = Display.ChainOrderBlocker(region, data, pending)
+    local ok, blocker = pcall(Display.ChainOrderBlocker, region, data, pending)
+    if not ok then
+      -- A restricted row can refuse a read on its next member. Keep this
+      -- request for the unrestricted pass and let the other rows finish.
+      chainOrderWaits[region] = nil
+      if pending[region] == data then
+        pending[region] = nil
+        if WeakAuras.GetData(data.id) == data and Private.regions[data.id] and Private.regions[data.id].region == region then
+          retryAfterRestrictions[region] = data
+        end
+      end
+      pcall(geterrorhandler(), blocker)
+      return true
+    end
     if blocker then
       chainOrderWaits[region] = waited + 1
       if waited == 0 then CombatBuildReport(("%s waits for %s (built from the row's last member back)"):format(tostring(data.id), tostring(blocker))) end
@@ -4565,6 +4990,7 @@ DrainPending = function()
   for region, data in pairs(pending) do count = count + 1; queue[count] = region end
   -- (dev.79, Astra's dev.77 review: the cursor advanced inside the walk AND
   -- indexed by the step, a stride of two that starved every other entry)
+  buildTrace.lastStep = "walking displays"
   local base, visited = drainCursor, 0
   for step = 1, count do
     local region = queue[((base + step - 1) % count) + 1]
@@ -4579,6 +5005,8 @@ DrainPending = function()
       if not (restricted and (not ProbeEligible(data) or (existing and #existing.instances > 0))) and not ChainOrderWaits(region, data) then
         pending[region] = nil
         if WeakAuras.GetData(data.id) == data and Private.regions[data.id] and Private.regions[data.id].region == region then
+          buildTrace.applies = buildTrace.applies + 1
+          buildTrace.lastApplyAt = buildTrace.at
           xpcall(Display.Apply, geterrorhandler(), region, data)
           if debugprofilestop() - started > budget then break end
         end
@@ -4590,7 +5018,9 @@ DrainPending = function()
   -- ForeverAuras: the groups' re-chains run here, so they are charged to the
   -- frame's budget with the builds (rc.50 review: charged before them, the
   -- reserve drain could start more work in a frame already past its budget).
+  buildTrace.lastStep = "finishing row layout"
   if Display.EndFlowLoad then Display.EndFlowLoad() end
+  buildTrace.lastStep = "checking remaining work"
   -- ForeverAuras: Grid rebuilds set aside under restrictions, one group per
   -- job within the same budget (dev.4 review: they ran all at once inside
   -- the combat-end event, and one error there lost the rest). After the
@@ -4626,14 +5056,19 @@ DrainPending = function()
     if not (restricted and (not ProbeEligible(data) or (existing and #existing.instances > 0))) then again = true; break end
   end
   if not restricted and not held and next(gridPending) then again = true end
-  if again then C_Timer.After(0, DrainPending) else draining = false end
+  if again then
+    ScheduleBuildPass()
+  else
+    draining = false
+    buildTrace.lastStep = "pass ended without another timer"
+  end
 end
 -- ForeverAuras: called when an outer flow hold ends (EndFlowLoad): Grid
 -- rebuilds that waited for it are drained from the next frame on.
 function Display.ResumeGridDrain()
-  if next(gridPending) and not draining and WeakAuras.IsLoginFinished() and not Restricted() then
+  if next(gridPending) and WeakAuras.IsLoginFinished() and not Restricted() and buildTrace.Idle() then
     draining = true
-    C_Timer.After(0, DrainPending)
+    ScheduleBuildPass()
   end
 end
 
@@ -4643,9 +5078,9 @@ end
 function Display.QueueGridRebuild(id)
   if not id then return end
   gridPending[id] = true
-  if not draining and WeakAuras.IsLoginFinished() and not Restricted() then
+  if WeakAuras.IsLoginFinished() and not Restricted() and buildTrace.Idle() then
     draining = true
-    C_Timer.After(0, DrainPending)
+    ScheduleBuildPass()
   end
 end
 -- Drops a group's queued Grid rebuild (the group was deleted or turned into a row).
@@ -4654,21 +5089,104 @@ function Display.CancelGridRebuild(id)
 end
 
 Private.callbacks:RegisterCallback("WEAKAURAS_LOGIN_COMPLETE", function()
-  if next(pending) and not draining then
+  if next(pending) and buildTrace.Idle() then
     draining = true
-    C_Timer.After(0, DrainPending)
+    ScheduleBuildPass()
   end
 end)
+
+-- ForeverAuras (1.3.10-dev.1, Astra's nameplate review, item 2): the plates added in a frame,
+-- per display: a set of tokens for a nameplate display, true for a display that watches
+-- nameplates another way (a full pass). Flushed once, from the next frame, in one flow batch.
+local plateAdds = setmetatable({}, {__mode = "k"})
+local plateFlushQueued = false
+-- ForeverAuras (1.3.10-dev.2, the reviewer's lost-work and selection-boundary cases): one display's
+-- whole plate pass, selection included, runs under one error boundary, and its work is owned before
+-- anything fallible runs. Queued tokens go into the display's owed set (pendingTokens) first; the
+-- pass is handed that very set, retires each token as its instance completes (RefreshUnits), and a
+-- pass that stops early leaves the failed token and the unvisited ones owed to the restriction-end
+-- drain, exactly as a refused drain pass does. A full-pass request is noted in lockedUnits before
+-- the pass and only taken back when the pass ran to the end without noting debt of its own. No
+-- new retry path: the established drain serves what is left.
+local FULL_PASS_REQUEST = "plates"
+local function SelectionOf(owed)
+  local set = {}
+  for token in pairs(owed) do set[token] = true end
+  return set
+end
+local function PlatePass(region, native, tokens)
+  local trigger = Display.GetSavedTrigger(native.data)
+  local mode = trigger and trigger.unit
+  if tokens ~= true and mode == "nameplate" then
+    local owed = pendingTokens[region] or {}
+    pendingTokens[region] = owed
+    for token in pairs(tokens) do owed[token] = true end
+    -- A token whose plate is gone is unbound already by its own event; its request is cancelled.
+    local count = 0
+    for token in pairs(owed) do
+      local plate = C_NamePlate.GetNamePlateForUnit(token)
+      if plate and not plate:IsForbidden() then count = count + 1 else owed[token] = nil end
+    end
+    if count == 0 then pendingTokens[region] = nil; return end
+    Private.HitchCount("nameplate added: displays refreshed")
+    if count > 1 then Private.HitchCount("nameplate added: plates bound in one pass", count) end
+    -- The pass selects rows by the set it is handed and retires the owed set as it goes; the
+    -- two are separate tables, or the rows to position would be gone by the time the group is
+    -- relinked (the dev.2 review's layout case).
+    RefreshUnits(region, nil, SelectionOf(owed), true)
+    return
+  end
+  Private.HitchCount("nameplate added: displays refreshed")
+  local before = lockedUnits[region]
+  lockedUnits[region] = FULL_PASS_REQUEST
+  RefreshUnits(region, nil, nil, true)
+  if lockedUnits[region] == FULL_PASS_REQUEST then lockedUnits[region] = before end
+end
+local function FlushPlateAdds()
+  plateFlushQueued = false
+  local adds = plateAdds
+  plateAdds = setmetatable({}, {__mode = "k"})
+  Display.BeginFlowBatch()
+  for region, tokens in pairs(adds) do
+    local native = region.blizzardAuraDisplay
+    -- A display unloaded, replaced or hidden since its plates were queued does no unit work
+    -- (its OnShow refreshes its units); its queue is simply dropped.
+    if activeRegions[region] and native and native.active and region:IsShown() and Display.UsesNameplates(native.data) then
+      Private.StartProfileAura(region.id)
+      local ok = xpcall(PlatePass, geterrorhandler(), region, native, tokens)
+      Private.StopProfileAura(region.id)
+      -- A full-pass request that failed stays whole-region debt for the drain; owed tokens
+      -- are already in pendingTokens.
+      if not ok and lockedUnits[region] == FULL_PASS_REQUEST then lockedUnits[region] = true end
+    end
+  end
+  Display.EndFlowBatch()
+end
+local function QueuePlateAdd(region, token)
+  local noted = plateAdds[region]
+  if token == true or noted == true then
+    plateAdds[region] = true
+  else
+    if type(noted) ~= "table" then noted = {}; plateAdds[region] = noted end
+    noted[token] = true
+  end
+  if not plateFlushQueued then
+    plateFlushQueued = true
+    C_Timer.After(0, FlushPlateAdds)
+  end
+end
 
 events:SetScript("OnEvent", function(_, event, unit)
   if event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED" then
     for region in pairs(activeRegions) do pending[region] = region.blizzardAuraDisplay.data; if MarkRequest then MarkRequest(region) end end
-    if not draining then
+    if buildTrace.Idle() then
       draining = true
       DrainPending()
     end
     return
   end
+  -- (1.4.8-dev.12) builds waiting on a pass that never arrived are started again here.
+  if draining and (next(pending) or next(gridPending)) and buildTrace.Idle() then ScheduleBuildPass() end
   -- Only the target's, focus's and pet's targets are watched. (The pet was
   -- dropped here, so a Pet Target display kept the previous target's auras.)
   if event == "UNIT_TARGET" and unit ~= "target" and unit ~= "focus" and unit ~= "pet" then return end
@@ -4683,7 +5201,7 @@ events:SetScript("OnEvent", function(_, event, unit)
     -- hidden target displays rebound on every target change).
     if not region:IsShown() then
       -- nothing
-      if event == "PLAYER_TARGET_CHANGED" and mode == "target" then CombatBuildReport(("%s: target changed, display hidden (no unit work)"):format(tostring(region.id))) end
+      if event == "PLAYER_TARGET_CHANGED" and mode == "target" and Display.BuildReporting and Display.BuildReporting() then CombatBuildReport(("%s: target changed, display hidden (no unit work)"):format(tostring(region.id))) end
     elseif event == "UNIT_FACTION" then
       -- A plate's side changed (PvP flag, mind control): re-check its hostility.
       if mode == "nameplate" then
@@ -4694,20 +5212,36 @@ events:SetScript("OnEvent", function(_, event, unit)
         -- A target, focus or specific unit changed side: its display re-checks the filter.
         RefreshUnits(region, nil, nil, true)
       end
-    elseif event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
+    elseif event == "NAME_PLATE_UNIT_ADDED" then
+      -- ForeverAuras (1.3.10-dev.1, Astra's nameplate review, item 2): plates that appear in one
+      -- frame are bound in one pass per display at the end of it (FlushPlateAdds), one relink of
+      -- their group and one finishing round, instead of a pass, a relink and a round per plate.
+      -- Removals stay immediate (below): nothing owed can hide a replacement plate. The pass
+      -- reads each token's current plate when it runs.
       if Display.UsesNameplates(region.blizzardAuraDisplay.data) then
+        QueuePlateAdd(region, mode == "nameplate" and unit or true)
+      end
+    elseif event == "NAME_PLATE_UNIT_REMOVED" then
+      if Display.UsesNameplates(region.blizzardAuraDisplay.data) then
+        -- (1.3.6-dev.1) one count per display handling the plate event
+        Private.HitchCount("nameplate removed: displays refreshed")
+        -- ForeverAuras (1.3.6-dev.18, Astra's allocation question): the plate event's work
+        -- is attributed to the display in the profile (/fa pprint: aura list, KB and ms);
+        -- a no-op unless profiling runs.
+        Private.StartProfileAura(region.id)
         if mode == "nameplate" then
-          RefreshUnits(region, event == "NAME_PLATE_UNIT_REMOVED" and unit or nil, unit, true)
+          RefreshUnits(region, unit, unit, true)
         else
           RefreshUnits(region, nil, nil, true)
         end
+        Private.StopProfileAura(region.id)
       end
     elseif pending[region] and not Restricted() then
       -- Rebuilt below; refreshing it first would be wasted.
       -- ForeverAuras 1.2.1 (Dan's stale target countdown, Astra's trace): said under /fa cells debug
-      if event == "PLAYER_TARGET_CHANGED" and mode == "target" then CombatBuildReport(("%s: target changed, a rebuild is pending (no refresh now)"):format(tostring(region.id))) end
+      if event == "PLAYER_TARGET_CHANGED" and mode == "target" and Display.BuildReporting and Display.BuildReporting() then CombatBuildReport(("%s: target changed, a rebuild is pending (no refresh now)"):format(tostring(region.id))) end
     elseif NeedsUnitRefresh(mode, event, unit, trigger) then
-      if event == "PLAYER_TARGET_CHANGED" and mode == "target" then CombatBuildReport(("%s: target changed, refreshing its units (restricted %s)"):format(tostring(region.id), tostring(Restricted()))) end
+      if event == "PLAYER_TARGET_CHANGED" and mode == "target" and Display.BuildReporting and Display.BuildReporting() then CombatBuildReport(("%s: target changed, refreshing its units (restricted %s)"):format(tostring(region.id), tostring(Restricted()))) end
       RefreshUnits(region, nil, nil, true)
     end
     if not region:IsShown() then
@@ -4727,22 +5261,77 @@ events:SetScript("OnEvent", function(_, event, unit)
     for region in pairs(activeRegions) do Display.RefreshConditionAppearance(region) end
   end
   for region in pairs(pendingSounds) do SyncSounds(region) end
-  for region in pairs(lockedHide) do
-    lockedHide[region] = nil
-    local native = region.blizzardAuraDisplay
-    if native and not (native.active and region:IsShown()) then
-      -- ForeverAuras: the same switch-off as at release time, now that the
-      -- frames can be reached; a frame still locked is noted again.
-      for _, instance in ipairs(native.instances) do
-        QuietInstance(region, instance)
-        Display.RefreshSingle(instance, nil, false)
-      end
+  -- (1.3.6-dev.1) the restriction-end drains, counted per region they visit
+  if Private.HitchCounting and Private.HitchCounting() then
+    local hides, locks = 0, 0
+    for _ in pairs(lockedHide) do hides = hides + 1 end
+    for _ in pairs(lockedUnits) do locks = locks + 1 end
+    if hides > 0 then Private.HitchCount(("drain on %s: lockedHide regions"):format(tostring(event)), hides) end
+    if locks > 0 then Private.HitchCount(("drain on %s: lockedUnits regions (full refresh each)"):format(tostring(event)), locks) end
+    local owed = 0
+    for _, tokens in pairs(pendingTokens) do for _ in pairs(tokens) do owed = owed + 1 end end
+    if owed > 0 then Private.HitchCount(("drain on %s: owed tokens (one pass per region)"):format(tostring(event)), owed) end
+  end
+  -- ForeverAuras (1.4.6-dev.6, Astra's dev.5 review): a region's switch-off that throws used to
+  -- end the whole drain with its request already taken out, so neither it nor the regions after
+  -- it were visited again. Regions are listed first and each is served on its own: one that
+  -- throws is owed again (QuietHidden kept its request) and its error goes to the error handler,
+  -- the others are still served. A display that is live again owes nothing: its own refresh
+  -- writes what it shows now.
+  local hidden
+  for region in pairs(lockedHide) do hidden = hidden or {}; hidden[#hidden + 1] = region end
+  if hidden then
+    for _, region in ipairs(hidden) do
+      lockedHide[region] = nil
+      if not xpcall(DrainHidden, geterrorhandler(), region) then lockedHide[region] = true end
     end
   end
   for region in pairs(lockedUnits) do
     lockedUnits[region] = nil
-    if region.blizzardAuraDisplay and region.blizzardAuraDisplay.active then RefreshUnits(region, nil, nil, true) end
+    -- (1.3.6-dev.12) a full pass covers the region's owed tokens too (RefreshUnits drops them)
+    if region.blizzardAuraDisplay and region.blizzardAuraDisplay.active then
+      Private.HitchOp("owed full unit refresh attempted", region.blizzardAuraDisplay.data and region.blizzardAuraDisplay.data.id)   -- (1.4.6-dev.9, capture only)
+      RefreshUnits(region, nil, nil, true)
+    else pendingTokens[region] = nil end
   end
+  -- ForeverAuras (1.3.6-dev.10/12, Astra's reviews): the tokens a region still
+  -- owes are refreshed in ONE targeted pass per region (the set is handed to
+  -- RefreshUnits), so the display-wide finishing work runs once however many
+  -- plates changed. A token refused again is owed again by that pass; a
+  -- token whose plate was removed and reassigned meanwhile is re-bound to its
+  -- current plate and unit, exactly as the event would have. Regions are
+  -- listed first: the pass may give back a region's entry while we walk.
+  -- (Astra's dev.12 review) the set stays owned while the pass runs: the pass
+  -- retires each token as its instance completes, so a pass that stops early
+  -- leaves the failed token and the unvisited ones for the next drain.
+  local owedRegions
+  for region in pairs(pendingTokens) do owedRegions = owedRegions or {}; owedRegions[#owedRegions + 1] = region end
+  if owedRegions then
+    for _, region in ipairs(owedRegions) do
+      local tokens = pendingTokens[region]
+      if tokens then
+        local native = region.blizzardAuraDisplay
+        -- ForeverAuras (1.3.10-dev.3, the dev.2 review's layout case): the pass is handed a copy of
+        -- the owed set for its row selection; it retires the owed set itself as each token completes,
+        -- so handing that set left the relink with no rows to position.
+        if native and native.active then
+          local selection = {}
+          for token in pairs(tokens) do selection[token] = true end
+          Private.HitchOp("owed plate refresh attempted", native.data and native.data.id)   -- (1.4.6-dev.9, capture only)
+          RefreshUnits(region, nil, selection, true)
+        else pendingTokens[region] = nil end
+      end
+    end
+  end
+  -- ForeverAuras (Astra's overlay-reuse review, dev.4 follow-up): custom
+  -- overlay retirements the client refused are tried again now, then the
+  -- clones held out of the pool for them are pooled (AuraOverlay.lua,
+  -- Private.PoolHeldClones in ForeverAuras.lua). Both sets are normally empty.
+  if Private.RetryAuraOverlayRetirements then Private.RetryAuraOverlayRetirements() end
+  -- ForeverAuras (Item Manager battleground report, 1.3.10-dev.2): overlay
+  -- texture and border writes the client refused (AuraOverlay.lua).
+  if Private.RetryAuraOverlayLooks then Private.RetryAuraOverlayLooks() end
+  if Private.PoolHeldClones then Private.PoolHeldClones() end
   -- ForeverAuras (dev.95): retained containers that could not be quieted when the editor closed
   if Display.QuietRetainedLater then Display.QuietRetainedLater() end
   -- ForeverAuras (combat-reload probe): list alphas a build in combat
@@ -4781,9 +5370,9 @@ events:SetScript("OnEvent", function(_, event, unit)
   -- the restriction-end event already carries the game's own work and the
   -- condition refresh above (seen in game: a 19 ms frame with the queued
   -- rebuilds applied here).
-  if (next(pending) or next(gridPending)) and not draining then
+  if (next(pending) or next(gridPending)) and buildTrace.Idle() then
     draining = true
-    C_Timer.After(0, DrainPending)
+    ScheduleBuildPass()
   end
   if next(instanceQueues) and not instanceDraining then
     instanceDraining = true
@@ -4791,8 +5380,76 @@ events:SetScript("OnEvent", function(_, event, unit)
   end
 end)
 
-for _, frame in ipairs({events, statusEvents}) do
-  frame:SetScript("OnEvent", Private.Profiled("aura (modern) - events", frame:GetScript("OnEvent")))
+events:SetScript("OnEvent", Private.ProfiledEvent("aura (modern) - events", events:GetScript("OnEvent")))
+-- ForeverAuras (1.4.4-dev.1, Astra's review of the 1.4.3 performance notes): measurement only.
+-- The health/flag handler shared the main handler's profile label, so its cost could not be
+-- read on its own. It now has its own label, and "/fa statusevents" starts and stops a
+-- capture that counts its calls and times them per event. The handler itself is unchanged;
+-- with no capture running the wrapper adds one check per call.
+-- ForeverAuras (1.4.4-dev.2, Astra's dev.1 review): an average hides calls bunched into one
+-- frame, so the handler's time is also summed per frame.
+-- ForeverAuras (1.4.4-dev.3, Astra's dev.2 review): dev.2 walked every display again after
+-- each captured call to count Ignore-option use over the run, which repeated the work being
+-- measured and cost frame time of its own. That walk is gone. The display counts are read
+-- once, when the capture stops, and are printed as such; a run with no Ignore options is
+-- set up beforehand. The per-frame figure is named for what it is: this handler's time in
+-- one frame, not the frame's length.
+do
+  local handler = Private.ProfiledEvent("aura (modern) - status events", statusEvents:GetScript("OnEvent"))
+  local capture
+  statusEvents:SetScript("OnEvent", function(frame, event, ...)
+    if not capture then return handler(frame, event, ...) end
+    local started = debugprofilestop()
+    handler(frame, event, ...)
+    local entry = capture.events[event]
+    if not entry then entry = {count = 0, ms = 0, worst = 0}; capture.events[event] = entry end
+    local took = debugprofilestop() - started
+    entry.count = entry.count + 1
+    entry.ms = entry.ms + took
+    if took > entry.worst then entry.worst = took end
+    -- GetTime is the same for every call in one frame.
+    local frame = GetTime()
+    if frame ~= capture.frame then
+      capture.frame, capture.frameMs, capture.frameCalls = frame, 0, 0
+      capture.frames = capture.frames + 1
+    end
+    capture.frameMs, capture.frameCalls = capture.frameMs + took, capture.frameCalls + 1
+    if capture.frameMs > capture.worstFrameMs then capture.worstFrameMs, capture.worstFrameCalls = capture.frameMs, capture.frameCalls end
+    if capture.frameCalls > capture.mostFrameCalls then capture.mostFrameCalls = capture.frameCalls end
+  end)
+  function Private.ToggleStatusEventCapture()
+    if not capture then
+      capture = {events = {}, started = GetTime(), frames = 0, frameMs = 0, frameCalls = 0, worstFrameMs = 0, worstFrameCalls = 0,
+        mostFrameCalls = 0}
+      print("|cff9900ffForeverAuras|r status event capture started. Type /fa statusevents again to stop and print.")
+      return
+    end
+    local done = capture
+    capture = nil
+    local seconds = math.max(GetTime() - done.started, 0.001)
+    local displays, shown, relevant = 0, 0, 0
+    for region in pairs(activeRegions) do
+      displays = displays + 1
+      local native = region.blizzardAuraDisplay
+      local trigger = native and Display.GetSavedTrigger(native.data)
+      if region:IsShown() then
+        shown = shown + 1
+        if trigger and (trigger.ignoreDead or trigger.ignoreDisconnected or trigger.ignoreInvisible) then relevant = relevant + 1 end
+      end
+    end
+    print(("|cff9900ffForeverAuras|r status events over %.1f s. Right now: %d modern displays active, %d shown, %d of those use an Ignore option"):format(seconds, displays, shown, relevant))
+    local names, totalCount, totalMs = {}, 0, 0
+    for event in pairs(done.events) do names[#names + 1] = event end
+    table.sort(names, function(a, b) return done.events[a].ms > done.events[b].ms end)
+    for _, event in ipairs(names) do
+      local entry = done.events[event]
+      totalCount, totalMs = totalCount + entry.count, totalMs + entry.ms
+      print(("  %s: %d calls (%.1f/s), %.2f ms total, %.4f ms each, worst %.3f ms"):format(event, entry.count, entry.count / seconds, entry.ms, entry.ms / entry.count, entry.worst))
+    end
+    print(("  all: %d calls (%.1f/s), %.2f ms total, %.3f ms per second of play (an average, not a hitch measure)"):format(totalCount, totalCount / seconds, totalMs, totalMs / seconds))
+    print(("  frames with calls: %d, worst status-handler time in one frame %.3f ms (%d calls), most calls in one frame %d"):format(done.frames, done.worstFrameMs, done.worstFrameCalls, done.mostFrameCalls))
+    print("  the display counts above are from the moment the capture stopped, not the whole run")
+  end
 end
 
 -- ForeverAuras 1.2.5 (Astra's dev.8 review: bounded counts across combat and
@@ -4804,6 +5461,40 @@ end
 -- shows as rising numbers between entries. Recorded only at those events.
 Display.summaryCounts = {freshBuilds = {}}
 local function CountKeys(t) local n = 0 for _ in pairs(t or {}) do n = n + 1 end return n end
+
+function Display.DescribeBuildDispatch()
+  local now = GetTime()
+  local function Age(at)
+    return at and ("%.1fs"):format(now - at) or "never"
+  end
+  local ok, restricted = pcall(Restricted)
+  local status = "unknown"
+  if ok and not issecretvalue(restricted) then status = tostring(not not restricted) end
+  return ("attempted=%d posted=%d entered=%d passes=%d budgetYields=%d applies=%d lastApplyAge=%s lastStep=%s age=%s restricted=%s superseded=%d restarts=%d"):format(
+    buildTrace.attempted, buildTrace.posted, buildTrace.entered, buildTrace.passes, buildTrace.budgetYields, buildTrace.applies,
+    Age(buildTrace.lastApplyAt), buildTrace.lastStep, Age(buildTrace.at), status, buildTrace.superseded, buildTrace.restarts)
+end
+
+-- Only the named /fa modern report calls this. The queue keys are addon-owned
+-- region identities. A matching name on an old frame does not own the current frame.
+function Display.DescribeMissingBuild(region, data)
+  local function Ownership(queue)
+    if queue[region] then return queue[region] == data and "current" or "older settings" end
+    for _, request in pairs(queue) do
+      if request.id == data.id then return "other region" end
+    end
+    return "none"
+  end
+  local requested = ("pending=%s retry=%s deferred=%s requestStamp=%d restrictedOrderWaits=%d cleanup=%s"):format(
+    Ownership(pending), Ownership(retryAfterRestrictions), Ownership(chainDeferredRetry),
+    requestStamp[region] or 0, chainOrderWaits[region] or 0,
+    tostring(abandonedFrames[region] ~= nil or abandonedGlowBindings[region] ~= nil))
+  -- The drain flag can survive an error. It describes the addon's flag only.
+  local drain = ("totalPending=%d drainFlag=%s insideDrainFlag=%s cursor=%d loginFinished=%s flowLoadHeld=%s"):format(
+    CountKeys(pending), tostring(draining), tostring(drainingNow), drainCursor,
+    tostring(WeakAuras.IsLoginFinished()), tostring(Display.FlowLoadHeld and Display.FlowLoadHeld() or false))
+  return requested, drain
+end
 -- The counts are of the addon's own Lua structures (a subset: main instances and their addon-owned
 -- button lists, the secondary containers each instance owns, the queues and ledgers); not native
 -- record pools, not frames the client owns, and taken at the event, before paced repairs settle.
@@ -4833,7 +5524,24 @@ local function SummaryCounts()
   for _, owners in pairs(abandonedGlowBindings) do bindingRegions = bindingRegions + 1; bindingOwners = bindingOwners + CountKeys(owners) end
   local fresh = 0
   for _, n in pairs(c.freshBuilds) do fresh = fresh + n end
+  -- ForeverAuras (1.4.6-dev.2, measurement only): every aura container the addon made, by the
+  -- last state it was given (on, off, never told), and the main containers left on for an
+  -- instance that is not visible.
+  local made, on, off, untold, onHidden, refused = 0, 0, 0, 0, 0, 0
+  for container in pairs(Display.trackedContainers or {}) do
+    made = made + 1
+    if container.faEnabled == true then on = on + 1 elseif container.faEnabled == false then off = off + 1
+    elseif container.faPending ~= nil then refused = refused + 1 else untold = untold + 1 end
+  end
+  for region in pairs(activeRegions) do
+    local native = region.blizzardAuraDisplay
+    for _, instance in ipairs(native and native.instances or {}) do
+      if not instance.visible and instance.container and instance.container.faEnabled ~= false then onHidden = onHidden + 1 end
+    end
+  end
   return {
+    containersMade = made, containersOn = on, containersOff = off, containersNeverTold = untold, containersLastWriteRefused = refused,
+    mainNotOffWhileHidden = onHidden,
     regions = regions, instances = instances, buttons = buttons, visibleInstances = visibleInstances, secondaryContainers = secondary,
     containersSetUp = c.containersSetUp or 0, freshBuilds = fresh, retirementAttempts = c.retirementAttempts or 0,
     pending = CountKeys(pending), orderWaits = CountKeys(chainOrderWaits), retryAfterRestrictions = CountKeys(retryAfterRestrictions),
@@ -4844,7 +5552,8 @@ local function SummaryCounts()
     heapMB = collectgarbage("count") / 1024,
   }
 end
-local summaryOrder = {"regions", "instances", "buttons", "visibleInstances", "secondaryContainers", "containersSetUp", "freshBuilds",
+local summaryOrder = {"regions", "instances", "buttons", "visibleInstances", "secondaryContainers", "containersSetUp",
+  "containersMade", "containersOn", "containersOff", "containersNeverTold", "containersLastWriteRefused", "mainNotOffWhileHidden", "freshBuilds",
   "retirementAttempts", "pending", "orderWaits", "retryAfterRestrictions", "deferredRetry", "lockedUnits", "lockedHide", "retained",
   "abandonedLedgers", "abandonedFrames", "abandonedBindingRegions", "abandonedBindingOwners", "queues", "editorQueue", "gridPending", "pendingSounds"}
 local summaryLog, SUMMARY_LOG_MAX = {}, 24
@@ -4868,6 +5577,7 @@ function Display.PrintSummary()
   local parts = {}
   for _, key in ipairs(summaryOrder) do parts[#parts + 1] = key .. " " .. tostring(now[key]) end
   WeakAuras.prettyPrint(("Modern displays now (heap %.0f MB; the addon's own structures, a subset, at this moment): %s"):format(now.heapMB, table.concat(parts, ", ")))
+  print("  build dispatch", Display.DescribeBuildDispatch())
   local reasons = {}
   for why, n in pairs(Display.summaryCounts.freshBuilds) do reasons[#reasons + 1] = why .. " x" .. n end
   table.sort(reasons)

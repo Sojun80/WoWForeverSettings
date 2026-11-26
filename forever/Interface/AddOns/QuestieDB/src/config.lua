@@ -49,8 +49,7 @@ config.maxValueLength = 1000
 -- `dataPrefix` is the filename prefix inside that directory.
 -- `rules` selects legacy ordering and fallback constants, not authored input ownership.
 -- Flavor-specific constant tables take precedence over that fallback.
--- `gameType` is the default native persona; `gameTypeAliases` adds names for the same flavor.
--- `aliases` names byte-identical Baked TOCs, independently of native file-condition tokens.
+-- `gameType` is the native game-type token.
 -- `interface` records the supported client Interface values.
 
 ---Legacy rules ordering, not flavor ownership. Forever selects Classic through `rules`.
@@ -63,7 +62,7 @@ config.flavors = {
   { name = "Wrath",   suffix = "_Wrath",   expansion = "Wotlk",   dataPrefix = "wotlk",   rules = "Wotlk", gameType = "wrath", interface = "30405, 38000, 38001, 38002" },
   { name = "Cata",    suffix = "_Cata",    expansion = "Cata",    dataPrefix = "cata",    rules = "Cata", gameType = "cata", interface = "40402" },
   { name = "Mists",   suffix = "_Mists",   expansion = "MoP",     dataPrefix = "mop",     rules = "MoP", gameType = "mists", interface = "50503, 50504" },
-  { name = "Forever", suffix = "_Forever", aliases = { "_Camelot" }, expansion = "Forever", dataPrefix = "forever", rules = "Classic", gameType = "camelot", gameTypeAliases = { "forever" }, interface = "16001" },
+  { name = "Forever", suffix = "_Forever", expansion = "Forever", dataPrefix = "forever", rules = "Classic", gameType = "forever", interface = "16001" },
 }
 
 config.flavorByName = {}
@@ -103,6 +102,28 @@ end
 config.locales = { "deDE", "esES", "esMX", "frFR", "koKR", "ptBR", "ruRU", "zhCN", "zhTW" }
 -- Raw lookup directories under l10n/<expansion>/, loaded directly only in Source mode.
 config.l10nLookupDirs = { "lookupQuests", "lookupNpcs", "lookupItems", "lookupObjects" }
+-- Extra objective texts keyed by their English text. Like corrections, each file loads only for
+-- the flavors whose expansion reaches it, so a text belongs in the earliest file every flavor
+-- needing it loads. A text must live in exactly one file (the generator rejects duplicates).
+-- generate.lua heads the TOC section at the first entry.
+config.l10nExtraObjectiveFiles = {
+  "l10n/ExtraObjectives/CataObjectives.lua",
+  "l10n/ExtraObjectives/ClassicObjectives.lua",
+  "l10n/ExtraObjectives/SeasonObjectives.lua",
+  "l10n/ExtraObjectives/TbcObjectives.lua",
+  "l10n/ExtraObjectives/WotlkObjectives.lua",
+  "l10n/ExtraObjectives/MopObjectives.lua",
+  "l10n/ExtraObjectives/ForeverObjectives.lua",
+}
+config.l10nExtraObjectiveFlavors = {
+  ["l10n/ExtraObjectives/ClassicObjectives.lua"] = { "Vanilla", "TBC", "Wrath", "Cata", "Mists", "Forever" },
+  ["l10n/ExtraObjectives/SeasonObjectives.lua"] = { "Vanilla" },
+  ["l10n/ExtraObjectives/TbcObjectives.lua"] = { "TBC", "Wrath", "Cata", "Mists" },
+  ["l10n/ExtraObjectives/WotlkObjectives.lua"] = { "Wrath", "Cata", "Mists" },
+  ["l10n/ExtraObjectives/CataObjectives.lua"] = { "Cata", "Mists" },
+  ["l10n/ExtraObjectives/MopObjectives.lua"] = { "Mists" },
+  ["l10n/ExtraObjectives/ForeverObjectives.lua"] = { "Forever" },
+}
 
 config.l10nVersion = 1
 config.l10nHeaderKey = "X-l10n-Version"
@@ -157,6 +178,7 @@ config.enumFiles = {
   "src/corrections/enum/constants.lua",
   "src/corrections/enum/items.lua",
   "src/corrections/enum/quests.lua",
+  "src/corrections/enum/npcs.lua",
   "src/corrections/enum/professions.lua",
   "src/corrections/enum/factions.lua",
   "src/corrections/enum/zones.lua",
@@ -377,9 +399,6 @@ function config.sourceFileEntries()
     if flavor then
       for _, token in ipairs(entry.gameTypes) do if token == flavor.gameType then return end end
       entry.gameTypes[#entry.gameTypes + 1] = flavor.gameType
-      for _, alias in ipairs(flavor.gameTypeAliases or {}) do
-        entry.gameTypes[#entry.gameTypes + 1] = alias
-      end
     end
   end
   for _, path in ipairs(config.runtimeFiles.head) do add(path) end
@@ -444,6 +463,16 @@ function config.sourceFileEntries()
   for _, name in ipairs({ "TBC", "Wrath", "Cata", "Mists" }) do
     add("l10n/lookupOverrides.lua", config.flavorByName[name])
   end
+  add("l10n/Forever/lookupOverrides.lua", config.flavorByName.Forever)
+  for _, path in ipairs(config.l10nExtraObjectiveFiles) do
+    local names = config.l10nExtraObjectiveFlavors[path]
+    if #names == #config.flavors then
+      -- Forever's native game-type token differs from its internal persona, so never list it in a mixed condition.
+      add(path)
+    else
+      for _, name in ipairs(names) do add(path, config.flavorByName[name]) end
+    end
+  end
   add("src/l10n/source/_end.lua")
   for _, path in ipairs(config.runtimeFiles.tail) do add(path) end
   for _, path in ipairs(config.runtimeFiles.wrathTail) do add(path, config.flavorByName.Wrath) end
@@ -466,7 +495,7 @@ function config.sourceFileList(flavor)
       if #entry.gameTypes > 0 then
         local directive, tokens = "AllowLoadGameType", entry.gameTypes
         local forever = config.flavorByName.Forever
-        if tokens[1] == forever.gameType and #tokens == 1 + #(forever.gameTypeAliases or {}) then
+        if tokens[1] == forever.gameType and #tokens == 1 then
           -- An all-unknown allow list passes on older clients, loading Forever over TBC.
           -- Exclude known legacy types instead. Deliberately do not exclude mainline.
           directive = "ExcludeLoadGameType"

@@ -65,6 +65,7 @@ local QUEST_EXTRA_ITTYPE = data:AddExtraItemTableType("Quest")
 local PRICE_EXTRA_ITTYPE = data:AddExtraItemTableType("Price")
 local SET_EXTRA_ITTYPE = data:AddExtraItemTableType("Set")
 
+local FOREVER_CONTENT = data:AddContentType("Forever", { 0.30, 0.50, 0.70, 1 })
 local VENDOR_CONTENT = data:AddContentType(AL["Vendor"], ATLASLOOT_DUNGEON_COLOR)
 local SET_CONTENT = data:AddContentType(AL["Sets"], ATLASLOOT_PVP_COLOR)
 --local WORLD_BOSS_CONTENT = data:AddContentType(AL["World Bosses"], ATLASLOOT_WORLD_BOSS_COLOR)
@@ -78,6 +79,66 @@ local GREEN = "|cff66cc33%s|r"
 local _RED = "|cffcc6666%s|r"
 local PURPLE = "|cff9900ff%s|r"
 --local WHIT = "|cffffffff%s|r"
+
+-----------------------------------------------------------------------
+-- Forever: Tarnished Undermine Real Vendor
+-----------------------------------------------------------------------
+local REAL_ID = 226404
+
+data["TarnishedUndermineReal"] = {
+	name = "Tarnished Undermine Reals",
+	ContentType = FOREVER_CONTENT,
+	LoadDifficulty = NORMAL_DIFF,
+	TableType = NORMAL_ITTYPE,
+	items = {
+		{
+			name = "Tarnished Undermine Real",
+			[NORMAL_DIFF] = {
+				-- Page 1: Column 1 (1 - 15)
+				{ 1,   272437, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 125 }, -- Adaptive Combat Assistant
+				{ 2,   272440, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 125 }, -- Defender's Grip Stabilizer
+				{ 3,   272439, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 125 }, -- Serenity Field
+				{ 4,   272438, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 125 }, -- Weakness Analyzer
+				{ 5,   272411, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 75 },  -- Arcanoweave Cloak
+				{ 6,   272413, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 75 },  -- Drape of Recovery
+				{ 7,   272414, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 75 },  -- Howler's Furs
+				{ 8,   272415, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 75 },  -- Stalwart Cloak
+				{ 9,   272407, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 75 },  -- Blessed Band of Light
+				{ 10,  272406, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 75 },  -- Channeler's Ring
+				{ 11,  272408, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 75 },  -- Cutthroat's Signet
+				{ 12,  272409, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 75 },  -- Ring of Awareness
+				{ 13,  272393, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Magician's Cord
+				{ 14,  272394, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Penitent's Cinch
+				{ 15,  272395, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Assassin's Waistguard
+
+				-- Page 1: Column 2 (16 - 30)
+				{ 16,  272398, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Caretaker's Cord
+				{ 17,  272401, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Elunite Cord
+				{ 18,  272396, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Shifter's Belt
+				{ 19,  272402, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Prophet's Waistcord
+				{ 20,  272397, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Ranger's Belt
+				{ 21,  272399, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Stormseeker's Girdle
+				{ 22,  272410, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Windseeker's Belt
+				{ 23,  272405, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Redeemer's Waistcord
+				{ 24,  272403, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Valiant's Waistguard
+				{ 25,  272404, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 100 }, -- Vindicator's Belt
+				{ 26,  272428, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 50 },  -- Enraged Idol
+				{ 27,  272427, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 50 },  -- Howling Idol
+				{ 28,  272429, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 50 },  -- Idol of Synthesis
+				{ 29,  272430, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 50 },  -- Swarming Idol
+				{ 30,  272436, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 50 },  -- Libram of Economy
+
+				-- Page 2 (101 - 106)
+				{ 101, 4164,   REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 15 },  -- Libram of Holy Alacrity / Holy Light V
+				{ 102, 272435, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 50 },  -- Libram of Law
+				{ 103, 272434, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 50 },  -- Sentinel's Libram
+				{ 104, 272433, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 50 },  -- Burning Totem
+				{ 105, 272431, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 50 },  -- Tidal Totem
+				{ 106, 228176, REAL_ID, [ATLASLOOT_IT_AMOUNT2] = 50 },  -- Totem of the Storm
+			},
+		},
+	},
+}
 
 data["TierSets"] = {
 	name = AL["Tier Sets"],

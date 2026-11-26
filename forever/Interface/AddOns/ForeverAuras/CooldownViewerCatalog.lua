@@ -55,9 +55,21 @@ local nativeRefreshQueued = false
 -- ForeverAuras: see CDMCatalog. True when the current catalog was built
 -- without the layout and a viewer frame now exists for an entry whose
 -- placement it does not know.
+-- ForeverAuras: also true for a viewer frame whose entry the catalog does not
+-- have at all (Astra's catalog review): once the timed rebuilds of an
+-- incomplete catalog are spent (GetCatalog), a cooldown the viewer shows
+-- later would otherwise stay unknown until a refresh event. Once per entry
+-- per episode (cdmLateEntries, cleared by a refresh event's rebuild), so a
+-- frame whose ID the category data never lists cannot start the rebuild
+-- loop again.
+Private.cdmLateEntries = {}
+function Private.CDMResetLateEntries()
+  wipe(Private.cdmLateEntries)
+end
 function Private.CDMCatalogStale()
   local catalog = Private.cdmCatalogForDebug and Private.cdmCatalogForDebug()
-  if not catalog or not (Private.cdmNoLayoutCatalogs and Private.cdmNoLayoutCatalogs[catalog]) then return false end
+  if not catalog then return false end
+  local noLayout = Private.cdmNoLayoutCatalogs and Private.cdmNoLayoutCatalogs[catalog] == true
   for _, name in ipairs(viewerNames) do
     local viewer = _G[name]
     local pool = viewer and viewer.itemFramePool
@@ -65,7 +77,11 @@ function Private.CDMCatalogStale()
       for frame in pool:EnumerateActive() do
         local id = Number(frame.cooldownID)
         local entry = id and catalog[id]
-        if entry and entry.displayed == nil then return true end
+        if entry and noLayout and entry.displayed == nil then return true end
+        if id and not entry and not Private.cdmLateEntries[id] then
+          Private.cdmLateEntries[id] = true
+          return true
+        end
       end
     end
   end
@@ -343,9 +359,61 @@ function Private.CDMFrames()
 end
 
 local rememberedKnown = {}
-function Private.CDMCatalog()
+-- ForeverAuras (1.3.10-dev.4/dev.5, the shapeshift captures): a refresh event means
+-- "this may have changed", not "everything has changed". The build reads the
+-- live data as before (every notification is honoured; nothing is skipped).
+-- Each entry keeps the client's info record and the spell its viewer frame
+-- shows, and the read is compared entry by entry with the standing catalog
+-- while it runs: when every entry reads exactly as before, the standing
+-- catalog is kept and no entry table is made; the triggers' resolved spell
+-- matches are keyed on the catalog table (CooldownViewerTrigger.lua), and
+-- that file decides separately which notifications may keep them. An entry
+-- with an unreadable field never compares equal, so a catalog built under
+-- secrecy is replaced as before.
+-- (dev.5, the dev.4 review) every field the matching reads is compared:
+-- CDMAuraSpellIDs reads spellID, overrideSpellID, overrideTooltipSpellID,
+-- linkedSpellID and linkedSpellIDs; ExactMatch the same; CDMIdentity those plus
+-- equipSlot and spellCategoryID; CDMEntryMatches equipSlot and spellCategoryID.
+local infoFields = {"spellID", "overrideSpellID", "overrideTooltipSpellID", "linkedSpellID", "equipSlot", "spellCategoryID"}
+local function SameList(a, b)
+  if a == b then return true end
+  if type(a) ~= "table" or type(b) ~= "table" or #a ~= #b then return false end
+  for i = 1, #a do
+    if a[i] ~= b[i] then return false end
+  end
+  return true
+end
+local function ListSecret(ids)
+  if type(ids) ~= "table" then return ids ~= nil and not Readable(ids) end
+  for i = 1, #ids do
+    if not Readable(ids[i]) then return true end
+  end
+  return false
+end
+local function FieldSecret(value)
+  return value ~= nil and not Readable(value)
+end
+local function InfoSecret(info)
+  if not Readable(info.isKnown) or ListSecret(info.linkedSpellIDs) then return true end
+  for i = 1, #infoFields do
+    if FieldSecret(info[infoFields[i]]) then return true end
+  end
+  return false
+end
+local function SameInfo(a, b)
+  if a == b then return true end
+  for i = 1, #infoFields do
+    local field = infoFields[i]
+    if Number(a[field]) ~= Number(b[field]) then return false end
+  end
+  return SameList(a.linkedSpellIDs, b.linkedSpellIDs)
+end
+-- The scan's per-entry values, kept in reused arrays so an unchanged read
+-- allocates nothing of its own; an id listed under two categories takes the
+-- later listing, as the plain build did.
+local scanSlot, scanIDs, scanInfos, scanCategories, scanPlacements, scanDisplayed, scanKnown, scanFrameSpells, scanSecret = {}, {}, {}, {}, {}, {}, {}, {}, {}
+function Private.CDMCatalog(previous)
   Private.cdmCatalogSawSecret = false
-  local catalog = {}
   local settings = _G.CooldownViewerSettings
   local provider = settings and settings.GetDataProvider and settings:GetDataProvider()
   provider = provider or _G.CooldownViewerDataProvider
@@ -366,21 +434,24 @@ function Private.CDMCatalog()
   -- Noted on the catalog itself (a weak set): the options window builds
   -- catalogs of its own, which must not clear the triggers' note.
   Private.cdmIncompleteCatalogs = Private.cdmIncompleteCatalogs or setmetatable({}, {__mode = "k"})
-  if (layout == nil or next(layout) == nil) and next(frames) == nil then Private.cdmIncompleteCatalogs[catalog] = true end
+  local incomplete = (layout == nil or next(layout) == nil) and next(frames) == nil
   -- ForeverAuras: without the layout, an entry's placement is known only
   -- through a viewer frame; one frame makes the catalog complete while the
   -- other entries stay unknown. Noted, so a frame arriving later for such an
   -- entry can invalidate the catalog (CDMCatalogStale, from the viewer's
   -- refresh hook) instead of its trigger staying empty until a refresh event.
   Private.cdmNoLayoutCatalogs = Private.cdmNoLayoutCatalogs or setmetatable({}, {__mode = "k"})
-  if layout == nil or next(layout) == nil then Private.cdmNoLayoutCatalogs[catalog] = true end
+  local noLayout = layout == nil or next(layout) == nil
   for _, category in pairs(Enum.CooldownViewerCategory) do
     if type(category) == "number" and category >= 0 then categories[category] = true end
   end
+  wipe(scanSlot)
+  local n, same = 0, previous ~= nil
   for category in pairs(categories) do
     for _, id in ipairs(C_CooldownViewer.GetCooldownViewerCategorySet(category, true) or {}) do
       if Number(id) then
         local info = C_CooldownViewer.GetCooldownViewerCooldownInfo(id)
+        Private.HitchCount("cdm: info read from client (catalog)")
         if info then
           local arranged = layout and layout[id]
           local placement = arranged and Number(arranged.category)
@@ -406,16 +477,68 @@ function Private.CDMCatalog()
             known = rememberedKnown[id]
             Private.cdmCatalogSawSecret = true
           end
-          catalog[id] = {
-            category = placement and placement >= 0 and placement or category,
-            sourceCategory = category,
-            displayed = displayed,
-            known = known,
-          }
+          local frame = frames[id]
+          local frameSpellRaw = frame and frame.GetSpellID and frame:GetSpellID()
+          local secret = InfoSecret(info) or FieldSecret(frameSpellRaw)
+          local slot = scanSlot[id]
+          if not slot then n = n + 1; slot = n; scanSlot[id] = slot end
+          scanIDs[slot], scanInfos[slot], scanCategories[slot], scanPlacements[slot] = id, info, category, placement
+          scanDisplayed[slot], scanKnown[slot], scanFrameSpells[slot], scanSecret[slot] = displayed, known, Number(frameSpellRaw), secret
+          if same then
+            -- (dev.17, Astra's live review, item C) the first reason the standing catalog
+            -- cannot be kept is counted by name, so a capture tells a readable change from
+            -- an entry that could not be compared (secret), without touching secret values.
+            local old = previous[id]
+            local why
+            if old == nil then why = "entry added"
+            elseif old.secret or secret then why = "uncomparable (secret field)"
+            elseif old.sourceCategory ~= category then why = "source category changed"
+            elseif old.category ~= (placement and placement >= 0 and placement or category) then why = "placement changed"
+            elseif old.displayed ~= displayed then why = "displayed changed"
+            elseif old.known ~= known then why = "known changed"
+            elseif old.frameSpell ~= Number(frameSpellRaw) then why = "frame spell changed"
+            elseif not SameInfo(old.info, info) then why = "info record changed"
+            end
+            if why then
+              same = false
+              Private.HitchCount("cdm catalog: replaced because " .. why)
+            end
+          end
         end
       end
     end
   end
+  if same then
+    local count = 0
+    for _ in pairs(previous) do count = count + 1 end
+    same = count == n
+    if not same then Private.HitchCount("cdm catalog: replaced because entry gone") end
+  end
+  if same then
+    for slot = 1, n do scanInfos[slot] = nil end
+    Private.cdmIncompleteCatalogs[previous] = incomplete or nil
+    Private.cdmNoLayoutCatalogs[previous] = noLayout or nil
+    Private.HitchCount("cdm catalog: unchanged, kept")
+    return previous
+  end
+  local catalog = {}
+  if incomplete then Private.cdmIncompleteCatalogs[catalog] = true end
+  if noLayout then Private.cdmNoLayoutCatalogs[catalog] = true end
+  for slot = 1, n do
+    local placement, category = scanPlacements[slot], scanCategories[slot]
+    catalog[scanIDs[slot]] = {
+      category = placement and placement >= 0 and placement or category,
+      sourceCategory = category,
+      displayed = scanDisplayed[slot],
+      known = scanKnown[slot],
+      info = scanInfos[slot],
+      frameSpell = scanFrameSpells[slot],
+      secret = scanSecret[slot] or nil,
+    }
+  end
+  -- The scan's references are not kept past the build.
+  for slot = 1, n do scanInfos[slot] = nil end
+  Private.HitchCount(previous and "cdm catalog: changed, replaced" or "cdm catalog: built")
   return catalog
 end
 
@@ -949,14 +1072,53 @@ function Private.PrintCDMDebug(id)
     if value == nil then return "nil" end
     if issecretvalue and issecretvalue(value) then return "<secret>" end
     if type(value) == "number" then return string.format("%.1f", value) end
+    if type(value) == "string" then return string.format("%q", value) end
     return tostring(value)
   end
   local function Say(...) print("|cff88ccffFA cdm|r " .. table.concat({...}, " ")) end
+  -- (dev.14/dev.15, Astra's reviews) every read of a frame, field or font string is an
+  -- observation: {status = "ok"|"secret"|"refused"|"none", value = <untouched>}. Status and
+  -- value are kept apart; a secret value is kept as it is (so it can still be handed to an
+  -- API that accepts it) and only described at the print boundary; nothing is inferred
+  -- from a refusal; a failed read never stops the next one.
+  local function Obs(ok, value)
+    if not ok then return {status = "refused"} end
+    if issecretvalue and issecretvalue(value) then return {status = "secret", value = value} end
+    return {status = "ok", value = value}
+  end
+  local NONE = {status = "none"}
+  local function Call(object, method, ...)
+    if object == nil then return NONE end
+    return Obs(pcall(function(...) return object[method](object, ...) end, ...))
+  end
+  local function Field(object, name)
+    if object == nil then return NONE end
+    return Obs(pcall(function() return object[name] end))
+  end
+  -- Prints an observation: the value when readable, otherwise its status.
+  local function Show(obs)
+    if obs.status ~= "ok" then return obs.status end
+    return Fmt(obs.value)
+  end
+  -- "present"/"absent" only from a readable lookup; otherwise the status.
+  local function Presence(obs)
+    if obs.status ~= "ok" then return obs.status end
+    return obs.value ~= nil and "present" or "absent"
+  end
+  local function Is(obs, value) return obs.status == "ok" and obs.value == value end
+  local function Table(obs) return obs.status == "ok" and type(obs.value) == "table" and obs.value or nil end
+  local function DurationKind(value)
+    local ok, isObj = pcall(function() return WeakAuras.IsDurationObject and WeakAuras.IsDurationObject(value) end)
+    if not ok then return "unclassifiable" end
+    if value == nil then return "nil" end
+    return isObj and "duration object" or ("other: " .. type(value))
+  end
   local data = id and WeakAuras.GetData(id)
   if not data then Say("no aura named", tostring(id)); return end
   Say(id, "loaded", Fmt(Private.loaded[id]), "auras secret", Fmt(C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret()),
     "combat", Fmt(InCombatLockdown()), "catalog incomplete", Fmt(Private.cdmCatalogForDebug and Private.cdmIncompleteCatalogs and Private.cdmIncompleteCatalogs[Private.cdmCatalogForDebug()] or false))
   local spellIDs, wanted = {}, {}
+  -- The live states first, before anything below rebuilds (the scratch update).
   for index, entry in ipairs(data.triggers or {}) do
     local trigger = entry.trigger
     if trigger and trigger.type == "cdm" then
@@ -970,6 +1132,20 @@ function Private.PrintCDMDebug(id)
           -- ForeverAuras: the Stack Count / Remaining Time filters' path: the
           -- applications the trigger read and whether the native gate decides.
           "stacks", Fmt(state.stacks), "nativeFilter", Fmt(state.cdmNativeRemaining))
+        -- (dev.13, Hoopester's report: icon but no timer text for a buff gained in
+        -- combat): where this state's timer text would come from.
+        local source = state.cdmCountdownSource
+        local sourceShown, sourceText = "none", "none"
+        if source then
+          local forbidden = Call(source, "IsForbidden")
+          if Is(forbidden, true) then sourceShown, sourceText = "forbidden", "forbidden"
+          else sourceShown, sourceText = Show(Call(source, "IsShown")), Show(Call(source, "GetText")) end
+        end
+        local record = state.cdmTextRecord
+        Say("trigger", index, "clone", string.format("%q", cloneId), "timer: durationObject", DurationKind(state.durationObject),
+          "countdown source", source and "present" or "absent", "shown", sourceShown, "text", sourceText,
+          "hooked times", Fmt(record and (record.duration ~= nil or record.barDuration ~= nil or record.raw ~= nil) or false),
+          "paused", Fmt(state.cdmNativePaused), "unit", Fmt(state.cdmAuraUnit))
         for _, sid in ipairs(state.cdmAuraRenderSpellIDs or {}) do spellIDs[sid] = true end
       end
       if count == 0 then Say("trigger", index, "has no states (table", Fmt(states ~= nil), ")") end
@@ -985,29 +1161,71 @@ function Private.PrintCDMDebug(id)
   for rankID in pairs(wanted) do ranks[#ranks + 1] = tostring(rankID) end
   table.sort(ranks)
   Say("spell ids", table.concat(list, ","), "ranks", table.concat(ranks, ","))
-  local frames = 0
+  -- Each viewer frame classified once: buff viewer, other viewer, or unclassified (its
+  -- parent or name could not be read). Unclassified frames are reported, not dropped.
+  local classified = {}
+  local buffFrames, unclassified = 0, 0
   for _, frame in pairs(Private.CDMFrames()) do
-    local record = observed[frame]
-    local parent = frame:GetParent()
-    local parentName = parent and parent.GetName and parent:GetName()
-    if parentName == "BuffIconCooldownViewer" or parentName == "BuffBarCooldownViewer" then
-      frames = frames + 1
-      local spellID = frame.GetSpellID and frame:GetSpellID()
-      local cdID = frame.cooldownID
-      local info = cdID ~= nil and not (issecretvalue and issecretvalue(cdID)) and C_CooldownViewer.GetCooldownViewerCooldownInfo(cdID)
-      Say("viewer frame", Fmt(parentName), "spell", Fmt(spellID), "api spell", Fmt(info and info.spellID), "api override", Fmt(info and info.overrideSpellID),
-        "recorded spell", Fmt(record and record.spellID), "cooldownID", Fmt(frame.cooldownID),
-        "isActive", Fmt(frame.isActive), "instance", Fmt(frame.auraInstanceID), "cached", Fmt(frame.auraDataCached ~= nil),
-        "unit", Fmt(frame.auraDataUnit), "shown", Fmt(frame:IsShown()), "stampReadable", Fmt(record and record.auraReadable))
+    local parent = Call(frame, "GetParent")
+    local name = Table(parent) and Call(parent.value, "GetName") or parent
+    local kind
+    if name.status ~= "ok" then kind = "unclassified (" .. name.status .. ")"; unclassified = unclassified + 1
+    elseif name.value == "BuffIconCooldownViewer" or name.value == "BuffBarCooldownViewer" then kind = "buff"; buffFrames = buffFrames + 1
+    else kind = "other" end
+    classified[frame] = {kind = kind, name = name}
+  end
+  for frame, class in pairs(classified) do
+    if class.kind ~= "other" then
+      local record = observed[frame]
+      local cdID = Field(frame, "cooldownID")
+      local info = Is(cdID, cdID.value) and type(cdID.value) == "number" and C_CooldownViewer.GetCooldownViewerCooldownInfo(cdID.value) or nil
+      Say("viewer frame", class.kind == "buff" and Fmt(class.name.value) or class.kind, "spell", Show(Call(frame, "GetSpellID")),
+        "api spell", Fmt(info and info.spellID), "api override", Fmt(info and info.overrideSpellID),
+        "recorded spell", Fmt(record and record.spellID), "cooldownID", Show(cdID),
+        "isActive", Show(Field(frame, "isActive")), "instance", Show(Field(frame, "auraInstanceID")), "cached", Presence(Field(frame, "auraDataCached")),
+        "unit", Show(Field(frame, "auraDataUnit")), "shown", Show(Call(frame, "IsShown")), "stampReadable", Fmt(record and record.auraReadable))
     end
   end
-  Say("buff viewer frames", frames)
+  Say("buff viewer frames", buffFrames, "unclassified frames", unclassified)
+  -- (dev.13) the timing APIs this client offers, and what GetAuraDuration says for each active buff frame
+  Say("timing APIs: GetAuraDuration", Fmt(C_UnitAuras and C_UnitAuras.GetAuraDuration ~= nil), "CreateDuration", Fmt(C_DurationUtil and C_DurationUtil.CreateDuration ~= nil),
+    "IsDurationObject", Fmt(WeakAuras.IsDurationObject ~= nil))
+  for frame, class in pairs(classified) do
+    if class.kind == "buff" and Is(Field(frame, "isActive"), true) then
+      -- Each observation on its own; the instance is read once, under guard, and handed to the
+      -- API as it is (a secret instance is a permitted argument); a refused read is not asked.
+      local unit, instance = Field(frame, "auraDataUnit"), Field(frame, "auraInstanceID")
+      local answer
+      if not (C_UnitAuras and C_UnitAuras.GetAuraDuration) then answer = "API missing"
+      elseif unit.status ~= "ok" then answer = "unit " .. unit.status
+      elseif unit.value ~= "player" and unit.value ~= "target" then answer = "unit not player/target"
+      elseif instance.status == "refused" then answer = "instance refused, not asked"
+      else
+        local ok, duration = pcall(C_UnitAuras.GetAuraDuration, unit.value, instance.value)
+        answer = ok and DurationKind(duration) or ("refused: " .. tostring(duration))
+      end
+      local cooldown = Field(frame, "Cooldown")
+      if cooldown.status == "ok" and cooldown.value == nil then cooldown = Field(frame, "cooldown") end
+      local numbersText, hiddenText, shownText
+      if Table(cooldown) then
+        local numbers = Call(cooldown.value, "GetCountdownFontString")
+        numbersText = Presence(numbers)
+        hiddenText = Show(Call(cooldown.value, "GetHideCountdownNumbers"))
+        shownText = Table(numbers) and Show(Call(numbers.value, "IsShown")) or ("unavailable (" .. numbersText .. ")")
+      else
+        local why = cooldown.status == "ok" and "absent" or cooldown.status
+        numbersText, hiddenText, shownText = "cooldown " .. why, "unavailable", "unavailable"
+      end
+      Say("viewer frame cooldownID", Show(Field(frame, "cooldownID")), "GetAuraDuration", answer, "countdown numbers", numbersText,
+        "numbers hidden", hiddenText, "numbers shown", shownText)
+    end
+  end
   local catalog = Private.CDMCatalog and Private.cdmCatalogForDebug and Private.cdmCatalogForDebug()
-  for _, frame in pairs(Private.CDMFrames()) do
-    local cdID = frame.cooldownID
-    local entry = catalog and cdID ~= nil and not (issecretvalue and issecretvalue(cdID)) and catalog[cdID]
-    if entry and (frame.isActive == true) then
-      Say("catalog entry", Fmt(cdID), "known", Fmt(entry.known), "displayed", Fmt(entry.displayed), "category", Fmt(entry.category))
+  for frame in pairs(classified) do
+    local cdID = Field(frame, "cooldownID")
+    local entry = catalog and Is(cdID, cdID.value) and cdID.value ~= nil and catalog[cdID.value]
+    if entry and Is(Field(frame, "isActive"), true) then
+      Say("catalog entry", Fmt(cdID.value), "known", Fmt(entry.known), "displayed", Fmt(entry.displayed), "category", Fmt(entry.category))
     end
   end
   for index, entry in ipairs(data.triggers or {}) do
@@ -1027,7 +1245,7 @@ function Private.PrintCDMDebug(id)
     end
   end
   -- The trigger's own update, run now on a scratch table: what it would
-  -- produce at this moment, state by state.
+  -- produce at this moment, state by state (the live states were printed above).
   for index, entry in ipairs(data.triggers or {}) do
     local trigger = entry.trigger
     if trigger and trigger.type == "cdm" and Private.CDMSpellQueries and Private.ExecEnv.UpdateCDMSelectionList then
@@ -1042,7 +1260,8 @@ function Private.PrintCDMDebug(id)
           n = n + 1
           Say("trigger", index, "would give", string.format("%q", cloneId), "show", Fmt(state.show), "auraActive", Fmt(state.auraActive),
             "nativeShow", Fmt(state.cdmNativeShow), "progress", Fmt(state.progressType), "duration", Fmt(state.duration), "expires", Fmt(state.expirationTime),
-            "cooldownID", Fmt(state.cooldownID), "buff", Fmt(state.cdmBuff), "unit", Fmt(state.cdmAuraUnit))
+            "cooldownID", Fmt(state.cooldownID), "buff", Fmt(state.cdmBuff), "unit", Fmt(state.cdmAuraUnit),
+            "durationObject now", DurationKind(state.durationObject), "countdown source now", state.cdmCountdownSource and "present" or "absent")
         end
         if n == 0 then Say("trigger", index, "would give no states") end
       end
@@ -1059,27 +1278,28 @@ function Private.PrintCDMDebug(id)
     Say("player aura", index, "spell", Fmt(sid), Fmt(aura.name), "instance", Fmt(aura.auraInstanceID), "duration", Fmt(aura.duration),
       "expires", Fmt(aura.expirationTime) .. match)
   end
-  Say("direct read found", found)
+  Say("direct read found (HELPFUL|PLAYER on the player only)", found)
   local harm = {}
   for rankID in pairs(wanted) do
     local ok, result = pcall(C_Spell.IsSpellHarmful, rankID)
-    harm[#harm + 1] = tostring(rankID) .. "=" .. (ok and Fmt(result) or "err")
+    harm[#harm + 1] = tostring(rankID) .. "=" .. (ok and Fmt(result) or "refused")
   end
-  Say("IsSpellHarmful", table.concat(harm, " "), "targets enemy", Fmt(Private.CDMSpellsTargetEnemy(ranks)), "target exists", Fmt(UnitExists("target")))
+  Say("IsSpellHarmful (spell classification, not the applied aura)", table.concat(harm, " "), "targets enemy", Fmt(Private.CDMSpellsTargetEnemy(ranks)), "target exists", Fmt(UnitExists("target")))
   -- ForeverAuras: the display side of the native filter path (CDMAuraProgress):
   -- for the display and each clone, whether a show gate hides it, whether a
   -- timer slot with filter clips was built and the filters it was asked for.
   local function SayRegion(label, region)
     if not region then return end
-    local gate = region.nativeShowGate
-    local native = region.cdmAuraTimer
-    local window = region.cdmRemainingWindow
-    local stacks = window and window.stacks
-    Say(label, "type", Fmt(region.regionType), "shown", Fmt(region:IsShown()), "askedAlpha", Fmt(region.requestedAlpha),
-      "gate", gate and (Fmt(gate.mode) .. (gate.hide and " hide" or "")) or "none",
-      "slot", native and ("yes button " .. Fmt(native.button ~= nil) .. " clips " .. Fmt(native.filterClips and #native.filterClips or 0)) or "none",
-      "filterWanted", Fmt(region.cdmFilterWanted), "stackFilter", stacks and (Fmt(stacks.kind) .. " " .. Fmt(stacks.n)) or "none",
-      "timeFilters", Fmt(window and (window.remaining or window.elapsed) ~= nil))
+    local gate = Field(region, "nativeShowGate")
+    local native = Field(region, "cdmAuraTimer")
+    local window = Field(region, "cdmRemainingWindow")
+    local stacks = Table(window) and Field(window.value, "stacks") or NONE
+    local gateText = Table(gate) and (Fmt(gate.value.mode) .. (gate.value.hide and " hide" or "")) or (gate.status == "ok" and "none" or gate.status)
+    local slotText = Table(native) and ("yes button " .. Fmt(native.value.button ~= nil) .. " clips " .. Fmt(native.value.filterClips and #native.value.filterClips or 0)) or (native.status == "ok" and "none" or native.status)
+    local stackText = Table(stacks) and (Fmt(stacks.value.kind) .. " " .. Fmt(stacks.value.n)) or (stacks.status == "ok" and "none" or stacks.status)
+    local timeText = Table(window) and Fmt((window.value.remaining or window.value.elapsed) ~= nil) or (window.status == "ok" and "false" or window.status)
+    Say(label, "type", Show(Field(region, "regionType")), "shown", Show(Call(region, "IsShown")), "askedAlpha", Show(Field(region, "requestedAlpha")),
+      "gate", gateText, "slot", slotText, "filterWanted", Show(Field(region, "cdmFilterWanted")), "stackFilter", stackText, "timeFilters", timeText)
   end
   SayRegion("display", WeakAuras.GetRegion(id))
   for cloneId, region in pairs(Private.clones[id] or {}) do SayRegion("clone " .. string.format("%q", cloneId), region) end

@@ -36,8 +36,12 @@ function QuestieQuestFixes:LoadFactionFixes()
         [113] = { -- Insect Part Analysis
             [questKeys.nextQuestInChain] = 32,
         },
+        [652] = { -- Breaking the Keystone
+            [questKeys.nextQuestInChain] = 688,
+        },
         [687] = { -- Theldurin the Lost
             [questKeys.startedBy] = {{2787}},
+            [questKeys.preQuestSingle] = {688},
         },
         [709] = { -- Solution to Doom
             [questKeys.nextQuestInChain] = 728,
@@ -62,6 +66,9 @@ function QuestieQuestFixes:LoadFactionFixes()
         },
         [2861] = { -- Tabetha's Task
             [questKeys.startedBy] = {{4568, 5885}},
+        },
+        [2945] = { -- Grime-Encrusted Ring
+            [questKeys.nextQuestInChain] = 2949,
         },
         [2954] = { -- The Stone Watcher
             [questKeys.nextQuestInChain] = 2967,
@@ -326,8 +333,12 @@ function QuestieQuestFixes:LoadFactionFixes()
         [113] = { -- Insect Part Analysis
             [questKeys.nextQuestInChain] = 162,
         },
+        [652] = { -- Breaking the Keystone
+            [questKeys.nextQuestInChain] = 653,
+        },
         [687] = { -- Theldurin the Lost
             [questKeys.startedBy] = {{2786}},
+            [questKeys.preQuestSingle] = {653},
         },
         [709] = { -- Solution to Doom
             [questKeys.nextQuestInChain] = 727,
@@ -352,6 +363,9 @@ function QuestieQuestFixes:LoadFactionFixes()
         },
         [2861] = { -- Tabetha's Task
             [questKeys.startedBy] = {{5144, 5497}},
+        },
+        [2945] = { -- Grime-Encrusted Ring
+            [questKeys.nextQuestInChain] = 2947,
         },
         [2954] = { -- The Stone Watcher
             [questKeys.nextQuestInChain] = 2977,

@@ -4,6 +4,7 @@
 local _, GQ = ...
 GQ.Data = GQ.Data or {}
 
+
 GQ.Data.vendorCost = {}
 GQ.Data.vendorCost[85] = { copper = 62 }
 GQ.Data.vendorCost[193] = { copper = 48 }
@@ -449,13 +450,6 @@ GQ.Data.vendorCost[223073] = { copper = 88480 }
 GQ.Data.vendorCost[223074] = { copper = 101548 }
 GQ.Data.vendorCost[223075] = { copper = 83052 }
 GQ.Data.vendorCost[223078] = { copper = 99535 }
-GQ.Data.vendorCost[226801] = { copper = 125098 }
-GQ.Data.vendorCost[226803] = { copper = 129325 }
-GQ.Data.vendorCost[226804] = { copper = 172589 }
-GQ.Data.vendorCost[226930] = { copper = 49928 }
-GQ.Data.vendorCost[226931] = { copper = 101344 }
-GQ.Data.vendorCost[226932] = { copper = 135617 }
-GQ.Data.vendorCost[226935] = { copper = 102807 }
 GQ.Data.vendorCost[227042] = { copper = 65791 }
 GQ.Data.vendorCost[227043] = { copper = 66027 }
 GQ.Data.vendorCost[227044] = { copper = 63647 }
@@ -713,220 +707,1837 @@ GQ.Data.vendorCost[277091] = { copper = 659 }
 GQ.Data.vendorCost[287063] = { copper = 3612, sellers = { ["Frederick Stover"] = 3612, ["Kuna Thunderhorn"] = 3802, ["Landria"] = 3802, ["Railee Thriceforged"] = 3612, ["Rallic Finn"] = 3802 } }
 
 GQ.Data.questChain = {}
+GQ.Data.questChain[270111] = { {7845, "Kidnapped Elder Torntusk!"}, {7846, "Recover the Key!"}, {7847, "Return to Primal Torntusk"} }
+GQ.Data.questChain[9655] = { {2879, "The Stave of Equinex"}, {2942, "The Morrow Stone"} }
+GQ.Data.questChain[9636] = { {2872, "Stoley's Debt"}, {2873, "Stoley's Shipment"}, {2874, "Deliver to MacKinley"} }
+GQ.Data.questChain[9531] = { {2861, "Tabetha's Task"}, {2846, "Tiara of the Deep"} }
+GQ.Data.questChain[7329] = { {1505, "Veteran Uzzek"}, {1498, "Path of Defense"}, {1502, "Thun'grim Firegaze"}, {1503, "Forged Steel"} }
+GQ.Data.questChain[6789] = { {1375, "Khan Shaka"}, {1381, "Khan Hratha"} }
+GQ.Data.questChain[4548] = { {665, "Sunken Treasure"}, {666, "Sunken Treasure"} }
+GQ.Data.questChain[3269] = { {380, "Night Web's Hollow"}, {381, "The Scarlet Crusade"} }
+GQ.Data.questChain[3268] = { {380, "Night Web's Hollow"}, {381, "The Scarlet Crusade"} }
+GQ.Data.questChain[272186] = { {93594, "Word of the Woods"}, {93404, "Rot and Regret"} }
+GQ.Data.questChain[272187] = { {93594, "Word of the Woods"}, {93404, "Rot and Regret"} }
+GQ.Data.questChain[60] = 1
+GQ.Data.questChain[22002] = { Alliance = { {84152, "An Earnest Proposition"}, {84168, "Just Compensation"} }, Horde = { {84159, "An Earnest Proposition"}, {84175, "Just Compensation"} } }
+GQ.Data.questChain[22008] = { Alliance = { {84152, "An Earnest Proposition"}, {84168, "Just Compensation"}, {84184, "Anthion's Parting Words"} }, Horde = { {84159, "An Earnest Proposition"}, {84175, "Just Compensation"}, {84191, "Anthion's Parting Words"} } }
+GQ.Data.questChain[22011] = { Alliance = { {84148, "An Earnest Proposition"} }, Horde = { {84156, "An Earnest Proposition"} } }
+GQ.Data.questChain[22013] = { Alliance = { {84148, "An Earnest Proposition"}, {84164, "Just Compensation"}, {84180, "Anthion's Parting Words"}, {84196, "Saving the Best for Last"} }, Horde = { {84156, "An Earnest Proposition"}, {84172, "Just Compensation"}, {84188, "Anthion's Parting Words"}, {84204, "Saving the Best for Last"} } }
+GQ.Data.questChain[22060] = { Alliance = { {84148, "An Earnest Proposition"}, {84164, "Just Compensation"}, {84180, "Anthion's Parting Words"}, {84196, "Saving the Best for Last"} }, Horde = { {84156, "An Earnest Proposition"}, {84172, "Just Compensation"}, {84188, "Anthion's Parting Words"}, {84204, "Saving the Best for Last"} } }
+GQ.Data.questChain[22061] = { Alliance = { {84148, "An Earnest Proposition"}, {84164, "Just Compensation"}, {84180, "Anthion's Parting Words"} }, Horde = { {84156, "An Earnest Proposition"}, {84172, "Just Compensation"}, {84188, "Anthion's Parting Words"} } }
+GQ.Data.questChain[22069] = { Alliance = { {84149, "An Earnest Proposition"}, {84165, "Just Compensation"}, {84181, "Anthion's Parting Words"}, {84197, "Saving the Best for Last"} }, Horde = { {84157, "An Earnest Proposition"}, {84173, "Just Compensation"}, {84189, "Anthion's Parting Words"}, {84205, "Saving the Best for Last"} } }
+GQ.Data.questChain[22077] = { Alliance = { {84153, "An Earnest Proposition"}, {84169, "Just Compensation"} }, Horde = { {84161, "An Earnest Proposition"}, {84177, "Just Compensation"} } }
+GQ.Data.questChain[22096] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"} } }
+GQ.Data.questChain[22098] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"} } }
+GQ.Data.questChain[22099] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"} } }
+GQ.Data.questChain[22100] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"} } }
+GQ.Data.questChain[22101] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"} } }
+GQ.Data.questChain[61] = 1
+GQ.Data.questChain[79] = 1
 GQ.Data.questChain[80] = { {5261, "Eagan Peltskinner"}, {33, "Wolves Across the Border"} }
+GQ.Data.questChain[710] = 1
+GQ.Data.questChain[719] = 1
 GQ.Data.questChain[744] = { {48, "Sweet Amber"}, {49, "Sweet Amber"}, {50, "Sweet Amber"}, {51, "Sweet Amber"}, {53, "Sweet Amber"} }
+GQ.Data.questChain[860] = 1
+GQ.Data.questChain[983] = 1
+GQ.Data.questChain[1008] = 1
 GQ.Data.questChain[1009] = { {419, "The Lost Pilot"}, {417, "A Pilot's Revenge"} }
+GQ.Data.questChain[1010] = { {317, "Stocking Jetsteam"}, {318, "Evershine"}, {319, "A Favor for Evershine"}, {320, "Return to Bellowfiz"} }
+GQ.Data.questChain[1011] = { {317, "Stocking Jetsteam"}, {318, "Evershine"}, {319, "A Favor for Evershine"}, {320, "Return to Bellowfiz"} }
+GQ.Data.questChain[1116] = { {1024, "Raene's Cleansing"}, {1026, "Raene's Cleansing"}, {1027, "Raene's Cleansing"}, {1028, "Raene's Cleansing"}, {1055, "Raene's Cleansing"}, {1029, "Raene's Cleansing"}, {1030, "Raene's Cleansing"}, {1045, "Raene's Cleansing"}, {1046, "Raene's Cleansing"} }
+GQ.Data.questChain[1154] = 1
+GQ.Data.questChain[1159] = 1
+GQ.Data.questChain[1161] = 1
+GQ.Data.questChain[1171] = { {40, "A Fishy Peril"}, {35, "Further Concerns"}, {37, "Find the Lost Guards"}, {45, "Discover Rolf's Fate"}, {71, "Report to Thomas"}, {39, "Deliver Thomas' Report"}, {59, "Cloth and Leather Armor"} }
+GQ.Data.questChain[1172] = 1
+GQ.Data.questChain[1173] = 1
+GQ.Data.questChain[1182] = 1
+GQ.Data.questChain[1183] = 1
+GQ.Data.questChain[1264] = 1
+GQ.Data.questChain[1270] = 1
+GQ.Data.questChain[1275] = 1
+GQ.Data.questChain[1276] = { {20, "Blackrock Menace"}, {19, "Tharil'zun"} }
+GQ.Data.questChain[1282] = { {95, "Sven's Revenge"}, {230, "Sven's Camp"}, {262, "The Shadowy Figure"}, {265, "The Shadowy Search Continues"}, {266, "Inquire at the Inn"}, {453, "Finding the Shadowy Figure"}, {268, "Return to Sven"}, {323, "Proving Your Worth"}, {269, "Seeking Wisdom"}, {270, "The Doomed Fleet"}, {321, "Lightforge Iron"}, {324, "The Lost Ingots"}, {322, "Blessed Arm"}, {325, "Armed and Ready"}, {55, "Morbent Fel"} }
+GQ.Data.questChain[1302] = 1
+GQ.Data.questChain[1303] = 1
+GQ.Data.questChain[1304] = 1
+GQ.Data.questChain[1306] = 1
+GQ.Data.questChain[1310] = 1
+GQ.Data.questChain[1317] = 1
+GQ.Data.questChain[1319] = { {124, "A Baying of Gnolls"}, {126, "Howling in the Hills"} }
+GQ.Data.questChain[1359] = { {85, "Lost Necklace"}, {86, "Pie for Billy"}, {84, "Back to Billy"}, {87, "Goldtooth"} }
+GQ.Data.questChain[1360] = 1
 GQ.Data.questChain[1383] = { {752, "A Humble Task"}, {753, "A Humble Task"}, {755, "Rites of the Earthmother"}, {757, "Rite of Strength"} }
+GQ.Data.questChain[1436] = 0
+GQ.Data.questChain[1449] = 1
+GQ.Data.questChain[1479] = 0
+GQ.Data.questChain[1480] = { {12, "The People's Militia"}, {13, "The People's Militia"}, {14, "The People's Militia"} }
+GQ.Data.questChain[1547] = { {173, "Worgen in the Woods"}, {221, "Worgen in the Woods"}, {222, "Worgen in the Woods"}, {223, "Worgen in the Woods"} }
+GQ.Data.questChain[1557] = 1
+GQ.Data.questChain[1561] = 1
 GQ.Data.questChain[1566] = { {12, "The People's Militia"}, {13, "The People's Militia"}, {14, "The People's Militia"} }
+GQ.Data.questChain[1832] = 0
+GQ.Data.questChain[1893] = 1
+GQ.Data.questChain[2000] = { {225, "The Weathered Grave"}, {227, "Morgan Ladimore"}, {228, "Mor'Ladim"}, {229, "The Daughter Who Lived"}, {231, "A Daughter's Love"} }
+GQ.Data.questChain[2032] = 1
+GQ.Data.questChain[2033] = 1
+GQ.Data.questChain[2036] = 1
+GQ.Data.questChain[2037] = 1
 GQ.Data.questChain[2041] = { {155, "The Defias Brotherhood"}, {166, "The Defias Brotherhood"} }
+GQ.Data.questChain[2042] = { {155, "The Defias Brotherhood"}, {166, "The Defias Brotherhood"} }
 GQ.Data.questChain[2043] = { {66, "The Legend of Stalvan"}, {67, "The Legend of Stalvan"}, {68, "The Legend of Stalvan"}, {69, "The Legend of Stalvan"}, {70, "The Legend of Stalvan"}, {72, "The Legend of Stalvan"}, {74, "The Legend of Stalvan"}, {75, "The Legend of Stalvan"}, {78, "The Legend of Stalvan"}, {79, "The Legend of Stalvan"}, {80, "The Legend of Stalvan"}, {97, "The Legend of Stalvan"}, {98, "The Legend of Stalvan"} }
+GQ.Data.questChain[2044] = { {66, "The Legend of Stalvan"}, {67, "The Legend of Stalvan"}, {68, "The Legend of Stalvan"}, {69, "The Legend of Stalvan"}, {70, "The Legend of Stalvan"}, {72, "The Legend of Stalvan"}, {74, "The Legend of Stalvan"}, {75, "The Legend of Stalvan"}, {78, "The Legend of Stalvan"}, {79, "The Legend of Stalvan"}, {80, "The Legend of Stalvan"}, {97, "The Legend of Stalvan"}, {98, "The Legend of Stalvan"} }
+GQ.Data.questChain[2047] = 1
+GQ.Data.questChain[2048] = 1
+GQ.Data.questChain[2074] = 1
+GQ.Data.questChain[2089] = 1
 GQ.Data.questChain[2137] = { {752, "A Humble Task"}, {753, "A Humble Task"}, {755, "Rites of the Earthmother"}, {757, "Rite of Strength"} }
+GQ.Data.questChain[2172] = 1
 GQ.Data.questChain[2186] = { {15, "Investigate Echo Ridge"}, {21, "Skirmish at Echo Ridge"} }
 GQ.Data.questChain[2218] = { {419, "The Lost Pilot"}, {417, "A Pilot's Revenge"} }
+GQ.Data.questChain[2230] = 1
+GQ.Data.questChain[2231] = 1
 GQ.Data.questChain[2237] = { {40, "A Fishy Peril"}, {35, "Further Concerns"}, {37, "Find the Lost Guards"}, {45, "Discover Rolf's Fate"}, {71, "Report to Thomas"}, {39, "Deliver Thomas' Report"}, {59, "Cloth and Leather Armor"} }
+GQ.Data.questChain[2238] = { {239, "Westbrook Garrison Needs Help!"}, {11, "Riverpaw Gnoll Bounty"} }
+GQ.Data.questChain[2240] = 1
+GQ.Data.questChain[2249] = { {239, "Westbrook Garrison Needs Help!"}, {11, "Riverpaw Gnoll Bounty"} }
+GQ.Data.questChain[2263] = { {463, "The Greenwarden"}, {276, "Tramping Paws"}, {277, "Fire Taboo"}, {275, "Blisters on the Land"} }
+GQ.Data.questChain[2326] = 1
+GQ.Data.questChain[2545] = { {469, "Daily Delivery"}, {484, "Young Crocolisk Skins"}, {471, "Apprentice's Duties"} }
+GQ.Data.questChain[2547] = 1
+GQ.Data.questChain[2571] = 1
+GQ.Data.questChain[2690] = { {3903, "Milly Osworth"}, {3904, "Milly's Harvest"}, {3905, "Grape Manifest"} }
 GQ.Data.questChain[2691] = { {15, "Investigate Echo Ridge"}, {21, "Skirmish at Echo Ridge"} }
+GQ.Data.questChain[2694] = { {869, "Raptor Thieves"}, {3281, "Stolen Silver"} }
+GQ.Data.questChain[2805] = 1
+GQ.Data.questChain[2817] = 1
+GQ.Data.questChain[2818] = 1
+GQ.Data.questChain[2900] = 1
+GQ.Data.questChain[2902] = { {173, "Worgen in the Woods"}, {221, "Worgen in the Woods"}, {222, "Worgen in the Woods"}, {223, "Worgen in the Woods"} }
+GQ.Data.questChain[2903] = 1
+GQ.Data.questChain[2904] = 1
+GQ.Data.questChain[2905] = 1
+GQ.Data.questChain[2906] = 1
+GQ.Data.questChain[2907] = { {250, "A Dark Threat Looms"}, {199, "A Dark Threat Looms"}, {161, "A Dark Threat Looms"}, {274, "A Dark Threat Looms"}, {278, "A Dark Threat Looms"}, {280, "A Dark Threat Looms"}, {283, "A Dark Threat Looms"} }
+GQ.Data.questChain[2908] = { {250, "A Dark Threat Looms"}, {199, "A Dark Threat Looms"}, {161, "A Dark Threat Looms"}, {274, "A Dark Threat Looms"}, {278, "A Dark Threat Looms"}, {280, "A Dark Threat Looms"}, {283, "A Dark Threat Looms"} }
+GQ.Data.questChain[2910] = { {124, "A Baying of Gnolls"}, {126, "Howling in the Hills"} }
+GQ.Data.questChain[2913] = 1
+GQ.Data.questChain[2916] = 1
+GQ.Data.questChain[2917] = 1
 GQ.Data.questChain[2933] = { {434, "The Attack!"}, {394, "The Head of the Beast"}, {395, "Brotherhood's End"}, {396, "An Audience with the King"} }
 GQ.Data.questChain[2943] = { {288, "The Third Fleet"}, {289, "The Cursed Crew"}, {290, "Lifting the Curse"}, {292, "The Eye of Paleth"}, {293, "Cleansing the Eye"} }
 GQ.Data.questChain[2949] = { {279, "Claws from the Deep"}, {281, "Reclaiming Goods"}, {284, "The Search Continues"}, {285, "Search More Hovels"}, {286, "Return the Statuette"} }
 GQ.Data.questChain[2950] = { {279, "Claws from the Deep"}, {281, "Reclaiming Goods"}, {284, "The Search Continues"}, {285, "Search More Hovels"}, {286, "Return the Statuette"} }
 GQ.Data.questChain[2953] = { {95, "Sven's Revenge"}, {230, "Sven's Camp"}, {262, "The Shadowy Figure"}, {265, "The Shadowy Search Continues"}, {266, "Inquire at the Inn"}, {453, "Finding the Shadowy Figure"}, {268, "Return to Sven"}, {323, "Proving Your Worth"}, {269, "Seeking Wisdom"}, {270, "The Doomed Fleet"}, {321, "Lightforge Iron"}, {324, "The Lost Ingots"}, {322, "Blessed Arm"}, {325, "Armed and Ready"}, {55, "Morbent Fel"} }
+GQ.Data.questChain[2954] = { {95, "Sven's Revenge"}, {230, "Sven's Camp"}, {262, "The Shadowy Figure"}, {265, "The Shadowy Search Continues"}, {266, "Inquire at the Inn"}, {453, "Finding the Shadowy Figure"}, {268, "Return to Sven"}, {323, "Proving Your Worth"}, {269, "Seeking Wisdom"}, {270, "The Doomed Fleet"}, {321, "Lightforge Iron"}, {324, "The Lost Ingots"}, {322, "Blessed Arm"}, {325, "Armed and Ready"}, {55, "Morbent Fel"} }
+GQ.Data.questChain[3070] = 1
+GQ.Data.questChain[3071] = { {427, "At War With The Scarlet Crusade"}, {370, "At War With The Scarlet Crusade"}, {371, "At War With The Scarlet Crusade"}, {372, "At War With The Scarlet Crusade"} }
+GQ.Data.questChain[3079] = 1
+GQ.Data.questChain[3103] = 1
+GQ.Data.questChain[3151] = 1
+GQ.Data.questChain[3152] = 1
+GQ.Data.questChain[3153] = 1
+GQ.Data.questChain[3154] = { {436, "Ironband's Excavation"}, {297, "Gathering Idols"} }
+GQ.Data.questChain[3158] = 1
+GQ.Data.questChain[3160] = 1
+GQ.Data.questChain[3161] = 1
+GQ.Data.questChain[3166] = 1
+GQ.Data.questChain[3209] = { {473, "Report to Captain Stoutfist"}, {464, "War Banners"}, {465, "Nek'rosh's Gambit"}, {474, "Defeat Nek'rosh"} }
+GQ.Data.questChain[3216] = 1
+GQ.Data.questChain[3217] = 1
 GQ.Data.questChain[3235] = { {440, "The Engraved Ring"}, {441, "Raleigh and the Undercity"}, {530, "A Husband's Revenge"} }
+GQ.Data.questChain[3267] = { {380, "Night Web's Hollow"}, {381, "The Scarlet Crusade"} }
+GQ.Data.questChain[3270] = 1
+GQ.Data.questChain[3272] = 1
+GQ.Data.questChain[3273] = 1
+GQ.Data.questChain[3274] = 1
 GQ.Data.questChain[3275] = { {363, "Rude Awakening"}, {364, "The Mindless Ones"} }
 GQ.Data.questChain[3276] = { {380, "Night Web's Hollow"}, {381, "The Scarlet Crusade"}, {382, "The Red Messenger"} }
+GQ.Data.questChain[3277] = { {380, "Night Web's Hollow"}, {381, "The Scarlet Crusade"}, {382, "The Red Messenger"} }
+GQ.Data.questChain[3324] = 1
+GQ.Data.questChain[3344] = { {136, "Captain Sander's Hidden Treasure"}, {138, "Captain Sander's Hidden Treasure"}, {139, "Captain Sander's Hidden Treasure"}, {140, "Captain Sander's Hidden Treasure"} }
+GQ.Data.questChain[3400] = 1
+GQ.Data.questChain[3431] = 1
+GQ.Data.questChain[3435] = 1
+GQ.Data.questChain[3437] = 1
+GQ.Data.questChain[3439] = 1
 GQ.Data.questChain[3440] = { {355, "Speak with Sevren"}, {408, "The Family Crypt"} }
+GQ.Data.questChain[3442] = { {367, "A New Plague"}, {368, "A New Plague"}, {369, "A New Plague"} }
+GQ.Data.questChain[3444] = 1
+GQ.Data.questChain[3445] = { {427, "At War With The Scarlet Crusade"}, {370, "At War With The Scarlet Crusade"}, {371, "At War With The Scarlet Crusade"}, {372, "At War With The Scarlet Crusade"} }
 GQ.Data.questChain[3446] = { {355, "Speak with Sevren"}, {408, "The Family Crypt"} }
+GQ.Data.questChain[3447] = 1
+GQ.Data.questChain[3449] = 1
+GQ.Data.questChain[3450] = 1
 GQ.Data.questChain[3451] = { {447, "A Recipe For Death"}, {450, "A Recipe For Death"}, {451, "A Recipe For Death"} }
 GQ.Data.questChain[3452] = { {477, "Border Crossings"}, {478, "Maps and Runes"}, {481, "Dalar's Analysis"}, {482, "Dalaran's Intentions"}, {479, "Ambermill Investigations"}, {480, "The Weaver"} }
+GQ.Data.questChain[3453] = 1
+GQ.Data.questChain[3454] = 1
 GQ.Data.questChain[3457] = { {460, "Resting in Pieces"}, {461, "The Hidden Niche"}, {491, "Wand to Bethor"} }
 GQ.Data.questChain[3458] = { {460, "Resting in Pieces"}, {461, "The Hidden Niche"}, {491, "Wand to Bethor"} }
+GQ.Data.questChain[3461] = { {446, "Thule Ravenclaw"}, {448, "Report to Hadrec"}, {442, "Assault on Fenris Isle"} }
+GQ.Data.questChain[3462] = { {446, "Thule Ravenclaw"}, {448, "Report to Hadrec"}, {442, "Assault on Fenris Isle"} }
+GQ.Data.questChain[3493] = { {294, "Ormer's Revenge"}, {295, "Ormer's Revenge"}, {296, "Ormer's Revenge"} }
+GQ.Data.questChain[3511] = 1
+GQ.Data.questChain[3555] = 1
+GQ.Data.questChain[3556] = 1
+GQ.Data.questChain[3558] = { {463, "The Greenwarden"}, {276, "Tramping Paws"}, {277, "Fire Taboo"}, {275, "Blisters on the Land"} }
+GQ.Data.questChain[3559] = 1
+GQ.Data.questChain[3560] = 1
 GQ.Data.questChain[3561] = { {469, "Daily Delivery"}, {484, "Young Crocolisk Skins"}, {471, "Apprentice's Duties"} }
+GQ.Data.questChain[3562] = 1
+GQ.Data.questChain[3566] = { {294, "Ormer's Revenge"}, {295, "Ormer's Revenge"}, {296, "Ormer's Revenge"} }
+GQ.Data.questChain[3567] = 1
 GQ.Data.questChain[3570] = { {421, "Prove Your Worth"}, {422, "Arugal's Folly"}, {423, "Arugal's Folly"}, {424, "Arugal's Folly"}, {99, "Arugal's Folly"} }
 GQ.Data.questChain[3572] = { {257, "A Hunter's Boast"}, {258, "A Hunter's Challenge"} }
+GQ.Data.questChain[3578] = 1
 GQ.Data.questChain[3581] = { {460, "Resting in Pieces"}, {461, "The Hidden Niche"}, {491, "Wand to Bethor"} }
 GQ.Data.questChain[3582] = { {447, "A Recipe For Death"}, {450, "A Recipe For Death"}, {451, "A Recipe For Death"} }
+GQ.Data.questChain[3583] = 1
+GQ.Data.questChain[3585] = { {477, "Border Crossings"}, {478, "Maps and Runes"}, {481, "Dalar's Analysis"}, {482, "Dalaran's Intentions"}, {479, "Ambermill Investigations"}, {480, "The Weaver"} }
 GQ.Data.questChain[3586] = { {421, "Prove Your Worth"}, {422, "Arugal's Folly"}, {423, "Arugal's Folly"}, {424, "Arugal's Folly"}, {99, "Arugal's Folly"} }
+GQ.Data.questChain[3732] = 1
+GQ.Data.questChain[3733] = 1
+GQ.Data.questChain[3739] = 1
+GQ.Data.questChain[3741] = 1
+GQ.Data.questChain[3742] = 1
+GQ.Data.questChain[3743] = 1
 GQ.Data.questChain[3747] = { {509, "Elixir of Agony"}, {513, "Elixir of Agony"}, {515, "Elixir of Agony"} }
+GQ.Data.questChain[3749] = { {509, "Elixir of Agony"}, {513, "Elixir of Agony"}, {515, "Elixir of Agony"} }
+GQ.Data.questChain[3750] = 1
+GQ.Data.questChain[3751] = 1
+GQ.Data.questChain[3752] = 1
+GQ.Data.questChain[3753] = 1
+GQ.Data.questChain[3754] = 1
+GQ.Data.questChain[3755] = { {536, "Down the Coast"}, {559, "Farren's Proof"}, {560, "Farren's Proof"}, {561, "Farren's Proof"}, {562, "Stormwind Ho!"} }
+GQ.Data.questChain[3758] = 1
+GQ.Data.questChain[3759] = 1
+GQ.Data.questChain[3760] = { {527, "Battle of Hillsbrad"}, {528, "Battle of Hillsbrad"}, {529, "Battle of Hillsbrad"}, {532, "Battle of Hillsbrad"}, {539, "Battle of Hillsbrad"}, {541, "Battle of Hillsbrad"}, {550, "Battle of Hillsbrad"} }
 GQ.Data.questChain[3761] = { {527, "Battle of Hillsbrad"}, {528, "Battle of Hillsbrad"}, {529, "Battle of Hillsbrad"}, {532, "Battle of Hillsbrad"}, {539, "Battle of Hillsbrad"}, {541, "Battle of Hillsbrad"}, {550, "Battle of Hillsbrad"} }
+GQ.Data.questChain[3763] = { {500, "Crushridge Bounty"}, {504, "Crushridge Warmongers"} }
+GQ.Data.questChain[3764] = { {533, "Infiltration"}, {503, "Gol'dir"}, {506, "Blackmoore's Legacy"}, {507, "Lord Aliden Perenolde"}, {508, "Taretha's Gift"} }
 GQ.Data.questChain[3765] = { {533, "Infiltration"}, {503, "Gol'dir"}, {506, "Blackmoore's Legacy"}, {507, "Lord Aliden Perenolde"}, {508, "Taretha's Gift"} }
+GQ.Data.questChain[3822] = { {527, "Battle of Hillsbrad"}, {528, "Battle of Hillsbrad"}, {529, "Battle of Hillsbrad"}, {532, "Battle of Hillsbrad"}, {539, "Battle of Hillsbrad"}, {541, "Battle of Hillsbrad"}, {550, "Battle of Hillsbrad"} }
+GQ.Data.questChain[3833] = 1
+GQ.Data.questChain[3834] = 1
+GQ.Data.questChain[4086] = 1
 GQ.Data.questChain[4107] = { {185, "Tiger Mastery"}, {186, "Tiger Mastery"}, {187, "Tiger Mastery"}, {188, "Tiger Mastery"} }
 GQ.Data.questChain[4108] = { {190, "Panther Mastery"}, {191, "Panther Mastery"}, {192, "Panther Mastery"}, {193, "Panther Mastery"} }
 GQ.Data.questChain[4109] = { {577, "Some Assembly Required"}, {628, "Excelsior"} }
 GQ.Data.questChain[4112] = { {570, "Mok'thardin's Enchantment"}, {572, "Mok'thardin's Enchantment"}, {571, "Mok'thardin's Enchantment"}, {573, "Mok'thardin's Enchantment"} }
+GQ.Data.questChain[4113] = 0
+GQ.Data.questChain[4114] = 1
+GQ.Data.questChain[4115] = { {568, "The Defense of Grom'gol"}, {569, "The Defense of Grom'gol"} }
+GQ.Data.questChain[4117] = 0
 GQ.Data.questChain[4118] = { {594, "Message in a Bottle"}, {630, "Message in a Bottle"} }
 GQ.Data.questChain[4119] = { {194, "Raptor Mastery"}, {195, "Raptor Mastery"}, {196, "Raptor Mastery"}, {197, "Raptor Mastery"} }
+GQ.Data.questChain[4120] = { {603, "Ansirem's Key"}, {610, "\"Pretty Boy\" Duncan"}, {611, "The Curse of the Tides"} }
+GQ.Data.questChain[4121] = 1
+GQ.Data.questChain[4122] = { {215, "Jungle Secrets"}, {200, "Bookie Herod"}, {328, "The Hidden Key"} }
+GQ.Data.questChain[4123] = { {215, "Jungle Secrets"}, {200, "Bookie Herod"}, {328, "The Hidden Key"}, {329, "The Spy Revealed!"}, {330, "Patrol Schedules"}, {331, "Report to Doren"} }
+GQ.Data.questChain[4124] = { {210, "Krazek's Cookery"}, {627, "Favor for Krazek"}, {622, "Return to Corporal Kaleb"} }
+GQ.Data.questChain[4125] = 1
+GQ.Data.questChain[4126] = 1
+GQ.Data.questChain[4127] = { {574, "Special Forces"}, {202, "Colonel Kurzen"} }
+GQ.Data.questChain[4128] = { {605, "Singing Blue Shards"}, {600, "Venture Company Mining"} }
+GQ.Data.questChain[4129] = 1
+GQ.Data.questChain[4131] = 1
+GQ.Data.questChain[4132] = { {581, "Hunt for Yenniku"}, {582, "Headhunting"} }
 GQ.Data.questChain[4133] = { {581, "Hunt for Yenniku"}, {582, "Headhunting"} }
+GQ.Data.questChain[4134] = { {588, "The Fate of Yenniku"}, {589, "The Singing Crystals"}, {591, "The Mind's Eye"}, {592, "Saving Yenniku"} }
+GQ.Data.questChain[4135] = 1
+GQ.Data.questChain[4136] = 1
+GQ.Data.questChain[4137] = 1
+GQ.Data.questChain[4138] = { {595, "The Bloodsail Buccaneers"}, {597, "The Bloodsail Buccaneers"}, {599, "The Bloodsail Buccaneers"}, {604, "The Bloodsail Buccaneers"}, {608, "The Bloodsail Buccaneers"} }
+GQ.Data.questChain[4139] = { {215, "Jungle Secrets"}, {200, "Bookie Herod"}, {328, "The Hidden Key"}, {329, "The Spy Revealed!"}, {330, "Patrol Schedules"}, {331, "Report to Doren"} }
+GQ.Data.questChain[4140] = 1
 GQ.Data.questChain[4430] = { {495, "The Crown of Will"}, {518, "The Crown of Will"}, {519, "The Crown of Will"}, {520, "The Crown of Will"}, {521, "The Crown of Will"} }
+GQ.Data.questChain[4443] = 1
+GQ.Data.questChain[4504] = { {631, "The Thandol Span"}, {632, "The Thandol Span"}, {633, "The Thandol Span"} }
+GQ.Data.questChain[4505] = { {631, "The Thandol Span"}, {632, "The Thandol Span"}, {633, "The Thandol Span"} }
 GQ.Data.questChain[4507] = { {641, "Sigil of Thoradin"}, {643, "Sigil of Arathor"}, {644, "Sigil of Trollbane"}, {645, "Trol'kalar"}, {646, "Trol'kalar"} }
 GQ.Data.questChain[4508] = { {641, "Sigil of Thoradin"}, {643, "Sigil of Arathor"}, {644, "Sigil of Trollbane"}, {645, "Trol'kalar"}, {646, "Trol'kalar"} }
+GQ.Data.questChain[4509] = 1
+GQ.Data.questChain[4511] = 1
+GQ.Data.questChain[4534] = 1
+GQ.Data.questChain[4535] = 0
+GQ.Data.questChain[4543] = 0
+GQ.Data.questChain[4545] = 0
+GQ.Data.questChain[4547] = { {665, "Sunken Treasure"}, {666, "Sunken Treasure"} }
+GQ.Data.questChain[4549] = 1
+GQ.Data.questChain[4550] = 1
+GQ.Data.questChain[4643] = 1
 GQ.Data.questChain[4652] = { {718, "Mirages"}, {733, "Scrounging"} }
+GQ.Data.questChain[4653] = { {718, "Mirages"}, {733, "Scrounging"} }
+GQ.Data.questChain[4741] = 1
+GQ.Data.questChain[4743] = 1
+GQ.Data.questChain[4744] = 1
+GQ.Data.questChain[4745] = 1
+GQ.Data.questChain[4746] = 1
+GQ.Data.questChain[4906] = 1
 GQ.Data.questChain[4907] = { {916, "Webwood Venom"}, {917, "Webwood Egg"} }
+GQ.Data.questChain[4908] = 1
 GQ.Data.questChain[4909] = { {772, "Rite of Vision"}, {773, "Rite of Wisdom"}, {775, "Journey into Thunder Bluff"}, {776, "Rites of the Earthmother"} }
+GQ.Data.questChain[4910] = 1
+GQ.Data.questChain[4911] = 1
+GQ.Data.questChain[4913] = 1
 GQ.Data.questChain[4914] = { {787, "The New Horde"}, {788, "Cutting Teeth"} }
 GQ.Data.questChain[4915] = { {787, "The New Horde"}, {788, "Cutting Teeth"} }
 GQ.Data.questChain[4916] = { {790, "Sarkoth"}, {804, "Sarkoth"} }
 GQ.Data.questChain[4917] = { {790, "Sarkoth"}, {804, "Sarkoth"} }
+GQ.Data.questChain[4919] = 1
+GQ.Data.questChain[4920] = 1
 GQ.Data.questChain[4921] = { {1485, "Vile Familiars"}, {792, "Vile Familiars"}, {794, "Burning Blade Medallion"} }
 GQ.Data.questChain[4922] = { {1485, "Vile Familiars"}, {792, "Vile Familiars"}, {794, "Burning Blade Medallion"} }
 GQ.Data.questChain[4928] = { {784, "Vanquish the Betrayers"}, {825, "From The Wreckage...."} }
+GQ.Data.questChain[4929] = 1
+GQ.Data.questChain[4931] = { {834, "Winds in the Desert"}, {835, "Securing the Lines"} }
+GQ.Data.questChain[4932] = { {834, "Winds in the Desert"}, {835, "Securing the Lines"} }
+GQ.Data.questChain[4933] = { {785, "A Strategic Alliance"}, {786, "Thwarting Kolkar Aggression"} }
 GQ.Data.questChain[4935] = { {784, "Vanquish the Betrayers"}, {825, "From The Wreckage...."} }
 GQ.Data.questChain[4936] = { {784, "Vanquish the Betrayers"}, {825, "From The Wreckage...."} }
+GQ.Data.questChain[4937] = 1
+GQ.Data.questChain[4938] = { {834, "Winds in the Desert"}, {835, "Securing the Lines"} }
 GQ.Data.questChain[4939] = { {828, "Margoz"}, {827, "Skull Rock"} }
+GQ.Data.questChain[4940] = 1
+GQ.Data.questChain[4942] = 1
+GQ.Data.questChain[4944] = 1
+GQ.Data.questChain[4946] = 1
 GQ.Data.questChain[4947] = { {828, "Margoz"}, {827, "Skull Rock"} }
 GQ.Data.questChain[4948] = { {828, "Margoz"}, {827, "Skull Rock"} }
+GQ.Data.questChain[4954] = 1
+GQ.Data.questChain[4958] = 1
+GQ.Data.questChain[4962] = 1
+GQ.Data.questChain[4963] = 1
+GQ.Data.questChain[4964] = 1
+GQ.Data.questChain[4967] = 1
+GQ.Data.questChain[4968] = 1
+GQ.Data.questChain[4969] = 1
+GQ.Data.questChain[4970] = 1
+GQ.Data.questChain[4971] = 1
+GQ.Data.questChain[4972] = 1
+GQ.Data.questChain[4973] = 1
+GQ.Data.questChain[4974] = 1
 GQ.Data.questChain[4975] = { {694, "Trelane's Defenses"}, {695, "An Apprentice's Enchantment"}, {696, "Attack on the Tower"}, {697, "Malin's Request"} }
+GQ.Data.questChain[4977] = 1
+GQ.Data.questChain[4979] = 1
+GQ.Data.questChain[4980] = { {707, "Ironband Wants You!"}, {738, "Find Agmond"}, {739, "Murdaloc"}, {704, "Agmond's Fate"} }
+GQ.Data.questChain[4983] = { {707, "Ironband Wants You!"}, {738, "Find Agmond"}, {739, "Murdaloc"} }
+GQ.Data.questChain[4984] = { {727, "To Ironforge for Yagyin's Digest"}, {735, "The Star, the Hand and the Heart"}, {737, "Forbidden Knowledge"} }
 GQ.Data.questChain[4987] = { {725, "Passing Word of a Threat"}, {726, "Passing Word of a Threat"}, {762, "An Ambassador of Evil"} }
+GQ.Data.questChain[5240] = 1
 GQ.Data.questChain[5241] = { {436, "Ironband's Excavation"}, {297, "Gathering Idols"} }
 GQ.Data.questChain[5242] = { {421, "Prove Your Worth"}, {422, "Arugal's Folly"}, {423, "Arugal's Folly"}, {424, "Arugal's Folly"}, {99, "Arugal's Folly"} }
+GQ.Data.questChain[5244] = { {173, "Worgen in the Woods"}, {221, "Worgen in the Woods"}, {222, "Worgen in the Woods"}, {223, "Worgen in the Woods"} }
 GQ.Data.questChain[5246] = { {294, "Ormer's Revenge"}, {295, "Ormer's Revenge"}, {296, "Ormer's Revenge"} }
+GQ.Data.questChain[5247] = 1
+GQ.Data.questChain[5248] = 1
+GQ.Data.questChain[5249] = { {500, "Crushridge Bounty"}, {504, "Crushridge Warmongers"} }
+GQ.Data.questChain[5250] = 1
+GQ.Data.questChain[5252] = 1
+GQ.Data.questChain[5253] = { {605, "Singing Blue Shards"}, {600, "Venture Company Mining"} }
+GQ.Data.questChain[5274] = 1
+GQ.Data.questChain[5275] = 1
+GQ.Data.questChain[5279] = { {867, "Harpy Raiders"}, {875, "Harpy Lieutenants"}, {876, "Serena Bloodfeather"} }
+GQ.Data.questChain[5299] = { {860, "Sergra Darkthorn"}, {844, "Plainstrider Menace"}, {845, "The Zhevra"}, {903, "Prowlers of the Barrens"}, {881, "Echeyakee"}, {905, "The Angry Scytheclaws"}, {3261, "Jorn Skyseer"}, {882, "Ishamuhale"}, {907, "Enraged Thunder Lizards"}, {913, "Cry of the Thunderhawk"} }
+GQ.Data.questChain[5302] = { {860, "Sergra Darkthorn"}, {844, "Plainstrider Menace"}, {845, "The Zhevra"}, {903, "Prowlers of the Barrens"}, {881, "Echeyakee"}, {905, "The Angry Scytheclaws"}, {3261, "Jorn Skyseer"}, {882, "Ishamuhale"}, {907, "Enraged Thunder Lizards"}, {913, "Cry of the Thunderhawk"} }
 GQ.Data.questChain[5306] = { {860, "Sergra Darkthorn"}, {844, "Plainstrider Menace"}, {845, "The Zhevra"}, {903, "Prowlers of the Barrens"}, {881, "Echeyakee"}, {905, "The Angry Scytheclaws"}, {3261, "Jorn Skyseer"}, {882, "Ishamuhale"}, {907, "Enraged Thunder Lizards"}, {913, "Cry of the Thunderhawk"} }
+GQ.Data.questChain[5309] = 1
+GQ.Data.questChain[5310] = 1
+GQ.Data.questChain[5311] = 1
+GQ.Data.questChain[5312] = 1
 GQ.Data.questChain[5313] = { {843, "Gann's Reclamation"}, {846, "Revenge of Gann"}, {849, "Revenge of Gann"} }
+GQ.Data.questChain[5314] = 1
+GQ.Data.questChain[5315] = 1
+GQ.Data.questChain[5316] = { {879, "Betrayal from Within"}, {906, "Betrayal from Within"} }
 GQ.Data.questChain[5317] = { {879, "Betrayal from Within"}, {906, "Betrayal from Within"} }
+GQ.Data.questChain[5318] = { {867, "Harpy Raiders"}, {875, "Harpy Lieutenants"}, {876, "Serena Bloodfeather"} }
 GQ.Data.questChain[5320] = { {887, "Southsea Freebooters"}, {890, "The Missing Shipment"}, {892, "The Missing Shipment"}, {888, "Stolen Booty"} }
 GQ.Data.questChain[5321] = { {867, "Harpy Raiders"}, {875, "Harpy Lieutenants"}, {876, "Serena Bloodfeather"} }
+GQ.Data.questChain[5322] = 1
 GQ.Data.questChain[5324] = { {894, "Samophlange"}, {900, "Samophlange"}, {901, "Samophlange"}, {902, "Samophlange"} }
 GQ.Data.questChain[5325] = { {894, "Samophlange"}, {900, "Samophlange"}, {901, "Samophlange"}, {902, "Samophlange"} }
+GQ.Data.questChain[5326] = 1
+GQ.Data.questChain[5327] = 1
+GQ.Data.questChain[5328] = 1
 GQ.Data.questChain[5337] = { {887, "Southsea Freebooters"}, {890, "The Missing Shipment"}, {892, "The Missing Shipment"}, {888, "Stolen Booty"} }
+GQ.Data.questChain[5340] = 1
+GQ.Data.questChain[5341] = 1
+GQ.Data.questChain[5343] = 1
+GQ.Data.questChain[5344] = 1
+GQ.Data.questChain[5345] = 1
+GQ.Data.questChain[5346] = 1
 GQ.Data.questChain[5351] = { {851, "Verog the Dervish"}, {852, "Hezrul Bloodmark"} }
+GQ.Data.questChain[5355] = { {860, "Sergra Darkthorn"}, {844, "Plainstrider Menace"}, {845, "The Zhevra"}, {903, "Prowlers of the Barrens"}, {881, "Echeyakee"}, {905, "The Angry Scytheclaws"}, {3261, "Jorn Skyseer"}, {882, "Ishamuhale"}, {907, "Enraged Thunder Lizards"}, {913, "Cry of the Thunderhawk"}, {874, "Mahren Skyseer"}, {873, "Isha Awak"} }
 GQ.Data.questChain[5356] = { {860, "Sergra Darkthorn"}, {844, "Plainstrider Menace"}, {845, "The Zhevra"}, {903, "Prowlers of the Barrens"}, {881, "Echeyakee"}, {905, "The Angry Scytheclaws"}, {3261, "Jorn Skyseer"}, {882, "Ishamuhale"}, {907, "Enraged Thunder Lizards"}, {913, "Cry of the Thunderhawk"}, {874, "Mahren Skyseer"}, {873, "Isha Awak"} }
+GQ.Data.questChain[5357] = { {860, "Sergra Darkthorn"}, {844, "Plainstrider Menace"}, {845, "The Zhevra"}, {903, "Prowlers of the Barrens"}, {881, "Echeyakee"}, {905, "The Angry Scytheclaws"}, {3261, "Jorn Skyseer"}, {882, "Ishamuhale"}, {907, "Enraged Thunder Lizards"}, {913, "Cry of the Thunderhawk"}, {874, "Mahren Skyseer"}, {873, "Isha Awak"} }
+GQ.Data.questChain[5392] = 1
+GQ.Data.questChain[5394] = 0
 GQ.Data.questChain[5395] = { {916, "Webwood Venom"}, {917, "Webwood Egg"} }
 GQ.Data.questChain[5398] = { {458, "The Woodland Protector"}, {459, "The Woodland Protector"} }
+GQ.Data.questChain[5399] = { {458, "The Woodland Protector"}, {459, "The Woodland Protector"} }
+GQ.Data.questChain[5405] = 0
+GQ.Data.questChain[5419] = 1
+GQ.Data.questChain[5420] = { {829, "Neeru Fireblade"}, {809, "Ak'Zeloth"}, {924, "The Demon Seed"} }
+GQ.Data.questChain[5458] = { {2498, "Return to Denalan"}, {2499, "Oakenscowl"} }
 GQ.Data.questChain[5459] = { {475, "A Troubling Breeze"}, {476, "Gnarlpine Corruption"}, {483, "The Relics of Wakening"}, {486, "Ursal the Mauler"} }
+GQ.Data.questChain[5579] = 1
 GQ.Data.questChain[5581] = { {182, "The Troll Cave"}, {218, "The Stolen Journal"} }
 GQ.Data.questChain[5587] = { {475, "A Troubling Breeze"}, {476, "Gnarlpine Corruption"}, {483, "The Relics of Wakening"}, {486, "Ursal the Mauler"} }
 GQ.Data.questChain[5589] = { {2498, "Return to Denalan"}, {2499, "Oakenscowl"} }
+GQ.Data.questChain[5590] = 1
+GQ.Data.questChain[5591] = 1
+GQ.Data.questChain[5592] = 1
+GQ.Data.questChain[5593] = 1
 GQ.Data.questChain[5595] = { {920, "Tenaron's Summons"}, {921, "Crown of the Earth"}, {928, "Crown of the Earth"}, {929, "Crown of the Earth"}, {933, "Crown of the Earth"}, {934, "Crown of the Earth"}, {935, "Crown of the Earth"} }
 GQ.Data.questChain[5596] = { {920, "Tenaron's Summons"}, {921, "Crown of the Earth"}, {928, "Crown of the Earth"}, {929, "Crown of the Earth"}, {933, "Crown of the Earth"}, {934, "Crown of the Earth"}, {935, "Crown of the Earth"} }
 GQ.Data.questChain[5604] = { {954, "Bashal'Aran"}, {955, "Bashal'Aran"}, {956, "Bashal'Aran"}, {957, "Bashal'Aran"} }
+GQ.Data.questChain[5605] = { {918, "Timberling Seeds"}, {922, "Rellian Greenspyre"}, {923, "Tumors"} }
+GQ.Data.questChain[5606] = 1
+GQ.Data.questChain[5609] = 1
+GQ.Data.questChain[5610] = 1
+GQ.Data.questChain[5611] = 1
+GQ.Data.questChain[5612] = 1
+GQ.Data.questChain[5613] = 1
+GQ.Data.questChain[5614] = { {973, "The Tower of Althalaxx"}, {1140, "The Tower of Althalaxx"}, {1167, "The Tower of Althalaxx"}, {1143, "The Tower of Althalaxx"}, {981, "The Tower of Althalaxx"} }
+GQ.Data.questChain[5615] = 1
 GQ.Data.questChain[5617] = { {954, "Bashal'Aran"}, {955, "Bashal'Aran"}, {956, "Bashal'Aran"}, {957, "Bashal'Aran"} }
+GQ.Data.questChain[5622] = 1
+GQ.Data.questChain[5626] = { {731, "The Absent Minded Prospector"}, {741, "The Absent Minded Prospector"}, {942, "The Absent Minded Prospector"}, {943, "The Absent Minded Prospector"} }
+GQ.Data.questChain[5627] = { {731, "The Absent Minded Prospector"}, {741, "The Absent Minded Prospector"}, {942, "The Absent Minded Prospector"}, {943, "The Absent Minded Prospector"} }
+GQ.Data.questChain[5629] = { {731, "The Absent Minded Prospector"}, {741, "The Absent Minded Prospector"} }
+GQ.Data.questChain[5630] = { {731, "The Absent Minded Prospector"}, {741, "The Absent Minded Prospector"} }
+GQ.Data.questChain[5757] = 1
+GQ.Data.questChain[5776] = { {752, "A Humble Task"}, {753, "A Humble Task"}, {755, "Rites of the Earthmother"}, {757, "Rite of Strength"} }
 GQ.Data.questChain[5777] = { {752, "A Humble Task"}, {753, "A Humble Task"}, {755, "Rites of the Earthmother"}, {757, "Rite of Strength"} }
+GQ.Data.questChain[5779] = { {380, "Night Web's Hollow"}, {381, "The Scarlet Crusade"} }
+GQ.Data.questChain[5812] = 1
+GQ.Data.questChain[5813] = 1
+GQ.Data.questChain[5814] = 1
+GQ.Data.questChain[5815] = { {1024, "Raene's Cleansing"}, {1026, "Raene's Cleansing"}, {1027, "Raene's Cleansing"}, {1028, "Raene's Cleansing"}, {1055, "Raene's Cleansing"}, {1029, "Raene's Cleansing"}, {1030, "Raene's Cleansing"}, {1045, "Raene's Cleansing"}, {1046, "Raene's Cleansing"} }
+GQ.Data.questChain[5817] = { {1022, "The Howling Vale"}, {1037, "Velinde Starsong"}, {1038, "Velinde's Effects"}, {1039, "The Barrens Port"}, {1040, "Passage to Booty Bay"}, {1041, "The Caravan Road"}, {1042, "The Carevin Family"}, {1043, "The Scythe of Elune"}, {1044, "Answered Questions"} }
+GQ.Data.questChain[5818] = { {1022, "The Howling Vale"}, {1037, "Velinde Starsong"}, {1038, "Velinde's Effects"}, {1039, "The Barrens Port"}, {1040, "Passage to Booty Bay"}, {1041, "The Caravan Road"}, {1042, "The Carevin Family"}, {1043, "The Scythe of Elune"}, {1044, "Answered Questions"} }
 GQ.Data.questChain[5820] = { {1021, "Vile Satyr! Dryads in Danger!"}, {1031, "The Branch of Cenarius"} }
+GQ.Data.questChain[5936] = 1
+GQ.Data.questChain[5939] = 1
+GQ.Data.questChain[5940] = { {405, "The Prodigal Lich"}, {357, "The Lich's Identity"}, {366, "Return the Book"}, {409, "Proving Allegiance"}, {411, "The Prodigal Lich Returns"} }
+GQ.Data.questChain[5941] = 1
+GQ.Data.questChain[5944] = 1
+GQ.Data.questChain[6058] = 0
 GQ.Data.questChain[6059] = { {750, "The Hunt Continues"}, {780, "The Battleboars"} }
+GQ.Data.questChain[6060] = 0
+GQ.Data.questChain[6061] = 1
+GQ.Data.questChain[6062] = { {785, "A Strategic Alliance"}, {786, "Thwarting Kolkar Aggression"} }
+GQ.Data.questChain[6063] = 1
 GQ.Data.questChain[6070] = { {5261, "Eagan Peltskinner"}, {33, "Wolves Across the Border"} }
+GQ.Data.questChain[6076] = 1
+GQ.Data.questChain[6078] = 1
+GQ.Data.questChain[6084] = 1
+GQ.Data.questChain[6085] = 1
+GQ.Data.questChain[6087] = { {155, "The Defias Brotherhood"}, {166, "The Defias Brotherhood"} }
+GQ.Data.questChain[6092] = 1
+GQ.Data.questChain[6093] = { {20, "Blackrock Menace"}, {19, "Tharil'zun"} }
+GQ.Data.questChain[6094] = 1
+GQ.Data.questChain[6095] = { {343, "Speaking of Fortitude"}, {344, "Brother Paxton"}, {345, "Ink Supplies"}, {347, "Rethban Ore"}, {346, "Return to Kristoff"} }
+GQ.Data.questChain[6171] = 1
+GQ.Data.questChain[6173] = 1
+GQ.Data.questChain[6176] = { {182, "The Troll Cave"}, {218, "The Stolen Journal"} }
+GQ.Data.questChain[6177] = 1
+GQ.Data.questChain[6185] = 1
+GQ.Data.questChain[6186] = { {436, "Ironband's Excavation"}, {297, "Gathering Idols"} }
+GQ.Data.questChain[6187] = 0
+GQ.Data.questChain[6188] = 1
+GQ.Data.questChain[6189] = 1
+GQ.Data.questChain[6191] = 1
+GQ.Data.questChain[6194] = { {473, "Report to Captain Stoutfist"}, {464, "War Banners"}, {465, "Nek'rosh's Gambit"}, {474, "Defeat Nek'rosh"} }
+GQ.Data.questChain[6215] = 1
+GQ.Data.questChain[6223] = 1
+GQ.Data.questChain[6282] = { {527, "Battle of Hillsbrad"}, {528, "Battle of Hillsbrad"}, {529, "Battle of Hillsbrad"}, {532, "Battle of Hillsbrad"}, {539, "Battle of Hillsbrad"}, {541, "Battle of Hillsbrad"}, {550, "Battle of Hillsbrad"} }
+GQ.Data.questChain[6335] = 1
+GQ.Data.questChain[6414] = 1
+GQ.Data.questChain[6468] = 1
+GQ.Data.questChain[6477] = 1
+GQ.Data.questChain[6480] = 1
+GQ.Data.questChain[6481] = 1
+GQ.Data.questChain[6482] = 1
+GQ.Data.questChain[6502] = 1
+GQ.Data.questChain[6503] = 1
+GQ.Data.questChain[6504] = { {1489, "Hamuul Runetotem"}, {1490, "Nara Wildmane"}, {914, "Leaders of the Fang"} }
+GQ.Data.questChain[6505] = { {1489, "Hamuul Runetotem"}, {1490, "Nara Wildmane"}, {914, "Leaders of the Fang"} }
+GQ.Data.questChain[6659] = 1
+GQ.Data.questChain[6664] = 1
+GQ.Data.questChain[6665] = 1
+GQ.Data.questChain[6666] = { {1090, "Gerenzo's Orders"}, {1092, "Gerenzo's Orders"} }
 GQ.Data.questChain[6667] = { {1483, "Ziz Fizziks"}, {1093, "Super Reaper 6000"}, {1094, "Further Instructions"}, {1095, "Further Instructions"}, {1096, "Gerenzo Wrenchwhistle"} }
+GQ.Data.questChain[6668] = { {1483, "Ziz Fizziks"}, {1093, "Super Reaper 6000"}, {1094, "Further Instructions"}, {1095, "Further Instructions"}, {1096, "Gerenzo Wrenchwhistle"} }
+GQ.Data.questChain[6669] = { {1087, "Cenarius' Legacy"}, {1088, "Ordanus"}, {1089, "The Den"} }
+GQ.Data.questChain[6670] = { {1087, "Cenarius' Legacy"}, {1088, "Ordanus"}, {1089, "The Den"} }
+GQ.Data.questChain[6671] = { {1087, "Cenarius' Legacy"}, {1088, "Ordanus"}, {1089, "The Den"} }
 GQ.Data.questChain[6675] = { {1057, "Reclaiming the Charred Vale"}, {1059, "Reclaiming the Charred Vale"} }
+GQ.Data.questChain[6676] = { {1057, "Reclaiming the Charred Vale"}, {1059, "Reclaiming the Charred Vale"} }
+GQ.Data.questChain[6677] = 1
+GQ.Data.questChain[6678] = { {1082, "Update for Sentinel Thenysil"}, {1081, "Reception from Tyrande"} }
 GQ.Data.questChain[6713] = { {1485, "Vile Familiars"}, {792, "Vile Familiars"}, {794, "Burning Blade Medallion"} }
+GQ.Data.questChain[6719] = 1
+GQ.Data.questChain[6720] = 1
+GQ.Data.questChain[6721] = 1
+GQ.Data.questChain[6722] = 1
+GQ.Data.questChain[6723] = { {588, "The Fate of Yenniku"}, {589, "The Singing Crystals"}, {591, "The Mind's Eye"}, {592, "Saving Yenniku"} }
+GQ.Data.questChain[6726] = { {1176, "Load Lightening"}, {1178, "Goblin Sponsorship"}, {1180, "Goblin Sponsorship"}, {1181, "Goblin Sponsorship"}, {1182, "Goblin Sponsorship"}, {1183, "Goblin Sponsorship"}, {1186, "The Eighteenth Pilot"}, {1187, "Razzeric's Tweaking"}, {1188, "Safety First"}, {1189, "Safety First"} }
+GQ.Data.questChain[6727] = { {1176, "Load Lightening"}, {1178, "Goblin Sponsorship"}, {1180, "Goblin Sponsorship"}, {1181, "Goblin Sponsorship"}, {1182, "Goblin Sponsorship"}, {1183, "Goblin Sponsorship"}, {1186, "The Eighteenth Pilot"}, {1187, "Razzeric's Tweaking"}, {1188, "Safety First"}, {1189, "Safety First"} }
+GQ.Data.questChain[6729] = 1
+GQ.Data.questChain[6732] = 1
+GQ.Data.questChain[6737] = { {1148, "Parts of the Swarm"}, {1184, "Parts of the Swarm"} }
+GQ.Data.questChain[6738] = { {1148, "Parts of the Swarm"}, {1184, "Parts of the Swarm"} }
+GQ.Data.questChain[6739] = { {1195, "The Sacred Flame"}, {1196, "The Sacred Flame"}, {1197, "The Sacred Flame"} }
+GQ.Data.questChain[6740] = { {1195, "The Sacred Flame"}, {1196, "The Sacred Flame"}, {1197, "The Sacred Flame"} }
+GQ.Data.questChain[6743] = 1
+GQ.Data.questChain[6744] = { {1431, "Alliance Relations"}, {1432, "Alliance Relations"}, {1433, "Alliance Relations"}, {1434, "Befouled by Satyr"}, {1480, "The Corrupter"}, {1481, "The Corrupter"}, {1482, "The Corrupter"}, {1484, "The Corrupter"}, {1488, "The Corrupter"}, {1436, "Alliance Relations"} }
+GQ.Data.questChain[6745] = { {1431, "Alliance Relations"}, {1432, "Alliance Relations"}, {1433, "Alliance Relations"}, {1434, "Befouled by Satyr"}, {1480, "The Corrupter"}, {1481, "The Corrupter"}, {1482, "The Corrupter"}, {1484, "The Corrupter"}, {1488, "The Corrupter"}, {1436, "Alliance Relations"} }
+GQ.Data.questChain[6746] = { {1431, "Alliance Relations"}, {1432, "Alliance Relations"}, {1433, "Alliance Relations"}, {1434, "Befouled by Satyr"}, {1480, "The Corrupter"}, {1481, "The Corrupter"}, {1482, "The Corrupter"}, {1484, "The Corrupter"}, {1488, "The Corrupter"} }
+GQ.Data.questChain[6747] = { {1431, "Alliance Relations"}, {1432, "Alliance Relations"}, {1433, "Alliance Relations"}, {1434, "Befouled by Satyr"}, {1480, "The Corrupter"}, {1481, "The Corrupter"}, {1482, "The Corrupter"}, {1484, "The Corrupter"}, {1488, "The Corrupter"} }
+GQ.Data.questChain[6748] = 1
+GQ.Data.questChain[6749] = 1
+GQ.Data.questChain[6750] = 1
+GQ.Data.questChain[6751] = 1
+GQ.Data.questChain[6752] = 1
+GQ.Data.questChain[6757] = 0
+GQ.Data.questChain[6780] = 0
+GQ.Data.questChain[6784] = 0
 GQ.Data.questChain[6788] = { {1375, "Khan Shaka"}, {1381, "Khan Hratha"} }
+GQ.Data.questChain[6791] = { {1454, "The Karnitol Shipwreck"}, {1455, "The Karnitol Shipwreck"}, {1456, "The Karnitol Shipwreck"}, {1457, "The Karnitol Shipwreck"} }
+GQ.Data.questChain[6792] = { {1454, "The Karnitol Shipwreck"}, {1455, "The Karnitol Shipwreck"}, {1456, "The Karnitol Shipwreck"}, {1457, "The Karnitol Shipwreck"} }
+GQ.Data.questChain[6793] = { {1458, "Reagents for Reclaimers Inc."}, {1459, "Reagents for Reclaimers Inc."}, {1466, "Reagents for Reclaimers Inc."}, {1467, "Reagents for Reclaimers Inc."} }
+GQ.Data.questChain[6794] = { {1458, "Reagents for Reclaimers Inc."}, {1459, "Reagents for Reclaimers Inc."}, {1466, "Reagents for Reclaimers Inc."}, {1467, "Reagents for Reclaimers Inc."} }
+GQ.Data.questChain[6797] = 1
+GQ.Data.questChain[6798] = 1
+GQ.Data.questChain[6802] = 1
+GQ.Data.questChain[6803] = 1
+GQ.Data.questChain[6804] = { {1149, "Test of Faith"}, {1150, "Test of Endurance"}, {1151, "Test of Strength"}, {1152, "Test of Lore"}, {1154, "Test of Lore"}, {6627, "Test of Lore"}, {1159, "Test of Lore"}, {1160, "Test of Lore"}, {6628, "Test of Lore"}, {1394, "Final Passage"} }
+GQ.Data.questChain[6806] = { {1149, "Test of Faith"}, {1150, "Test of Endurance"}, {1151, "Test of Strength"}, {1152, "Test of Lore"}, {1154, "Test of Lore"}, {6627, "Test of Lore"}, {1159, "Test of Lore"}, {1160, "Test of Lore"}, {6628, "Test of Lore"}, {1394, "Final Passage"} }
+GQ.Data.questChain[6828] = 1
+GQ.Data.questChain[6829] = 1
+GQ.Data.questChain[6830] = 1
+GQ.Data.questChain[6831] = 1
+GQ.Data.questChain[6898] = 1
 GQ.Data.questChain[6900] = { {4736, "In Search of Menara Voidrender"}, {1796, "Components for the Enchanted Gold Bloodrobe"}, {4781, "Components for the Enchanted Gold Bloodrobe"}, {4782, "Components for the Enchanted Gold Bloodrobe"}, {4783, "Components for the Enchanted Gold Bloodrobe"}, {4784, "Components for the Enchanted Gold Bloodrobe"}, {4786, "The Completed Robe"} }
 GQ.Data.questChain[6953] = { {1651, "The Tome of Valor"}, {1652, "The Tome of Valor"}, {1653, "The Test of Righteousness"}, {1654, "The Test of Righteousness"}, {1806, "The Test of Righteousness"} }
+GQ.Data.questChain[6966] = 1
+GQ.Data.questChain[6967] = 1
+GQ.Data.questChain[6969] = 1
+GQ.Data.questChain[6971] = 1
+GQ.Data.questChain[6972] = 1
+GQ.Data.questChain[6973] = 1
+GQ.Data.questChain[6974] = 1
+GQ.Data.questChain[6975] = 1
+GQ.Data.questChain[6976] = 1
+GQ.Data.questChain[6977] = 1
+GQ.Data.questChain[6978] = 1
 GQ.Data.questChain[6979] = { {1666, "Marshal Haggard"}, {1667, "Dead-tooth Jack"} }
+GQ.Data.questChain[6980] = { {1666, "Marshal Haggard"}, {1667, "Dead-tooth Jack"} }
+GQ.Data.questChain[6981] = 1
+GQ.Data.questChain[6984] = 1
+GQ.Data.questChain[6985] = { {1666, "Marshal Haggard"}, {1667, "Dead-tooth Jack"} }
+GQ.Data.questChain[6998] = 1
+GQ.Data.questChain[7000] = 1
 GQ.Data.questChain[7003] = { {3765, "The Corruption Abroad"}, {1275, "Researching the Corruption"} }
+GQ.Data.questChain[7004] = { {3765, "The Corruption Abroad"}, {1275, "Researching the Corruption"} }
+GQ.Data.questChain[7106] = { {174, "Look to the Stars"}, {175, "Look to the Stars"}, {177, "Look to the Stars"}, {181, "Look to the Stars"} }
+GQ.Data.questChain[7107] = { {174, "Look to the Stars"}, {175, "Look to the Stars"}, {177, "Look to the Stars"}, {181, "Look to the Stars"} }
+GQ.Data.questChain[7115] = 1
+GQ.Data.questChain[7116] = 1
+GQ.Data.questChain[7118] = 1
+GQ.Data.questChain[7129] = { {1823, "Speak with Ruga"}, {1824, "Trial at the Field of Giants"}, {1825, "Speak with Thun'grim"}, {1838, "Brutal Armor"}, {1839, "Ula'elek and the Brutal Gauntlets"}, {1842, "Satyr Hooves"}, {1843, "Brutal Gauntlets"} }
+GQ.Data.questChain[7130] = { {1823, "Speak with Ruga"}, {1824, "Trial at the Field of Giants"}, {1825, "Speak with Thun'grim"}, {1838, "Brutal Armor"}, {1840, "Orm Stonehoof and the Brutal Helm"}, {1844, "Chimaeric Horn"}, {1845, "Brutal Helm"} }
+GQ.Data.questChain[7132] = { {1823, "Speak with Ruga"}, {1824, "Trial at the Field of Giants"}, {1825, "Speak with Thun'grim"}, {1838, "Brutal Armor"}, {1841, "Velora Nitely and the Brutal Legguards"}, {1846, "Dragonmaw Shinbones"}, {1847, "Brutal Legguards"} }
+GQ.Data.questChain[7133] = { {1823, "Speak with Ruga"}, {1824, "Trial at the Field of Giants"}, {1825, "Speak with Thun'grim"}, {1838, "Brutal Armor"}, {1848, "Brutal Hauberk"} }
 GQ.Data.questChain[7229] = { {954, "Bashal'Aran"}, {955, "Bashal'Aran"}, {956, "Bashal'Aran"}, {957, "Bashal'Aran"} }
 GQ.Data.questChain[7326] = { {1505, "Veteran Uzzek"}, {1498, "Path of Defense"}, {1502, "Thun'grim Firegaze"}, {1503, "Forged Steel"} }
+GQ.Data.questChain[7327] = { {1505, "Veteran Uzzek"}, {1498, "Path of Defense"}, {1502, "Thun'grim Firegaze"}, {1503, "Forged Steel"} }
+GQ.Data.questChain[7334] = { {1082, "Update for Sentinel Thenysil"}, {1081, "Reception from Tyrande"} }
 GQ.Data.questChain[7335] = { {1082, "Update for Sentinel Thenysil"}, {1081, "Reception from Tyrande"} }
+GQ.Data.questChain[7336] = { {1082, "Update for Sentinel Thenysil"}, {1081, "Reception from Tyrande"} }
+GQ.Data.questChain[7344] = { {95, "Sven's Revenge"}, {230, "Sven's Camp"}, {262, "The Shadowy Figure"}, {265, "The Shadowy Search Continues"}, {266, "Inquire at the Inn"}, {453, "Finding the Shadowy Figure"}, {268, "Return to Sven"}, {323, "Proving Your Worth"}, {269, "Seeking Wisdom"}, {270, "The Doomed Fleet"}, {321, "Lightforge Iron"}, {324, "The Lost Ingots"}, {322, "Blessed Arm"}, {325, "Armed and Ready"}, {55, "Morbent Fel"} }
+GQ.Data.questChain[7509] = 1
+GQ.Data.questChain[7510] = 1
+GQ.Data.questChain[7511] = 1
+GQ.Data.questChain[7512] = 1
+GQ.Data.questChain[7513] = 1
+GQ.Data.questChain[7514] = 1
+GQ.Data.questChain[7515] = 1
+GQ.Data.questChain[7606] = { {2041, "Speak with Shoni"}, {2040, "Underground Assault"} }
+GQ.Data.questChain[7607] = { {2041, "Speak with Shoni"}, {2040, "Underground Assault"} }
+GQ.Data.questChain[7673] = { {2198, "The Shattered Necklace"}, {2199, "Lore for a Price"}, {2200, "Back to Uldaman"}, {2201, "Find the Gems"}, {2204, "Restoring the Necklace"}, {2361, "Restoring the Necklace"} }
+GQ.Data.questChain[7738] = 1
+GQ.Data.questChain[7739] = 1
+GQ.Data.questChain[7746] = 1
+GQ.Data.questChain[7747] = 1
+GQ.Data.questChain[7749] = 1
+GQ.Data.questChain[7750] = 1
+GQ.Data.questChain[7751] = 1
+GQ.Data.questChain[7888] = { {2283, "Necklace Recovery"}, {2284, "Necklace Recovery, Take 2"}, {2318, "Translating the Journal"}, {2338, "Translating the Journal"}, {2339, "Find the Gems and Power Source"}, {2340, "Deliver the Gems"}, {2341, "Necklace Recovery, Take 3"} }
+GQ.Data.questChain[8071] = 1
+GQ.Data.questChain[9515] = 1
+GQ.Data.questChain[9516] = 1
+GQ.Data.questChain[9518] = 0
+GQ.Data.questChain[9519] = 0
 GQ.Data.questChain[9520] = { {676, "The Hammer May Fall"}, {677, "Call to Arms"}, {678, "Call to Arms"}, {679, "Call to Arms"} }
+GQ.Data.questChain[9521] = { {676, "The Hammer May Fall"}, {677, "Call to Arms"}, {678, "Call to Arms"}, {679, "Call to Arms"} }
+GQ.Data.questChain[9522] = 1
 GQ.Data.questChain[9527] = { {2861, "Tabetha's Task"}, {2846, "Tiara of the Deep"} }
+GQ.Data.questChain[9533] = 1
+GQ.Data.questChain[9534] = 1
+GQ.Data.questChain[9535] = 1
+GQ.Data.questChain[9536] = 1
+GQ.Data.questChain[9538] = 1
+GQ.Data.questChain[9588] = { {2949, "Return of the Ring"}, {2950, "Nogg's Ring Redo"} }
 GQ.Data.questChain[9598] = { {2541, "The Sleeping Druid"}, {2561, "Druid of the Claw"} }
 GQ.Data.questChain[9599] = { {475, "A Troubling Breeze"}, {476, "Gnarlpine Corruption"}, {483, "The Relics of Wakening"} }
+GQ.Data.questChain[9600] = { {98391, "The Sisterhood of Elune"}, {2519, "The Temple of the Moon"}, {2518, "Tears of the Moon"}, {2520, "Sathrah's Sacrifice"} }
+GQ.Data.questChain[9601] = { {98391, "The Sisterhood of Elune"}, {2519, "The Temple of the Moon"}, {2518, "Tears of the Moon"}, {2520, "Sathrah's Sacrifice"} }
 GQ.Data.questChain[9603] = { {475, "A Troubling Breeze"}, {476, "Gnarlpine Corruption"}, {483, "The Relics of Wakening"} }
+GQ.Data.questChain[9604] = { {2931, "Castpipe's Task"}, {2930, "Data Rescue"} }
 GQ.Data.questChain[9605] = { {2931, "Castpipe's Task"}, {2930, "Data Rescue"} }
+GQ.Data.questChain[9607] = { {1651, "The Tome of Valor"}, {1652, "The Tome of Valor"} }
+GQ.Data.questChain[9608] = 1
+GQ.Data.questChain[9609] = 1
+GQ.Data.questChain[9626] = { {2398, "The Lost Dwarves"}, {2240, "The Hidden Chamber"} }
+GQ.Data.questChain[9627] = { {2398, "The Lost Dwarves"}, {2240, "The Hidden Chamber"} }
+GQ.Data.questChain[9630] = 0
+GQ.Data.questChain[9631] = 0
+GQ.Data.questChain[9632] = 0
+GQ.Data.questChain[9633] = 0
+GQ.Data.questChain[9634] = { {654, "Tanaris Field Sampling"}, {864, "Return to Apothecary Zinge"} }
+GQ.Data.questChain[9635] = { {654, "Tanaris Field Sampling"}, {864, "Return to Apothecary Zinge"} }
+GQ.Data.questChain[9637] = { {2872, "Stoley's Debt"}, {2873, "Stoley's Shipment"}, {2874, "Deliver to MacKinley"} }
+GQ.Data.questChain[9638] = 1
+GQ.Data.questChain[9642] = 1
+GQ.Data.questChain[9643] = { {351, "Find OOX-17/TN!"}, {648, "Rescue OOX-17/TN!"} }
+GQ.Data.questChain[9644] = { {351, "Find OOX-17/TN!"}, {648, "Rescue OOX-17/TN!"} }
+GQ.Data.questChain[9645] = { {485, "Find OOX-09/HL!"}, {836, "Rescue OOX-09/HL!"} }
 GQ.Data.questChain[9646] = { {485, "Find OOX-09/HL!"}, {836, "Rescue OOX-09/HL!"} }
+GQ.Data.questChain[9647] = { {2766, "Find OOX-22/FE!"}, {2767, "Rescue OOX-22/FE!"} }
+GQ.Data.questChain[9648] = { {2766, "Find OOX-22/FE!"}, {2767, "Rescue OOX-22/FE!"} }
+GQ.Data.questChain[9649] = 1
+GQ.Data.questChain[9650] = 1
 GQ.Data.questChain[9651] = { {2988, "Witherbark Cages"}, {2989, "The Altar of Zul"}, {2990, "Thadius Grimshade"}, {2991, "Nekrum's Medallion"}, {2992, "The Divination"}, {2993, "Return to the Hinterlands"}, {2994, "Saving Sharpbeak"} }
 GQ.Data.questChain[9652] = { {2988, "Witherbark Cages"}, {2989, "The Altar of Zul"}, {2990, "Thadius Grimshade"}, {2991, "Nekrum's Medallion"}, {2992, "The Divination"}, {2993, "Return to the Hinterlands"}, {2994, "Saving Sharpbeak"} }
+GQ.Data.questChain[9654] = { {2879, "The Stave of Equinex"}, {2942, "The Morrow Stone"} }
+GQ.Data.questChain[9656] = { {2844, "The Giant Guardian"}, {2845, "Wandering Shay"} }
+GQ.Data.questChain[9657] = { {2844, "The Giant Guardian"}, {2845, "Wandering Shay"} }
+GQ.Data.questChain[9658] = 1
+GQ.Data.questChain[9661] = { {2862, "War on the Woodpaw"}, {2863, "Alpha Strike"}, {2902, "Woodpaw Investigation"}, {2903, "The Battle Plans"} }
+GQ.Data.questChain[9662] = { {2862, "War on the Woodpaw"}, {2863, "Alpha Strike"}, {2902, "Woodpaw Investigation"}, {2903, "The Battle Plans"} }
+GQ.Data.questChain[9663] = { {3130, "Against the Hatecrest"}, {2869, "Against the Hatecrest"}, {2870, "Against Lord Shalzaru"}, {2871, "Delivering the Relic"} }
+GQ.Data.questChain[9664] = { {3130, "Against the Hatecrest"}, {2869, "Against the Hatecrest"}, {2870, "Against Lord Shalzaru"}, {2871, "Delivering the Relic"} }
+GQ.Data.questChain[9665] = 1
+GQ.Data.questChain[9666] = 1
 GQ.Data.questChain[9678] = { {698, "Lack of Surplus"}, {699, "Lack of Surplus"}, {1422, "Threat From the Sea"}, {1426, "Threat From the Sea"}, {1427, "Threat From the Sea"} }
+GQ.Data.questChain[9679] = { {698, "Lack of Surplus"}, {699, "Lack of Surplus"}, {1422, "Threat From the Sea"}, {1426, "Threat From the Sea"}, {1427, "Threat From the Sea"} }
 GQ.Data.questChain[9680] = { {698, "Lack of Surplus"}, {699, "Lack of Surplus"}, {1422, "Threat From the Sea"}, {1426, "Threat From the Sea"}, {1427, "Threat From the Sea"} }
+GQ.Data.questChain[9682] = 1
+GQ.Data.questChain[9683] = 1
+GQ.Data.questChain[9684] = 1
+GQ.Data.questChain[9686] = 1
+GQ.Data.questChain[9687] = 1
+GQ.Data.questChain[9698] = 1
+GQ.Data.questChain[9699] = 1
+GQ.Data.questChain[9704] = 1
+GQ.Data.questChain[9705] = 1
+GQ.Data.questChain[9706] = 1
+GQ.Data.questChain[10043] = { {973, "The Tower of Althalaxx"}, {1140, "The Tower of Althalaxx"}, {1167, "The Tower of Althalaxx"}, {1143, "The Tower of Althalaxx"}, {981, "The Tower of Althalaxx"} }
+GQ.Data.questChain[10358] = 1
+GQ.Data.questChain[10359] = 1
+GQ.Data.questChain[10418] = 1
+GQ.Data.questChain[10461] = 1
+GQ.Data.questChain[10462] = { {3379, "Shadoweaver"}, {3385, "The Undermarket"} }
+GQ.Data.questChain[10547] = { {317, "Stocking Jetsteam"}, {318, "Evershine"}, {319, "A Favor for Evershine"}, {320, "Return to Bellowfiz"} }
+GQ.Data.questChain[10549] = 1
+GQ.Data.questChain[10550] = 1
+GQ.Data.questChain[10635] = 1
+GQ.Data.questChain[10636] = 1
 GQ.Data.questChain[10637] = { {435, "Escorting Erland"}, {449, "The Deathstalkers' Report"}, {3221, "Speak with Renferrel"}, {1359, "Zinge's Delivery"}, {1358, "Sample for Helbrim"} }
 GQ.Data.questChain[10638] = { {435, "Escorting Erland"}, {449, "The Deathstalkers' Report"}, {3221, "Speak with Renferrel"}, {1359, "Zinge's Delivery"}, {1358, "Sample for Helbrim"} }
+GQ.Data.questChain[10652] = 1
+GQ.Data.questChain[10653] = { {3513, "The Runed Scroll"}, {3514, "Horde Presence"} }
+GQ.Data.questChain[10654] = { {3513, "The Runed Scroll"}, {3514, "Horde Presence"} }
+GQ.Data.questChain[10655] = { {3519, "A Friend in Need"}, {3521, "Iverron's Antidote"}, {3522, "Iverron's Antidote"} }
+GQ.Data.questChain[10656] = { {3519, "A Friend in Need"}, {3521, "Iverron's Antidote"}, {3522, "Iverron's Antidote"} }
 GQ.Data.questChain[10659] = { {2783, "Petty Squabbles"}, {2801, "A Tale of Sorrow"}, {2681, "The Stones That Bind Us"}, {2702, "Heroes of Old"}, {2701, "Heroes of Old"} }
+GQ.Data.questChain[10686] = 1
+GQ.Data.questChain[10696] = { {3621, "The Formation of Felbane"}, {3625, "Enchanted Azsharite Fel Weaponry"} }
+GQ.Data.questChain[10697] = { {3621, "The Formation of Felbane"}, {3625, "Enchanted Azsharite Fel Weaponry"} }
+GQ.Data.questChain[10698] = { {3621, "The Formation of Felbane"}, {3625, "Enchanted Azsharite Fel Weaponry"} }
+GQ.Data.questChain[10700] = { {1170, "The Brood of Onyxia"}, {1171, "The Brood of Onyxia"}, {1172, "The Brood of Onyxia"} }
+GQ.Data.questChain[10701] = { {1170, "The Brood of Onyxia"}, {1171, "The Brood of Onyxia"}, {1172, "The Brood of Onyxia"} }
+GQ.Data.questChain[10702] = 1
+GQ.Data.questChain[10703] = 1
+GQ.Data.questChain[10704] = 1
+GQ.Data.questChain[10705] = 0
+GQ.Data.questChain[10706] = 0
+GQ.Data.questChain[10707] = { {3448, "Passing the Burden"}, {3449, "Arcane Runes"}, {3461, "Return to Tymor"} }
+GQ.Data.questChain[10708] = { {3448, "Passing the Burden"}, {3449, "Arcane Runes"}, {3461, "Return to Tymor"} }
+GQ.Data.questChain[10709] = { {3504, "Betrayed"}, {3505, "Betrayed"}, {3506, "Betrayed"}, {3507, "Betrayed"} }
+GQ.Data.questChain[10711] = 1
+GQ.Data.questChain[10739] = 1
+GQ.Data.questChain[10740] = 1
+GQ.Data.questChain[10741] = 1
+GQ.Data.questChain[10742] = { {3462, "Squire Maltrake"}, {3463, "Set Them Ablaze!"} }
+GQ.Data.questChain[10743] = { {3462, "Squire Maltrake"}, {3463, "Set Them Ablaze!"} }
+GQ.Data.questChain[10744] = { {3462, "Squire Maltrake"}, {3463, "Set Them Ablaze!"} }
+GQ.Data.questChain[10745] = { {3377, "Prayer to Elune"}, {3378, "Prayer to Elune"} }
+GQ.Data.questChain[10746] = { {3377, "Prayer to Elune"}, {3378, "Prayer to Elune"} }
+GQ.Data.questChain[10747] = { {1363, "Mazen's Behest"}, {1364, "Mazen's Behest"} }
 GQ.Data.questChain[10748] = { {1363, "Mazen's Behest"}, {1364, "Mazen's Behest"} }
 GQ.Data.questChain[10751] = { {3520, "Screecher Spirits"}, {3527, "The Prophecy of Mosh'aru"}, {4787, "The Ancient Egg"}, {3528, "The God Hakkar"} }
+GQ.Data.questChain[10779] = { {3621, "The Formation of Felbane"}, {3625, "Enchanted Azsharite Fel Weaponry"}, {3626, "Return to the Blasted Lands"}, {3627, "Uniting the Shattered Amulet"}, {3628, "You Are Rakh'likh, Demon"} }
+GQ.Data.questChain[10820] = 1
+GQ.Data.questChain[10821] = 1
+GQ.Data.questChain[10826] = 1
+GQ.Data.questChain[11120] = { {3504, "Betrayed"}, {3505, "Betrayed"}, {3506, "Betrayed"}, {3507, "Betrayed"} }
+GQ.Data.questChain[11123] = 1
+GQ.Data.questChain[11124] = 1
+GQ.Data.questChain[11187] = 0
 GQ.Data.questChain[11189] = { {916, "Webwood Venom"}, {917, "Webwood Egg"} }
 GQ.Data.questChain[11190] = { {458, "The Woodland Protector"}, {459, "The Woodland Protector"} }
+GQ.Data.questChain[11191] = 1
+GQ.Data.questChain[11192] = { {15, "Investigate Echo Ridge"}, {21, "Skirmish at Echo Ridge"} }
 GQ.Data.questChain[11229] = { {1021, "Vile Satyr! Dryads in Danger!"}, {1031, "The Branch of Cenarius"} }
+GQ.Data.questChain[11263] = 1
+GQ.Data.questChain[11475] = { {3903, "Milly Osworth"}, {3904, "Milly's Harvest"}, {3905, "Grape Manifest"} }
+GQ.Data.questChain[11502] = { {654, "Tanaris Field Sampling"}, {864, "Return to Apothecary Zinge"} }
+GQ.Data.questChain[11847] = { {363, "Rude Awakening"}, {364, "The Mindless Ones"} }
+GQ.Data.questChain[11848] = 1
+GQ.Data.questChain[11849] = 1
+GQ.Data.questChain[11850] = 1
+GQ.Data.questChain[11851] = 1
+GQ.Data.questChain[11852] = 1
+GQ.Data.questChain[11853] = { {869, "Raptor Thieves"}, {3281, "Stolen Silver"} }
+GQ.Data.questChain[11854] = { {3923, "Rilli Greasygob"}, {3924, "Samophlange Manual"} }
 GQ.Data.questChain[11855] = { {3923, "Rilli Greasygob"}, {3924, "Samophlange Manual"} }
 GQ.Data.questChain[11856] = { {4130, "Psychometric Reading"}, {4131, "The Woodpaw Gnolls"}, {4135, "The Writhing Deep"}, {4265, "Freed from the Hive"}, {4266, "A Hero's Welcome"} }
+GQ.Data.questChain[11857] = { {4130, "Psychometric Reading"}, {4131, "The Woodpaw Gnolls"}, {4135, "The Writhing Deep"}, {4265, "Freed from the Hive"}, {4266, "A Hero's Welcome"} }
 GQ.Data.questChain[11858] = { {2973, "A New Cloak's Sheen"}, {2974, "A Grim Discovery"}, {2976, "A Grim Discovery"} }
+GQ.Data.questChain[11859] = { {2973, "A New Cloak's Sheen"}, {2974, "A Grim Discovery"}, {2976, "A Grim Discovery"} }
+GQ.Data.questChain[11860] = { {4449, "Caught!"}, {4450, "Ledger from Tanaris"} }
+GQ.Data.questChain[11861] = { {4449, "Caught!"}, {4450, "Ledger from Tanaris"} }
+GQ.Data.questChain[11862] = 1
+GQ.Data.questChain[11863] = 1
+GQ.Data.questChain[11864] = 1
+GQ.Data.questChain[11866] = 1
+GQ.Data.questChain[11867] = { {3823, "Extinguish the Firegut"}, {3824, "Gor'tesh the Brute Lord"}, {3825, "Ogre Head On A Stick = Party"} }
+GQ.Data.questChain[11868] = { {3823, "Extinguish the Firegut"}, {3824, "Gor'tesh the Brute Lord"}, {3825, "Ogre Head On A Stick = Party"} }
 GQ.Data.questChain[11869] = { {3821, "Dreadmaul Rock"}, {3822, "Krom'Grul"} }
+GQ.Data.questChain[11873] = 0
+GQ.Data.questChain[11874] = 0
+GQ.Data.questChain[11875] = 1
 GQ.Data.questChain[11876] = { {4290, "The Fare of Lar'korwi"}, {4291, "The Scent of Lar'korwi"}, {4292, "The Bait for Lar'korwi"} }
 GQ.Data.questChain[11882] = { {4290, "The Fare of Lar'korwi"}, {4291, "The Scent of Lar'korwi"}, {4292, "The Bait for Lar'korwi"} }
+GQ.Data.questChain[11884] = 1
+GQ.Data.questChain[11888] = { {3787, "Jonespyre's Request"}, {3791, "The Mystery of Morrowgrain"} }
+GQ.Data.questChain[11889] = { {3787, "Jonespyre's Request"}, {3791, "The Mystery of Morrowgrain"} }
+GQ.Data.questChain[11902] = { {3961, "Linken's Adventure"}, {3962, "It's Dangerous to Go Alone"} }
 GQ.Data.questChain[11904] = { {3961, "Linken's Adventure"}, {3962, "It's Dangerous to Go Alone"} }
 GQ.Data.questChain[11905] = { {3961, "Linken's Adventure"}, {3962, "It's Dangerous to Go Alone"} }
+GQ.Data.questChain[11907] = 1
+GQ.Data.questChain[11908] = 1
+GQ.Data.questChain[11909] = 1
+GQ.Data.questChain[11910] = 1
+GQ.Data.questChain[11911] = 1
+GQ.Data.questChain[11913] = 1
+GQ.Data.questChain[11915] = 1
+GQ.Data.questChain[11916] = 1
+GQ.Data.questChain[11917] = 1
+GQ.Data.questChain[11918] = 1
+GQ.Data.questChain[11919] = 1
+GQ.Data.questChain[11936] = { {731, "The Absent Minded Prospector"}, {741, "The Absent Minded Prospector"} }
+GQ.Data.questChain[11962] = 1
+GQ.Data.questChain[12018] = { {4182, "Dragonkin Menace"}, {4183, "The True Masters"}, {4184, "The True Masters"}, {4185, "The True Masters"}, {4186, "The True Masters"}, {4223, "The True Masters"}, {4224, "The True Masters"}, {4241, "Marshal Windsor"}, {4242, "Abandoned Hope"} }
+GQ.Data.questChain[12021] = { {4182, "Dragonkin Menace"}, {4183, "The True Masters"}, {4184, "The True Masters"}, {4185, "The True Masters"}, {4186, "The True Masters"}, {4223, "The True Masters"}, {4224, "The True Masters"}, {4241, "Marshal Windsor"}, {4242, "Abandoned Hope"} }
+GQ.Data.questChain[12038] = { {3906, "Disharmony of Flame"}, {7201, "The Last Element"} }
+GQ.Data.questChain[12041] = { {4182, "Dragonkin Menace"}, {4183, "The True Masters"}, {4184, "The True Masters"}, {4185, "The True Masters"}, {4186, "The True Masters"}, {4223, "The True Masters"}, {4224, "The True Masters"}, {4241, "Marshal Windsor"}, {4242, "Abandoned Hope"} }
+GQ.Data.questChain[12051] = 0
+GQ.Data.questChain[12059] = { {4081, "KILL ON SIGHT: Dark Iron Dwarves"}, {4082, "KILL ON SIGHT: High Ranking Dark Iron Officials"}, {4122, "Grark Lorkrub"}, {4121, "Precarious Predicament"}, {4132, "Operation: Death to Angerforge"} }
+GQ.Data.questChain[12066] = 1
+GQ.Data.questChain[12083] = 1
+GQ.Data.questChain[12108] = { {4061, "The Rise of the Machines"}, {4062, "The Rise of the Machines"}, {4063, "The Rise of the Machines"} }
+GQ.Data.questChain[12109] = { {4061, "The Rise of the Machines"}, {4062, "The Rise of the Machines"}, {4063, "The Rise of the Machines"} }
+GQ.Data.questChain[12110] = { {4061, "The Rise of the Machines"}, {4062, "The Rise of the Machines"}, {4063, "The Rise of the Machines"} }
+GQ.Data.questChain[12111] = { {4061, "The Rise of the Machines"}, {4062, "The Rise of the Machines"}, {4063, "The Rise of the Machines"} }
+GQ.Data.questChain[12112] = { {3906, "Disharmony of Flame"}, {3907, "Disharmony of Fire"} }
+GQ.Data.questChain[12113] = { {3906, "Disharmony of Flame"}, {3907, "Disharmony of Fire"} }
+GQ.Data.questChain[12114] = { {3906, "Disharmony of Flame"}, {3907, "Disharmony of Fire"} }
+GQ.Data.questChain[12115] = { {3906, "Disharmony of Flame"}, {3907, "Disharmony of Fire"} }
+GQ.Data.questChain[12295] = 1
 GQ.Data.questChain[12296] = { {12, "The People's Militia"}, {13, "The People's Militia"}, {14, "The People's Militia"} }
+GQ.Data.questChain[12299] = 1
+GQ.Data.questChain[12522] = { {2039, "Find Bingles"}, {2038, "Bingles' Missing Supplies"} }
+GQ.Data.questChain[12543] = { {3702, "The Smoldering Ruins of Thaurissan"}, {3701, "The Smoldering Ruins of Thaurissan"}, {4341, "Kharan Mighthammer"}, {4342, "Kharan's Tale"}, {4361, "The Bearer of Bad News"}, {4362, "The Fate of the Kingdom"}, {4363, "The Princess's Surprise"} }
+GQ.Data.questChain[12544] = { {3906, "Disharmony of Flame"}, {3981, "Commander Gor'shak"}, {3982, "What Is Going On?"}, {4001, "What Is Going On?"}, {4002, "The Eastern Kingdom"}, {4003, "The Royal Rescue"}, {4004, "The Princess Saved?"} }
+GQ.Data.questChain[12545] = { {3906, "Disharmony of Flame"}, {3981, "Commander Gor'shak"}, {3982, "What Is Going On?"}, {4001, "What Is Going On?"}, {4002, "The Eastern Kingdom"}, {4003, "The Royal Rescue"}, {4004, "The Princess Saved?"} }
+GQ.Data.questChain[12548] = { {3702, "The Smoldering Ruins of Thaurissan"}, {3701, "The Smoldering Ruins of Thaurissan"}, {4341, "Kharan Mighthammer"}, {4342, "Kharan's Tale"}, {4361, "The Bearer of Bad News"}, {4362, "The Fate of the Kingdom"}, {4363, "The Princess's Surprise"} }
+GQ.Data.questChain[12631] = { {5103, "Hot Fiery Death"}, {5124, "Fiery Plate Gauntlets"} }
+GQ.Data.questChain[12895] = { {5160, "The Matron Protectorate"}, {5161, "Wrath of the Blue Flight"}, {5162, "Wrath of the Blue Flight"}, {5164, "Catalogue of the Wayward"}, {5166, "Breastplate of the Chromatic Flight"} }
+GQ.Data.questChain[12903] = { {5160, "The Matron Protectorate"}, {5161, "Wrath of the Blue Flight"}, {5162, "Wrath of the Blue Flight"}, {5164, "Catalogue of the Wayward"}, {5167, "Legplates of the Chromatic Defier"} }
+GQ.Data.questChain[12945] = { {5160, "The Matron Protectorate"}, {5161, "Wrath of the Blue Flight"}, {5162, "Wrath of the Blue Flight"}, {5164, "Catalogue of the Wayward"}, {5167, "Legplates of the Chromatic Defier"} }
+GQ.Data.questChain[13209] = { {5212, "The Flesh Does Not Lie"}, {5213, "The Active Agent"} }
+GQ.Data.questChain[13217] = 1
+GQ.Data.questChain[13243] = { {5251, "The Archivist"}, {5262, "The Truth Comes Crashing Down"}, {5263, "Above and Beyond"}, {5264, "Lord Maxwell Tyrosus"}, {5265, "The Argent Hold"} }
+GQ.Data.questChain[13246] = { {5251, "The Archivist"}, {5262, "The Truth Comes Crashing Down"}, {5263, "Above and Beyond"}, {5264, "Lord Maxwell Tyrosus"}, {5265, "The Argent Hold"} }
+GQ.Data.questChain[13249] = { {5251, "The Archivist"}, {5262, "The Truth Comes Crashing Down"}, {5263, "Above and Beyond"}, {5264, "Lord Maxwell Tyrosus"}, {5265, "The Argent Hold"} }
+GQ.Data.questChain[13474] = 0
+GQ.Data.questChain[13475] = 0
+GQ.Data.questChain[13958] = 1
+GQ.Data.questChain[13959] = 1
+GQ.Data.questChain[13961] = 1
+GQ.Data.questChain[13963] = 1
+GQ.Data.questChain[13965] = { {4903, "Warlord's Command"}, {4941, "Eitrigg's Wisdom"}, {4974, "For The Horde!"} }
+GQ.Data.questChain[13966] = { {4903, "Warlord's Command"}, {4941, "Eitrigg's Wisdom"}, {4974, "For The Horde!"} }
+GQ.Data.questChain[13968] = { {4903, "Warlord's Command"}, {4941, "Eitrigg's Wisdom"}, {4974, "For The Horde!"} }
+GQ.Data.questChain[13982] = { {5382, "Doctor Theolen Krastinov, the Butcher"}, {5515, "Krastinov's Bag of Horrors"}, {5384, "Kirtonos the Herald"}, {5461, "The Human, Ras Frostwhisper"}, {5462, "The Dying, Ras Frostwhisper"}, {5463, "Menethil's Gift"}, {5464, "Menethil's Gift"}, {5465, "Soulbound Keepsake"}, {5466, "The Lich, Ras Frostwhisper"} }
+GQ.Data.questChain[13984] = { {5382, "Doctor Theolen Krastinov, the Butcher"}, {5515, "Krastinov's Bag of Horrors"}, {5384, "Kirtonos the Herald"}, {5461, "The Human, Ras Frostwhisper"}, {5462, "The Dying, Ras Frostwhisper"}, {5463, "Menethil's Gift"}, {5464, "Menethil's Gift"}, {5465, "Soulbound Keepsake"}, {5466, "The Lich, Ras Frostwhisper"} }
+GQ.Data.questChain[13986] = { {5382, "Doctor Theolen Krastinov, the Butcher"}, {5515, "Krastinov's Bag of Horrors"}, {5384, "Kirtonos the Herald"}, {5461, "The Human, Ras Frostwhisper"}, {5462, "The Dying, Ras Frostwhisper"}, {5463, "Menethil's Gift"}, {5464, "Menethil's Gift"}, {5465, "Soulbound Keepsake"}, {5466, "The Lich, Ras Frostwhisper"} }
+GQ.Data.questChain[14002] = { {5382, "Doctor Theolen Krastinov, the Butcher"}, {5515, "Krastinov's Bag of Horrors"}, {5384, "Kirtonos the Herald"}, {5461, "The Human, Ras Frostwhisper"}, {5462, "The Dying, Ras Frostwhisper"}, {5463, "Menethil's Gift"}, {5464, "Menethil's Gift"}, {5465, "Soulbound Keepsake"}, {5466, "The Lich, Ras Frostwhisper"} }
+GQ.Data.questChain[15104] = { {694, "Trelane's Defenses"}, {695, "An Apprentice's Enchantment"}, {696, "Attack on the Tower"}, {697, "Malin's Request"} }
+GQ.Data.questChain[15106] = 1
+GQ.Data.questChain[15107] = 1
+GQ.Data.questChain[15108] = 1
+GQ.Data.questChain[15109] = 1
+GQ.Data.questChain[15202] = 1
+GQ.Data.questChain[15203] = 1
+GQ.Data.questChain[15204] = 1
+GQ.Data.questChain[15205] = 1
+GQ.Data.questChain[15206] = 1
+GQ.Data.questChain[15207] = 1
+GQ.Data.questChain[15335] = { {4811, "The Red Crystal"}, {4812, "As Water Cascades"}, {4813, "The Fragments Within"} }
+GQ.Data.questChain[15396] = { {4811, "The Red Crystal"}, {4812, "As Water Cascades"}, {4813, "The Fragments Within"} }
 GQ.Data.questChain[15397] = { {4811, "The Red Crystal"}, {4812, "As Water Cascades"}, {4813, "The Fragments Within"} }
+GQ.Data.questChain[15398] = { {3524, "Washed Ashore"}, {4681, "Washed Ashore"} }
+GQ.Data.questChain[15399] = { {3524, "Washed Ashore"}, {4681, "Washed Ashore"} }
+GQ.Data.questChain[15400] = { {3524, "Washed Ashore"}, {4681, "Washed Ashore"} }
+GQ.Data.questChain[15401] = { {97894, "Business in Auberdine"}, {982, "Deep Ocean, Vast Sea"} }
+GQ.Data.questChain[15402] = { {97894, "Business in Auberdine"}, {982, "Deep Ocean, Vast Sea"} }
+GQ.Data.questChain[15403] = 1
+GQ.Data.questChain[15404] = 1
+GQ.Data.questChain[15405] = 1
+GQ.Data.questChain[15406] = 1
+GQ.Data.questChain[15411] = { {5742, "Redemption"}, {5781, "Of Forgotten Memories"}, {5845, "Of Lost Honor"}, {5846, "Of Love and Family"}, {5848, "Of Love and Family"}, {5861, "Find Myranda"}, {5862, "Scarlet Subterfuge"}, {5944, "In Dreams"} }
+GQ.Data.questChain[15413] = { {5742, "Redemption"}, {5781, "Of Forgotten Memories"}, {5845, "Of Lost Honor"}, {5846, "Of Love and Family"}, {5848, "Of Love and Family"}, {5861, "Find Myranda"}, {5862, "Scarlet Subterfuge"}, {5944, "In Dreams"} }
+GQ.Data.questChain[15418] = { {5742, "Redemption"}, {5781, "Of Forgotten Memories"}, {5845, "Of Lost Honor"}, {5846, "Of Love and Family"}, {5848, "Of Love and Family"}, {5861, "Find Myranda"}, {5862, "Scarlet Subterfuge"}, {5944, "In Dreams"} }
+GQ.Data.questChain[15421] = { {5742, "Redemption"}, {5781, "Of Forgotten Memories"}, {5845, "Of Lost Honor"}, {5846, "Of Love and Family"}, {5848, "Of Love and Family"}, {5861, "Find Myranda"}, {5862, "Scarlet Subterfuge"}, {5944, "In Dreams"} }
+GQ.Data.questChain[15424] = { {5727, "Hidden Enemies"}, {5728, "Hidden Enemies"}, {5729, "Hidden Enemies"}, {5730, "Hidden Enemies"} }
+GQ.Data.questChain[15443] = { {5727, "Hidden Enemies"}, {5728, "Hidden Enemies"}, {5729, "Hidden Enemies"}, {5730, "Hidden Enemies"} }
+GQ.Data.questChain[15444] = { {5727, "Hidden Enemies"}, {5728, "Hidden Enemies"}, {5729, "Hidden Enemies"}, {5730, "Hidden Enemies"} }
+GQ.Data.questChain[15445] = { {5727, "Hidden Enemies"}, {5728, "Hidden Enemies"}, {5729, "Hidden Enemies"}, {5730, "Hidden Enemies"} }
+GQ.Data.questChain[15449] = 1
+GQ.Data.questChain[15450] = 1
+GQ.Data.questChain[15451] = 1
+GQ.Data.questChain[15452] = { {5722, "Searching for the Lost Satchel"}, {5724, "Returning the Lost Satchel"} }
+GQ.Data.questChain[15453] = { {5722, "Searching for the Lost Satchel"}, {5724, "Returning the Lost Satchel"} }
+GQ.Data.questChain[15455] = { {660, "Hints of a New Plague?"}, {661, "Hints of a New Plague?"} }
 GQ.Data.questChain[15456] = { {660, "Hints of a New Plague?"}, {661, "Hints of a New Plague?"} }
+GQ.Data.questChain[15457] = 1
+GQ.Data.questChain[15458] = 1
+GQ.Data.questChain[15459] = 1
 GQ.Data.questChain[15461] = { {4881, "Assassination Plot"}, {4966, "Protect Kanati Greycloud"} }
 GQ.Data.questChain[15462] = { {4881, "Assassination Plot"}, {4966, "Protect Kanati Greycloud"} }
 GQ.Data.questChain[15463] = { {4881, "Assassination Plot"}, {4966, "Protect Kanati Greycloud"} }
+GQ.Data.questChain[15464] = 1
+GQ.Data.questChain[15465] = 1
+GQ.Data.questChain[15466] = 1
+GQ.Data.questChain[15467] = 1
+GQ.Data.questChain[15468] = 1
+GQ.Data.questChain[15469] = 1
+GQ.Data.questChain[15470] = 1
+GQ.Data.questChain[15471] = 1
+GQ.Data.questChain[15585] = 1
+GQ.Data.questChain[15587] = 1
+GQ.Data.questChain[15588] = 1
+GQ.Data.questChain[15689] = 1
+GQ.Data.questChain[15690] = 1
+GQ.Data.questChain[15691] = 1
+GQ.Data.questChain[15692] = 1
+GQ.Data.questChain[15695] = 1
+GQ.Data.questChain[15697] = 1
+GQ.Data.questChain[15698] = 1
+GQ.Data.questChain[15702] = 1
+GQ.Data.questChain[15703] = 1
+GQ.Data.questChain[15704] = 1
+GQ.Data.questChain[15705] = { {5203, "Rescue From Jaedenar"}, {5204, "Retribution of the Light"}, {5385, "The Remains of Trey Lightforge"} }
+GQ.Data.questChain[15706] = { {5203, "Rescue From Jaedenar"}, {5204, "Retribution of the Light"}, {5385, "The Remains of Trey Lightforge"} }
+GQ.Data.questChain[15707] = 1
+GQ.Data.questChain[15708] = 1
+GQ.Data.questChain[15709] = 1
+GQ.Data.questChain[15782] = { {5054, "Ursius of the Shardtooth"}, {5055, "Brumeran of the Chillwind"}, {5056, "Shy-Rotam"} }
+GQ.Data.questChain[15783] = { {5054, "Ursius of the Shardtooth"}, {5055, "Brumeran of the Chillwind"}, {5056, "Shy-Rotam"} }
+GQ.Data.questChain[15784] = { {5083, "Winterfall Firewater"}, {5084, "Falling to Corruption"}, {5085, "Mystery Goo"}, {5086, "Toxic Horrors"}, {5087, "Winterfall Runners"}, {5121, "High Chief Winterfall"} }
+GQ.Data.questChain[15786] = { {5083, "Winterfall Firewater"}, {5084, "Falling to Corruption"}, {5085, "Mystery Goo"}, {5086, "Toxic Horrors"}, {5087, "Winterfall Runners"}, {5121, "High Chief Winterfall"} }
 GQ.Data.questChain[15787] = { {5083, "Winterfall Firewater"}, {5084, "Falling to Corruption"}, {5085, "Mystery Goo"}, {5086, "Toxic Horrors"}, {5087, "Winterfall Runners"}, {5121, "High Chief Winterfall"} }
 GQ.Data.questChain[15789] = { {974, "Finding the Source"}, {980, "The New Springs"}, {4842, "Strange Sources"} }
+GQ.Data.questChain[15791] = { {5248, "Tormented By the Past"}, {5252, "Remorseful Highborne"}, {5253, "The Crystal of Zin-Malor"} }
+GQ.Data.questChain[15792] = { {5248, "Tormented By the Past"}, {5252, "Remorseful Highborne"}, {5253, "The Crystal of Zin-Malor"} }
+GQ.Data.questChain[15795] = { {5248, "Tormented By the Past"}, {5252, "Remorseful Highborne"}, {5253, "The Crystal of Zin-Malor"} }
 GQ.Data.questChain[15796] = { {4882, "Guarding Secrets"}, {4883, "Guarding Secrets"} }
+GQ.Data.questChain[15797] = { {4882, "Guarding Secrets"}, {4883, "Guarding Secrets"} }
+GQ.Data.questChain[15805] = { {5382, "Doctor Theolen Krastinov, the Butcher"}, {5515, "Krastinov's Bag of Horrors"}, {5384, "Kirtonos the Herald"} }
 GQ.Data.questChain[15806] = { {5382, "Doctor Theolen Krastinov, the Butcher"}, {5515, "Krastinov's Bag of Horrors"}, {5384, "Kirtonos the Herald"} }
+GQ.Data.questChain[15812] = 1
+GQ.Data.questChain[15813] = 1
+GQ.Data.questChain[15814] = 1
+GQ.Data.questChain[15822] = 1
+GQ.Data.questChain[15823] = 1
+GQ.Data.questChain[15824] = 1
+GQ.Data.questChain[15825] = 1
+GQ.Data.questChain[15827] = 1
+GQ.Data.questChain[15854] = { {4726, "Broodling Essence"}, {4808, "Felnok Steelspring"}, {4809, "Chillwind Horns"}, {4810, "Return to Tinkee"}, {4734, "Egg Freezing"}, {4735, "Egg Collection"}, {5522, "Leonid Barthalomew"}, {5531, "Betina Bigglezink"}, {4771, "Dawn's Gambit"} }
 GQ.Data.questChain[15855] = { {5206, "Marauders of Darrowshire"}, {5941, "Return to Chromie"}, {5721, "The Battle of Darrowshire"}, {5942, "Hidden Treasures"} }
 GQ.Data.questChain[15856] = { {5206, "Marauders of Darrowshire"}, {5941, "Return to Chromie"}, {5721, "The Battle of Darrowshire"}, {5942, "Hidden Treasures"} }
+GQ.Data.questChain[15859] = { {4981, "Operative Bijou"}, {4982, "Bijou's Belongings"}, {4983, "Bijou's Reconnaissance Report"} }
+GQ.Data.questChain[15861] = { {4766, "Mayara Brightwing"}, {4764, "Doomrigger's Clasp"}, {4765, "Delivery to Ridgewell"} }
+GQ.Data.questChain[15862] = { {4726, "Broodling Essence"}, {4808, "Felnok Steelspring"}, {4809, "Chillwind Horns"}, {4810, "Return to Tinkee"} }
+GQ.Data.questChain[15863] = { {4726, "Broodling Essence"}, {4808, "Felnok Steelspring"}, {4809, "Chillwind Horns"}, {4810, "Return to Tinkee"} }
+GQ.Data.questChain[15864] = 1
+GQ.Data.questChain[15865] = 1
+GQ.Data.questChain[16058] = { {5742, "Redemption"}, {5781, "Of Forgotten Memories"}, {5845, "Of Lost Honor"}, {5846, "Of Love and Family"}, {5848, "Of Love and Family"}, {5861, "Find Myranda"}, {5862, "Scarlet Subterfuge"}, {5944, "In Dreams"} }
 GQ.Data.questChain[16604] = { {5622, "In Favor of Elune"}, {5621, "Garments of the Moon"} }
 GQ.Data.questChain[16606] = { {5649, "In Favor of Spirituality"}, {5648, "Garments of Spirituality"} }
 GQ.Data.questChain[16607] = { {5651, "In Favor of Darkness"}, {5650, "Garments of Darkness"} }
+GQ.Data.questChain[16622] = 1
+GQ.Data.questChain[16623] = 1
+GQ.Data.questChain[16658] = 1
 GQ.Data.questChain[16659] = { {1918, "The Befouled Element"}, {824, "Je'neu of the Earthen Ring"} }
+GQ.Data.questChain[16660] = { {1918, "The Befouled Element"}, {824, "Je'neu of the Earthen Ring"} }
+GQ.Data.questChain[16661] = { {1918, "The Befouled Element"}, {824, "Je'neu of the Earthen Ring"} }
+GQ.Data.questChain[16738] = 1
+GQ.Data.questChain[16739] = 1
+GQ.Data.questChain[16740] = 1
+GQ.Data.questChain[16741] = 1
+GQ.Data.questChain[16788] = 1
+GQ.Data.questChain[16789] = 1
 GQ.Data.questChain[16791] = { {5741, "Sceptre of Light"}, {6027, "Book of the Ancients"} }
+GQ.Data.questChain[16793] = { {5741, "Sceptre of Light"}, {6027, "Book of the Ancients"} }
 GQ.Data.questChain[16794] = { {5381, "Hand of Iruxos"}, {5581, "Portals of the Legion"} }
+GQ.Data.questChain[16873] = { {5381, "Hand of Iruxos"}, {5581, "Portals of the Legion"} }
+GQ.Data.questChain[16889] = 1
+GQ.Data.questChain[16890] = 1
+GQ.Data.questChain[16891] = 1
+GQ.Data.questChain[16894] = 1
+GQ.Data.questChain[16975] = 1
+GQ.Data.questChain[16977] = 1
+GQ.Data.questChain[16978] = 1
+GQ.Data.questChain[16981] = 1
+GQ.Data.questChain[16985] = 1
+GQ.Data.questChain[16986] = 1
 GQ.Data.questChain[16987] = { {6282, "Harpies Threaten"}, {6283, "Bloodfury Bloodline"} }
+GQ.Data.questChain[16990] = { {6282, "Harpies Threaten"}, {6283, "Bloodfury Bloodline"} }
+GQ.Data.questChain[16992] = { {6026, "That's Asking A Lot"}, {6041, "When Smokey Sings, I Get Violent"} }
+GQ.Data.questChain[16993] = { {6026, "That's Asking A Lot"}, {6041, "When Smokey Sings, I Get Violent"} }
+GQ.Data.questChain[16994] = 1
+GQ.Data.questChain[16995] = 1
+GQ.Data.questChain[17002] = 1
+GQ.Data.questChain[17003] = 1
+GQ.Data.questChain[17004] = 1
+GQ.Data.questChain[17005] = 1
+GQ.Data.questChain[17006] = 1
+GQ.Data.questChain[17039] = { {6522, "An Unholy Alliance"}, {6521, "An Unholy Alliance"} }
+GQ.Data.questChain[17042] = { {6522, "An Unholy Alliance"}, {6521, "An Unholy Alliance"} }
+GQ.Data.questChain[17043] = { {6522, "An Unholy Alliance"}, {6521, "An Unholy Alliance"} }
+GQ.Data.questChain[17044] = { {5122, "The Medallion of Faith"}, {5125, "Aurius' Reckoning"} }
+GQ.Data.questChain[17045] = { {5122, "The Medallion of Faith"}, {5125, "Aurius' Reckoning"} }
+GQ.Data.questChain[17046] = { {1024, "Raene's Cleansing"}, {1026, "Raene's Cleansing"}, {1027, "Raene's Cleansing"}, {1028, "Raene's Cleansing"}, {1055, "Raene's Cleansing"}, {1029, "Raene's Cleansing"}, {1030, "Raene's Cleansing"}, {1045, "Raene's Cleansing"}, {1046, "Raene's Cleansing"} }
+GQ.Data.questChain[17047] = 1
+GQ.Data.questChain[17508] = 1
+GQ.Data.questChain[17523] = { {6026, "That's Asking A Lot"}, {6041, "When Smokey Sings, I Get Violent"} }
+GQ.Data.questChain[17686] = 1
+GQ.Data.questChain[17687] = 1
+GQ.Data.questChain[17688] = 1
+GQ.Data.questChain[17694] = { {6564, "Allegiance to the Old Gods"}, {6565, "Allegiance to the Old Gods"} }
+GQ.Data.questChain[17695] = { {6564, "Allegiance to the Old Gods"}, {6565, "Allegiance to the Old Gods"} }
+GQ.Data.questChain[17768] = 1
+GQ.Data.questChain[17772] = 1
+GQ.Data.questChain[17773] = 1
+GQ.Data.questChain[17777] = 1
+GQ.Data.questChain[17779] = 1
+GQ.Data.questChain[17901] = 1
+GQ.Data.questChain[17902] = 0
+GQ.Data.questChain[17903] = 0
+GQ.Data.questChain[17904] = 0
+GQ.Data.questChain[17906] = 1
+GQ.Data.questChain[17907] = 0
+GQ.Data.questChain[17908] = 0
+GQ.Data.questChain[17909] = 0
+GQ.Data.questChain[18022] = 1
+GQ.Data.questChain[18366] = 1
+GQ.Data.questChain[18367] = 1
+GQ.Data.questChain[18368] = 1
+GQ.Data.questChain[18369] = 1
+GQ.Data.questChain[18398] = 1
+GQ.Data.questChain[18399] = 1
 GQ.Data.questChain[18400] = { {1015, "The New Frontier"}, {1000, "The New Frontier"}, {1123, "Rabine Saturna"}, {1124, "Wasteland"}, {1125, "The Spirits of Southwind"}, {1126, "Hive in the Tower"}, {6844, "Umber, Archivist"}, {6845, "Uncovering Past Secrets"} }
 GQ.Data.questChain[18402] = { {1015, "The New Frontier"}, {1000, "The New Frontier"}, {1123, "Rabine Saturna"}, {1124, "Wasteland"}, {1125, "The Spirits of Southwind"}, {1126, "Hive in the Tower"}, {6844, "Umber, Archivist"}, {6845, "Uncovering Past Secrets"} }
+GQ.Data.questChain[18420] = { {7461, "The Madness Within"}, {7462, "The Treasure of the Shen'dralar"} }
+GQ.Data.questChain[18421] = { {7461, "The Madness Within"}, {7462, "The Treasure of the Shen'dralar"} }
+GQ.Data.questChain[18424] = { {7461, "The Madness Within"}, {7462, "The Treasure of the Shen'dralar"} }
+GQ.Data.questChain[18465] = 1
+GQ.Data.questChain[18466] = 1
+GQ.Data.questChain[18468] = 1
+GQ.Data.questChain[18469] = 1
+GQ.Data.questChain[18470] = 1
+GQ.Data.questChain[18472] = 1
+GQ.Data.questChain[18473] = 1
+GQ.Data.questChain[18491] = { { "Alliance", { {7494, "Feathermoon Stronghold"}, {7488, "Lethtendris's Web"} } }, { "Horde", { {7492, "Camp Mojache"}, {7489, "Lethtendris's Web"} } } }
+GQ.Data.questChain[18535] = { {5527, "A Reliquary of Purity"}, {5526, "Shards of the Felvine"} }
+GQ.Data.questChain[18536] = { {5527, "A Reliquary of Purity"}, {5526, "Shards of the Felvine"} }
+GQ.Data.questChain[18585] = 1
+GQ.Data.questChain[18586] = 1
+GQ.Data.questChain[18762] = { {7601, "What Niby Commands"}, {7602, "Flawless Fel Essence"}, {7603, "Kroshius' Infernal Core"} }
+GQ.Data.questChain[18807] = 0
 GQ.Data.questChain[18957] = { {2541, "The Sleeping Druid"}, {2561, "Druid of the Claw"} }
+GQ.Data.questChain[19024] = 1
+GQ.Data.questChain[19037] = 1
+GQ.Data.questChain[19038] = 1
+GQ.Data.questChain[19039] = 1
+GQ.Data.questChain[19040] = 0
+GQ.Data.questChain[19041] = 0
+GQ.Data.questChain[19042] = 0
+GQ.Data.questChain[19114] = { {7845, "Kidnapped Elder Torntusk!"}, {7846, "Recover the Key!"}, {7847, "Return to Primal Torntusk"} }
 GQ.Data.questChain[19115] = { {7845, "Kidnapped Elder Torntusk!"}, {7846, "Recover the Key!"}, {7847, "Return to Primal Torntusk"} }
+GQ.Data.questChain[19116] = 1
+GQ.Data.questChain[19117] = 1
+GQ.Data.questChain[19118] = 1
+GQ.Data.questChain[19119] = { {7841, "Message to the Wildhammer"}, {7842, "Another Message to the Wildhammer"}, {7843, "The Final Message to the Wildhammer"} }
+GQ.Data.questChain[19120] = 1
+GQ.Data.questChain[19121] = 1
+GQ.Data.questChain[19123] = 1
+GQ.Data.questChain[19124] = 1
+GQ.Data.questChain[19125] = 1
+GQ.Data.questChain[19126] = 1
+GQ.Data.questChain[19127] = 1
+GQ.Data.questChain[19128] = 1
+GQ.Data.questChain[19159] = 1
+GQ.Data.questChain[19426] = 1
+GQ.Data.questChain[19491] = 1
+GQ.Data.questChain[19576] = 0
+GQ.Data.questChain[19577] = 1
+GQ.Data.questChain[19586] = 0
+GQ.Data.questChain[19588] = 1
+GQ.Data.questChain[19591] = 1
+GQ.Data.questChain[19593] = 1
+GQ.Data.questChain[19594] = 1
+GQ.Data.questChain[19600] = 0
+GQ.Data.questChain[19601] = 1
+GQ.Data.questChain[19604] = 1
+GQ.Data.questChain[19605] = 1
+GQ.Data.questChain[19608] = 1
+GQ.Data.questChain[19609] = 1
+GQ.Data.questChain[19612] = 1
+GQ.Data.questChain[19613] = 1
+GQ.Data.questChain[19616] = 1
+GQ.Data.questChain[19617] = 1
+GQ.Data.questChain[19620] = 0
+GQ.Data.questChain[19621] = 1
+GQ.Data.questChain[19822] = 1
+GQ.Data.questChain[19823] = 1
+GQ.Data.questChain[19824] = 1
+GQ.Data.questChain[19825] = 1
+GQ.Data.questChain[19826] = 1
+GQ.Data.questChain[19827] = 1
+GQ.Data.questChain[19828] = 1
+GQ.Data.questChain[19829] = 1
+GQ.Data.questChain[19830] = 1
+GQ.Data.questChain[19831] = 1
+GQ.Data.questChain[19832] = 1
+GQ.Data.questChain[19833] = 1
+GQ.Data.questChain[19834] = 1
+GQ.Data.questChain[19835] = 1
+GQ.Data.questChain[19836] = 1
+GQ.Data.questChain[19838] = 1
+GQ.Data.questChain[19839] = 1
+GQ.Data.questChain[19840] = 1
+GQ.Data.questChain[19841] = 1
+GQ.Data.questChain[19842] = 1
+GQ.Data.questChain[19843] = 1
+GQ.Data.questChain[19845] = 1
+GQ.Data.questChain[19846] = 1
+GQ.Data.questChain[19848] = 1
+GQ.Data.questChain[19849] = 1
+GQ.Data.questChain[19972] = 1
+GQ.Data.questChain[19982] = { {8233, "A Simple Request"}, {8234, "Sealed Azure Bag"}, {8235, "Encoded Fragments"}, {8236, "The Azure Key"} }
+GQ.Data.questChain[19984] = { {8233, "A Simple Request"}, {8234, "Sealed Azure Bag"}, {8235, "Encoded Fragments"}, {8236, "The Azure Key"} }
+GQ.Data.questChain[19991] = { {8151, "The Hunter's Charm"}, {8153, "Courser Antlers"}, {8231, "Wavethrashing"}, {8232, "The Green Drake"} }
+GQ.Data.questChain[20033] = 1
+GQ.Data.questChain[20034] = 1
+GQ.Data.questChain[20037] = { {8251, "Magic Dust"}, {8252, "The Siren's Coral"}, {8253, "Destroy Morphaz"} }
+GQ.Data.questChain[20082] = { {8254, "Cenarion Aid"}, {8255, "Of Coursers We Know"}, {8256, "The Ichor of Undeath"}, {8257, "Blood of Morphaz"} }
+GQ.Data.questChain[20083] = { {8151, "The Hunter's Charm"}, {8153, "Courser Antlers"}, {8231, "Wavethrashing"}, {8232, "The Green Drake"} }
+GQ.Data.questChain[20086] = 1
+GQ.Data.questChain[20134] = { {7667, "Material Assistance"}, {8258, "The Darkreaver Menace"} }
+GQ.Data.questChain[20213] = 1
+GQ.Data.questChain[20215] = 1
+GQ.Data.questChain[20216] = 1
+GQ.Data.questChain[20217] = 1
+GQ.Data.questChain[20218] = 1
+GQ.Data.questChain[20219] = 1
+GQ.Data.questChain[20255] = { {8233, "A Simple Request"}, {8234, "Sealed Azure Bag"}, {8235, "Encoded Fragments"}, {8236, "The Azure Key"} }
+GQ.Data.questChain[20369] = { {8412, "Spirit Totem"}, {8413, "Da Voodoo"} }
+GQ.Data.questChain[20504] = { {8415, "Chillwind Point"}, {8414, "Dispelling Evil"}, {8416, "Inert Scourgestones"}, {8418, "Forging the Mightstone"} }
+GQ.Data.questChain[20505] = { {8415, "Chillwind Point"}, {8414, "Dispelling Evil"}, {8416, "Inert Scourgestones"}, {8418, "Forging the Mightstone"} }
+GQ.Data.questChain[20512] = { {8415, "Chillwind Point"}, {8414, "Dispelling Evil"}, {8416, "Inert Scourgestones"}, {8418, "Forging the Mightstone"} }
+GQ.Data.questChain[20517] = { {8417, "A Troubled Spirit"}, {8423, "Warrior Kinship"}, {8424, "War on the Shadowsworn"}, {8425, "Voodoo Feathers"} }
+GQ.Data.questChain[20521] = { {8417, "A Troubled Spirit"}, {8423, "Warrior Kinship"}, {8424, "War on the Shadowsworn"}, {8425, "Voodoo Feathers"} }
+GQ.Data.questChain[20556] = { {8412, "Spirit Totem"}, {8413, "Da Voodoo"} }
+GQ.Data.questChain[20600] = { {8446, "Shrouded in Nightmare"}, {8447, "Waking Legends"} }
+GQ.Data.questChain[20640] = 1
+GQ.Data.questChain[20641] = 1
+GQ.Data.questChain[20642] = 1
+GQ.Data.questChain[20643] = 1
 GQ.Data.questChain[20645] = { {8284, "The Twilight Mystery"}, {8285, "The Deserter"}, {8279, "The Twilight Lexicon"}, {8287, "A Terrible Purpose"} }
+GQ.Data.questChain[20646] = 1
+GQ.Data.questChain[20647] = 1
+GQ.Data.questChain[20649] = { {8320, "Twilight Geolords"}, {8321, "Vyral the Vile"} }
+GQ.Data.questChain[20650] = { {8320, "Twilight Geolords"}, {8321, "Vyral the Vile"} }
+GQ.Data.questChain[20704] = 0
+GQ.Data.questChain[20710] = 0
+GQ.Data.questChain[20711] = 0
+GQ.Data.questChain[20712] = 0
+GQ.Data.questChain[20713] = 0
+GQ.Data.questChain[20714] = 0
+GQ.Data.questChain[20715] = 0
+GQ.Data.questChain[20716] = 0
+GQ.Data.questChain[20717] = 0
+GQ.Data.questChain[20723] = 1
 GQ.Data.questChain[20724] = { {8304, "Dearest Natalia"}, {8306, "Into The Maw of Madness"} }
+GQ.Data.questChain[21178] = 1
+GQ.Data.questChain[21179] = 1
+GQ.Data.questChain[21180] = 1
+GQ.Data.questChain[21183] = 1
+GQ.Data.questChain[21184] = 1
+GQ.Data.questChain[21185] = 1
+GQ.Data.questChain[21186] = 1
+GQ.Data.questChain[21187] = 1
+GQ.Data.questChain[21188] = 1
+GQ.Data.questChain[21242] = 1
+GQ.Data.questChain[21244] = 1
+GQ.Data.questChain[21268] = 1
+GQ.Data.questChain[21269] = 1
+GQ.Data.questChain[21272] = 1
+GQ.Data.questChain[21273] = 1
+GQ.Data.questChain[21275] = 1
+GQ.Data.questChain[21311] = 0
+GQ.Data.questChain[21312] = 0
+GQ.Data.questChain[21316] = 1
+GQ.Data.questChain[21317] = 1
+GQ.Data.questChain[21318] = 1
+GQ.Data.questChain[21319] = 1
+GQ.Data.questChain[21320] = 1
+GQ.Data.questChain[21322] = 1
+GQ.Data.questChain[21329] = 0
+GQ.Data.questChain[21330] = 1
+GQ.Data.questChain[21331] = 1
+GQ.Data.questChain[21332] = 1
+GQ.Data.questChain[21333] = 1
+GQ.Data.questChain[21334] = 1
+GQ.Data.questChain[21335] = 1
+GQ.Data.questChain[21336] = 1
+GQ.Data.questChain[21337] = 1
+GQ.Data.questChain[21338] = 1
+GQ.Data.questChain[21343] = 1
+GQ.Data.questChain[21344] = 1
+GQ.Data.questChain[21345] = 1
+GQ.Data.questChain[21346] = 1
+GQ.Data.questChain[21347] = 1
+GQ.Data.questChain[21348] = 1
+GQ.Data.questChain[21349] = 1
+GQ.Data.questChain[21350] = 1
+GQ.Data.questChain[21351] = 1
+GQ.Data.questChain[21352] = 1
+GQ.Data.questChain[21353] = 1
+GQ.Data.questChain[21354] = 1
+GQ.Data.questChain[21355] = 1
+GQ.Data.questChain[21356] = 1
+GQ.Data.questChain[21357] = 1
+GQ.Data.questChain[21359] = 1
+GQ.Data.questChain[21360] = 1
+GQ.Data.questChain[21361] = 1
+GQ.Data.questChain[21362] = 1
+GQ.Data.questChain[21364] = 1
+GQ.Data.questChain[21365] = 1
+GQ.Data.questChain[21366] = 1
+GQ.Data.questChain[21367] = 1
+GQ.Data.questChain[21368] = 1
+GQ.Data.questChain[21370] = 1
+GQ.Data.questChain[21372] = 1
+GQ.Data.questChain[21373] = 1
+GQ.Data.questChain[21374] = 1
+GQ.Data.questChain[21375] = 1
+GQ.Data.questChain[21376] = 1
+GQ.Data.questChain[21387] = 1
+GQ.Data.questChain[21388] = 1
+GQ.Data.questChain[21389] = 1
+GQ.Data.questChain[21390] = 1
+GQ.Data.questChain[21391] = 1
+GQ.Data.questChain[21393] = 1
+GQ.Data.questChain[21394] = 1
+GQ.Data.questChain[21395] = 1
+GQ.Data.questChain[21396] = 1
+GQ.Data.questChain[21397] = 1
+GQ.Data.questChain[21398] = 1
+GQ.Data.questChain[21399] = 1
+GQ.Data.questChain[21400] = 1
+GQ.Data.questChain[21401] = 1
+GQ.Data.questChain[21402] = 1
+GQ.Data.questChain[21403] = 1
+GQ.Data.questChain[21405] = 1
+GQ.Data.questChain[21406] = 1
+GQ.Data.questChain[21407] = 1
+GQ.Data.questChain[21408] = 1
+GQ.Data.questChain[21409] = 1
+GQ.Data.questChain[21411] = 1
+GQ.Data.questChain[21412] = 1
+GQ.Data.questChain[21413] = 1
+GQ.Data.questChain[21414] = 1
+GQ.Data.questChain[21415] = 1
+GQ.Data.questChain[21417] = 1
+GQ.Data.questChain[21418] = 1
+GQ.Data.questChain[21504] = 1
+GQ.Data.questChain[21505] = 1
+GQ.Data.questChain[21506] = 1
+GQ.Data.questChain[21507] = 1
+GQ.Data.questChain[21517] = { {8597, "Draconic for Dummies"}, {8598, "rAnS0m"}, {8606, "Decoy!"}, {8620, "The Only Prescription"} }
+GQ.Data.questChain[21520] = 1
+GQ.Data.questChain[21521] = 1
+GQ.Data.questChain[21522] = 1
+GQ.Data.questChain[21523] = 1
+GQ.Data.questChain[21526] = { {8728, "The Good News and The Bad News"}, {8729, "The Wrath of Neptulon"} }
+GQ.Data.questChain[21527] = { {8728, "The Good News and The Bad News"}, {8729, "The Wrath of Neptulon"} }
+GQ.Data.questChain[21529] = 1
+GQ.Data.questChain[21530] = 1
+GQ.Data.questChain[21531] = 1
+GQ.Data.questChain[21532] = 1
 GQ.Data.questChain[21709] = { {8801, "C'Thun's Legacy"}, {8802, "The Savior of Kalimdor"} }
 GQ.Data.questChain[21710] = { {8801, "C'Thun's Legacy"}, {8802, "The Savior of Kalimdor"} }
 GQ.Data.questChain[21712] = { {8801, "C'Thun's Legacy"}, {8802, "The Savior of Kalimdor"} }
+GQ.Data.questChain[22086] = 8
 GQ.Data.questChain[22087] = 3
+GQ.Data.questChain[22088] = 0
+GQ.Data.questChain[22089] = 0
 GQ.Data.questChain[22090] = 8
+GQ.Data.questChain[22091] = 0
+GQ.Data.questChain[22092] = 3
+GQ.Data.questChain[22093] = 3
+GQ.Data.questChain[22095] = 0
+GQ.Data.questChain[22097] = 0
+GQ.Data.questChain[22102] = 0
 GQ.Data.questChain[22149] = { {8926, "Just Compensation"}, {8929, "In Search of Anthion"}, {8945, "Dead Man's Plea"}, {8946, "Proof of Life"}, {8947, "Anthion's Strange Request"}, {8948, "Anthion's Old Friend"}, {8949, "Falrin's Vendetta"} }
 GQ.Data.questChain[22150] = { {8926, "Just Compensation"}, {8929, "In Search of Anthion"}, {8945, "Dead Man's Plea"}, {8946, "Proof of Life"}, {8947, "Anthion's Strange Request"}, {8948, "Anthion's Old Friend"}, {8949, "Falrin's Vendetta"} }
+GQ.Data.questChain[22272] = { {9063, "Torwa Pathfinder"}, {9052, "Bloodpetal Poison"}, {9051, "Toxic Test"}, {9053, "A Better Ingredient"} }
+GQ.Data.questChain[22274] = { {9063, "Torwa Pathfinder"}, {9052, "Bloodpetal Poison"}, {9051, "Toxic Test"}, {9053, "A Better Ingredient"} }
+GQ.Data.questChain[22347] = 1
+GQ.Data.questChain[22348] = 1
+GQ.Data.questChain[22377] = 1
+GQ.Data.questChain[22379] = 1
+GQ.Data.questChain[22380] = 1
+GQ.Data.questChain[22416] = 1
+GQ.Data.questChain[22417] = 1
+GQ.Data.questChain[22418] = 1
+GQ.Data.questChain[22419] = 1
+GQ.Data.questChain[22420] = 1
+GQ.Data.questChain[22421] = 1
+GQ.Data.questChain[22422] = 1
+GQ.Data.questChain[22423] = 1
+GQ.Data.questChain[22424] = 1
+GQ.Data.questChain[22425] = 1
+GQ.Data.questChain[22426] = 1
+GQ.Data.questChain[22427] = 1
+GQ.Data.questChain[22428] = 1
+GQ.Data.questChain[22429] = 1
+GQ.Data.questChain[22430] = 1
+GQ.Data.questChain[22431] = 1
+GQ.Data.questChain[22436] = 1
+GQ.Data.questChain[22437] = 1
+GQ.Data.questChain[22438] = 1
+GQ.Data.questChain[22439] = 1
+GQ.Data.questChain[22440] = 1
+GQ.Data.questChain[22441] = 1
+GQ.Data.questChain[22442] = 1
+GQ.Data.questChain[22443] = 1
+GQ.Data.questChain[22458] = { {9063, "Torwa Pathfinder"}, {9052, "Bloodpetal Poison"}, {9051, "Toxic Test"}, {9053, "A Better Ingredient"} }
+GQ.Data.questChain[22464] = 1
+GQ.Data.questChain[22465] = 1
+GQ.Data.questChain[22466] = 1
+GQ.Data.questChain[22467] = 1
+GQ.Data.questChain[22468] = 1
+GQ.Data.questChain[22469] = 1
+GQ.Data.questChain[22470] = 1
+GQ.Data.questChain[22471] = 1
+GQ.Data.questChain[22476] = 1
+GQ.Data.questChain[22477] = 1
+GQ.Data.questChain[22478] = 1
+GQ.Data.questChain[22479] = 1
+GQ.Data.questChain[22480] = 1
+GQ.Data.questChain[22481] = 1
+GQ.Data.questChain[22482] = 1
+GQ.Data.questChain[22483] = 1
+GQ.Data.questChain[22488] = 1
+GQ.Data.questChain[22489] = 1
+GQ.Data.questChain[22490] = 1
+GQ.Data.questChain[22491] = 1
+GQ.Data.questChain[22492] = 1
+GQ.Data.questChain[22493] = 1
+GQ.Data.questChain[22494] = 1
+GQ.Data.questChain[22495] = 1
+GQ.Data.questChain[22496] = 1
+GQ.Data.questChain[22497] = 1
+GQ.Data.questChain[22498] = 1
+GQ.Data.questChain[22499] = 1
+GQ.Data.questChain[22500] = 1
+GQ.Data.questChain[22501] = 1
+GQ.Data.questChain[22502] = 1
+GQ.Data.questChain[22503] = 1
+GQ.Data.questChain[22504] = 1
+GQ.Data.questChain[22505] = 1
+GQ.Data.questChain[22506] = 1
+GQ.Data.questChain[22507] = 1
+GQ.Data.questChain[22508] = 1
+GQ.Data.questChain[22509] = 1
+GQ.Data.questChain[22510] = 1
+GQ.Data.questChain[22511] = 1
+GQ.Data.questChain[22512] = 1
+GQ.Data.questChain[22513] = 1
+GQ.Data.questChain[22514] = 1
+GQ.Data.questChain[22515] = 1
+GQ.Data.questChain[22516] = 1
+GQ.Data.questChain[22517] = 1
+GQ.Data.questChain[22518] = 1
+GQ.Data.questChain[22519] = 1
+GQ.Data.questChain[22589] = 0
+GQ.Data.questChain[22630] = 0
+GQ.Data.questChain[22631] = 0
+GQ.Data.questChain[22632] = 0
+GQ.Data.questChain[22654] = 1
+GQ.Data.questChain[22655] = 1
+GQ.Data.questChain[22658] = 1
+GQ.Data.questChain[22661] = 1
+GQ.Data.questChain[22662] = 1
+GQ.Data.questChain[22663] = 1
+GQ.Data.questChain[22664] = 1
+GQ.Data.questChain[22665] = 1
+GQ.Data.questChain[22666] = 1
+GQ.Data.questChain[22669] = 1
+GQ.Data.questChain[22670] = 1
+GQ.Data.questChain[22671] = 1
+GQ.Data.questChain[22699] = 1
+GQ.Data.questChain[22700] = 1
+GQ.Data.questChain[22701] = 1
+GQ.Data.questChain[22702] = 1
+GQ.Data.questChain[217314] = { {79007, "... and that note you found"}, {79192, "Stepping Stones"}, {79980, "Scramble"} }
+GQ.Data.questChain[217315] = { {79007, "... and that note you found"}, {79192, "Stepping Stones"}, {79980, "Scramble"} }
+GQ.Data.questChain[226772] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"} } }
+GQ.Data.questChain[226773] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"}, {84195, "Saving the Best for Last"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"}, {84203, "Saving the Best for Last"} } }
+GQ.Data.questChain[226774] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226775] = { Alliance = { {84147, "An Earnest Proposition"} }, Horde = { {84155, "An Earnest Proposition"} } }
+GQ.Data.questChain[226776] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"}, {84195, "Saving the Best for Last"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"}, {84203, "Saving the Best for Last"} } }
+GQ.Data.questChain[226777] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"} } }
+GQ.Data.questChain[226778] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226779] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226780] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"} } }
+GQ.Data.questChain[226781] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226782] = { Alliance = { {84147, "An Earnest Proposition"} }, Horde = { {84155, "An Earnest Proposition"} } }
+GQ.Data.questChain[226783] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"}, {84195, "Saving the Best for Last"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"}, {84203, "Saving the Best for Last"} } }
+GQ.Data.questChain[226784] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"} } }
+GQ.Data.questChain[226785] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226786] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"}, {84195, "Saving the Best for Last"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"}, {84203, "Saving the Best for Last"} } }
+GQ.Data.questChain[226787] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226788] = { Alliance = { {84147, "An Earnest Proposition"} }, Horde = { {84155, "An Earnest Proposition"} } }
+GQ.Data.questChain[226789] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"} } }
+GQ.Data.questChain[226790] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226791] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226792] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"}, {84195, "Saving the Best for Last"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"}, {84203, "Saving the Best for Last"} } }
+GQ.Data.questChain[226793] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"} } }
+GQ.Data.questChain[226794] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226795] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"}, {84195, "Saving the Best for Last"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"}, {84203, "Saving the Best for Last"} } }
+GQ.Data.questChain[226796] = { Alliance = { {84147, "An Earnest Proposition"} }, Horde = { {84155, "An Earnest Proposition"} } }
+GQ.Data.questChain[226797] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"} } }
+GQ.Data.questChain[226798] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226799] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226801] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"}, {84195, "Saving the Best for Last"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"}, {84203, "Saving the Best for Last"} } }
+GQ.Data.questChain[226802] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"} } }
+GQ.Data.questChain[226803] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226804] = { Alliance = { {84147, "An Earnest Proposition"}, {84163, "Just Compensation"}, {84179, "Anthion's Parting Words"}, {84195, "Saving the Best for Last"} }, Horde = { {84155, "An Earnest Proposition"}, {84171, "Just Compensation"}, {84187, "Anthion's Parting Words"}, {84203, "Saving the Best for Last"} } }
+GQ.Data.questChain[226825] = { Alliance = { {84152, "An Earnest Proposition"}, {84168, "Just Compensation"}, {84184, "Anthion's Parting Words"}, {84200, "Saving the Best for Last"} }, Horde = { {84159, "An Earnest Proposition"}, {84175, "Just Compensation"}, {84191, "Anthion's Parting Words"}, {84207, "Saving the Best for Last"} } }
+GQ.Data.questChain[226826] = { Alliance = { {84152, "An Earnest Proposition"}, {84168, "Just Compensation"}, {84184, "Anthion's Parting Words"} }, Horde = { {84159, "An Earnest Proposition"}, {84175, "Just Compensation"}, {84191, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226827] = { Alliance = { {84152, "An Earnest Proposition"}, {84168, "Just Compensation"}, {84184, "Anthion's Parting Words"} }, Horde = { {84159, "An Earnest Proposition"}, {84175, "Just Compensation"}, {84191, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226828] = { Alliance = { {84152, "An Earnest Proposition"}, {84168, "Just Compensation"} }, Horde = { {84159, "An Earnest Proposition"}, {84175, "Just Compensation"} } }
+GQ.Data.questChain[226829] = { Alliance = { {84152, "An Earnest Proposition"}, {84168, "Just Compensation"}, {84184, "Anthion's Parting Words"}, {84200, "Saving the Best for Last"} }, Horde = { {84159, "An Earnest Proposition"}, {84175, "Just Compensation"}, {84191, "Anthion's Parting Words"}, {84207, "Saving the Best for Last"} } }
+GQ.Data.questChain[226830] = { Alliance = { {84152, "An Earnest Proposition"} }, Horde = { {84159, "An Earnest Proposition"} } }
+GQ.Data.questChain[226831] = { Alliance = { {84152, "An Earnest Proposition"}, {84168, "Just Compensation"}, {84184, "Anthion's Parting Words"} }, Horde = { {84159, "An Earnest Proposition"}, {84175, "Just Compensation"}, {84191, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226832] = { Alliance = { {84152, "An Earnest Proposition"}, {84168, "Just Compensation"} }, Horde = { {84159, "An Earnest Proposition"}, {84175, "Just Compensation"} } }
+GQ.Data.questChain[21995] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"}, {84186, "Anthion's Parting Words"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"}, {84194, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226857] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"}, {84186, "Anthion's Parting Words"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"}, {84194, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226858] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"}, {84186, "Anthion's Parting Words"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"}, {84194, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226859] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"}, {84186, "Anthion's Parting Words"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"}, {84194, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226860] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"}, {84186, "Anthion's Parting Words"}, {84202, "Saving the Best for Last"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"}, {84194, "Anthion's Parting Words"}, {84210, "Saving the Best for Last"} } }
+GQ.Data.questChain[226861] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"} } }
+GQ.Data.questChain[226862] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"}, {84186, "Anthion's Parting Words"}, {84202, "Saving the Best for Last"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"}, {84194, "Anthion's Parting Words"}, {84210, "Saving the Best for Last"} } }
+GQ.Data.questChain[226863] = { Alliance = { {84154, "An Earnest Proposition"} }, Horde = { {84162, "An Earnest Proposition"} } }
+GQ.Data.questChain[226864] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"} } }
+GQ.Data.questChain[226865] = { Alliance = { {84154, "An Earnest Proposition"} }, Horde = { {84162, "An Earnest Proposition"} } }
+GQ.Data.questChain[226866] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"} } }
+GQ.Data.questChain[226867] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"}, {84186, "Anthion's Parting Words"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"}, {84194, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226868] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"}, {84186, "Anthion's Parting Words"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"}, {84194, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226869] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"}, {84186, "Anthion's Parting Words"}, {84202, "Saving the Best for Last"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"}, {84194, "Anthion's Parting Words"}, {84210, "Saving the Best for Last"} } }
+GQ.Data.questChain[226870] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"} } }
+GQ.Data.questChain[226871] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"}, {84186, "Anthion's Parting Words"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"}, {84194, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226872] = { Alliance = { {84154, "An Earnest Proposition"}, {84170, "Just Compensation"}, {84186, "Anthion's Parting Words"}, {84202, "Saving the Best for Last"} }, Horde = { {84162, "An Earnest Proposition"}, {84178, "Just Compensation"}, {84194, "Anthion's Parting Words"}, {84210, "Saving the Best for Last"} } }
+GQ.Data.questChain[226881] = { Alliance = { {84148, "An Earnest Proposition"}, {84164, "Just Compensation"}, {84180, "Anthion's Parting Words"} }, Horde = { {84156, "An Earnest Proposition"}, {84172, "Just Compensation"}, {84188, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226882] = { Alliance = { {84148, "An Earnest Proposition"}, {84164, "Just Compensation"}, {84180, "Anthion's Parting Words"} }, Horde = { {84156, "An Earnest Proposition"}, {84172, "Just Compensation"}, {84188, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226883] = { Alliance = { {84148, "An Earnest Proposition"}, {84164, "Just Compensation"} }, Horde = { {84156, "An Earnest Proposition"}, {84172, "Just Compensation"} } }
+GQ.Data.questChain[226884] = { Alliance = { {84148, "An Earnest Proposition"}, {84164, "Just Compensation"}, {84180, "Anthion's Parting Words"} }, Horde = { {84156, "An Earnest Proposition"}, {84172, "Just Compensation"}, {84188, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226885] = { Alliance = { {84148, "An Earnest Proposition"} }, Horde = { {84156, "An Earnest Proposition"} } }
+GQ.Data.questChain[226886] = { Alliance = { {84148, "An Earnest Proposition"}, {84164, "Just Compensation"}, {84180, "Anthion's Parting Words"}, {84196, "Saving the Best for Last"} }, Horde = { {84156, "An Earnest Proposition"}, {84172, "Just Compensation"}, {84188, "Anthion's Parting Words"}, {84204, "Saving the Best for Last"} } }
+GQ.Data.questChain[226887] = { Alliance = { {84148, "An Earnest Proposition"}, {84164, "Just Compensation"}, {84180, "Anthion's Parting Words"}, {84196, "Saving the Best for Last"} }, Horde = { {84156, "An Earnest Proposition"}, {84172, "Just Compensation"}, {84188, "Anthion's Parting Words"}, {84204, "Saving the Best for Last"} } }
+GQ.Data.questChain[226888] = { Alliance = { {84148, "An Earnest Proposition"}, {84164, "Just Compensation"} }, Horde = { {84156, "An Earnest Proposition"}, {84172, "Just Compensation"} } }
+GQ.Data.questChain[226905] = { Alliance = { {84153, "An Earnest Proposition"}, {84169, "Just Compensation"} }, Horde = { {84161, "An Earnest Proposition"}, {84177, "Just Compensation"} } }
+GQ.Data.questChain[226906] = { Alliance = { {84153, "An Earnest Proposition"}, {84169, "Just Compensation"}, {84185, "Anthion's Parting Words"}, {84201, "Saving the Best for Last"} }, Horde = { {84161, "An Earnest Proposition"}, {84177, "Just Compensation"}, {84193, "Anthion's Parting Words"}, {84209, "Saving the Best for Last"} } }
+GQ.Data.questChain[226907] = { Alliance = { {84153, "An Earnest Proposition"} }, Horde = { {84161, "An Earnest Proposition"} } }
+GQ.Data.questChain[226908] = { Alliance = { {84153, "An Earnest Proposition"}, {84169, "Just Compensation"}, {84185, "Anthion's Parting Words"} }, Horde = { {84161, "An Earnest Proposition"}, {84177, "Just Compensation"}, {84193, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226909] = { Alliance = { {84153, "An Earnest Proposition"}, {84169, "Just Compensation"}, {84185, "Anthion's Parting Words"}, {84201, "Saving the Best for Last"} }, Horde = { {84161, "An Earnest Proposition"}, {84177, "Just Compensation"}, {84193, "Anthion's Parting Words"}, {84209, "Saving the Best for Last"} } }
+GQ.Data.questChain[226910] = { Alliance = { {84153, "An Earnest Proposition"}, {84169, "Just Compensation"}, {84185, "Anthion's Parting Words"} }, Horde = { {84161, "An Earnest Proposition"}, {84177, "Just Compensation"}, {84193, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226911] = { Alliance = { {84153, "An Earnest Proposition"}, {84169, "Just Compensation"} }, Horde = { {84161, "An Earnest Proposition"}, {84177, "Just Compensation"} } }
+GQ.Data.questChain[226912] = { Alliance = { {84153, "An Earnest Proposition"}, {84169, "Just Compensation"}, {84185, "Anthion's Parting Words"} }, Horde = { {84161, "An Earnest Proposition"}, {84177, "Just Compensation"}, {84193, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226929] = { Alliance = { {84149, "An Earnest Proposition"} }, Horde = { {84157, "An Earnest Proposition"} } }
+GQ.Data.questChain[226930] = { Alliance = { {84149, "An Earnest Proposition"}, {84165, "Just Compensation"} }, Horde = { {84157, "An Earnest Proposition"}, {84173, "Just Compensation"} } }
+GQ.Data.questChain[226931] = { Alliance = { {84149, "An Earnest Proposition"}, {84165, "Just Compensation"}, {84181, "Anthion's Parting Words"} }, Horde = { {84157, "An Earnest Proposition"}, {84173, "Just Compensation"}, {84189, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226932] = { Alliance = { {84149, "An Earnest Proposition"}, {84165, "Just Compensation"}, {84181, "Anthion's Parting Words"}, {84197, "Saving the Best for Last"} }, Horde = { {84157, "An Earnest Proposition"}, {84173, "Just Compensation"}, {84189, "Anthion's Parting Words"}, {84205, "Saving the Best for Last"} } }
+GQ.Data.questChain[226933] = { Alliance = { {84149, "An Earnest Proposition"}, {84165, "Just Compensation"}, {84181, "Anthion's Parting Words"} }, Horde = { {84157, "An Earnest Proposition"}, {84173, "Just Compensation"}, {84189, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226934] = { Alliance = { {84149, "An Earnest Proposition"}, {84165, "Just Compensation"} }, Horde = { {84157, "An Earnest Proposition"}, {84173, "Just Compensation"} } }
+GQ.Data.questChain[226935] = { Alliance = { {84149, "An Earnest Proposition"}, {84165, "Just Compensation"}, {84181, "Anthion's Parting Words"}, {84197, "Saving the Best for Last"} }, Horde = { {84157, "An Earnest Proposition"}, {84173, "Just Compensation"}, {84189, "Anthion's Parting Words"}, {84205, "Saving the Best for Last"} } }
+GQ.Data.questChain[226936] = { Alliance = { {84149, "An Earnest Proposition"}, {84165, "Just Compensation"}, {84181, "Anthion's Parting Words"} }, Horde = { {84157, "An Earnest Proposition"}, {84173, "Just Compensation"}, {84189, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226945] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"}, {84183, "Anthion's Parting Words"}, {84199, "Saving the Best for Last"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"}, {84190, "Anthion's Parting Words"}, {84206, "Saving the Best for Last"} } }
+GQ.Data.questChain[226946] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"}, {84183, "Anthion's Parting Words"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"}, {84190, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226947] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"}, {84183, "Anthion's Parting Words"}, {84199, "Saving the Best for Last"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"}, {84190, "Anthion's Parting Words"}, {84206, "Saving the Best for Last"} } }
+GQ.Data.questChain[226948] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"} } }
+GQ.Data.questChain[226949] = { Alliance = { {84151, "An Earnest Proposition"} }, Horde = { {84158, "An Earnest Proposition"} } }
+GQ.Data.questChain[226950] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"} } }
+GQ.Data.questChain[226951] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"}, {84183, "Anthion's Parting Words"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"}, {84190, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226952] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"}, {84183, "Anthion's Parting Words"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"}, {84190, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226953] = { Alliance = { {84151, "An Earnest Proposition"} }, Horde = { {84158, "An Earnest Proposition"} } }
+GQ.Data.questChain[226954] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"} } }
+GQ.Data.questChain[226955] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"}, {84183, "Anthion's Parting Words"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"}, {84190, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226956] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"}, {84183, "Anthion's Parting Words"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"}, {84190, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226957] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"}, {84183, "Anthion's Parting Words"}, {84199, "Saving the Best for Last"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"}, {84190, "Anthion's Parting Words"}, {84206, "Saving the Best for Last"} } }
+GQ.Data.questChain[226958] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"} } }
+GQ.Data.questChain[226959] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"}, {84183, "Anthion's Parting Words"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"}, {84190, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226960] = { Alliance = { {84151, "An Earnest Proposition"}, {84167, "Just Compensation"}, {84183, "Anthion's Parting Words"}, {84199, "Saving the Best for Last"} }, Horde = { {84158, "An Earnest Proposition"}, {84174, "Just Compensation"}, {84190, "Anthion's Parting Words"}, {84206, "Saving the Best for Last"} } }
+GQ.Data.questChain[226969] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226970] = { Alliance = { {84150, "An Earnest Proposition"} } }
+GQ.Data.questChain[226971] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"} } }
+GQ.Data.questChain[226972] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226973] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"}, {84198, "Saving the Best for Last"} } }
+GQ.Data.questChain[226974] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226975] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"} } }
+GQ.Data.questChain[226976] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"}, {84198, "Saving the Best for Last"} } }
+GQ.Data.questChain[226977] = { Alliance = { {84150, "An Earnest Proposition"} } }
+GQ.Data.questChain[226978] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"} } }
+GQ.Data.questChain[226979] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226980] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226981] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"}, {84198, "Saving the Best for Last"} } }
+GQ.Data.questChain[226982] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"} } }
+GQ.Data.questChain[226983] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226984] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"}, {84198, "Saving the Best for Last"} } }
+GQ.Data.questChain[226985] = { Alliance = { {84150, "An Earnest Proposition"} } }
+GQ.Data.questChain[226986] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"} } }
+GQ.Data.questChain[226987] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226988] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226989] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"}, {84198, "Saving the Best for Last"} } }
+GQ.Data.questChain[226990] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"} } }
+GQ.Data.questChain[226991] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"} } }
+GQ.Data.questChain[226992] = { Alliance = { {84150, "An Earnest Proposition"}, {84166, "Just Compensation"}, {84182, "Anthion's Parting Words"}, {84198, "Saving the Best for Last"} } }
+GQ.Data.questChain[227001] = { Horde = { {84160, "An Earnest Proposition"} } }
+GQ.Data.questChain[227002] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"}, {84208, "Saving the Best for Last"} } }
+GQ.Data.questChain[227003] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"} } }
+GQ.Data.questChain[227004] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"}, {84208, "Saving the Best for Last"} } }
+GQ.Data.questChain[227005] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"} } }
+GQ.Data.questChain[227006] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"} } }
+GQ.Data.questChain[227007] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"} } }
+GQ.Data.questChain[227008] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"} } }
+GQ.Data.questChain[227009] = { Horde = { {84160, "An Earnest Proposition"} } }
+GQ.Data.questChain[227010] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"} } }
+GQ.Data.questChain[227011] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"} } }
+GQ.Data.questChain[227012] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"} } }
+GQ.Data.questChain[227013] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"}, {84208, "Saving the Best for Last"} } }
+GQ.Data.questChain[227014] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"} } }
+GQ.Data.questChain[227015] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"} } }
+GQ.Data.questChain[227016] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"}, {84208, "Saving the Best for Last"} } }
+GQ.Data.questChain[227017] = { Horde = { {84160, "An Earnest Proposition"} } }
+GQ.Data.questChain[227018] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"} } }
+GQ.Data.questChain[227019] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"} } }
+GQ.Data.questChain[227020] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"} } }
+GQ.Data.questChain[227021] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"}, {84208, "Saving the Best for Last"} } }
+GQ.Data.questChain[227022] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"} } }
+GQ.Data.questChain[227023] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"} } }
+GQ.Data.questChain[227024] = { Horde = { {84160, "An Earnest Proposition"}, {84176, "Just Compensation"}, {84192, "Anthion's Parting Words"}, {84208, "Saving the Best for Last"} } }
+GQ.Data.questChain[246164] = 1
+GQ.Data.questChain[246165] = 1
+GQ.Data.questChain[246265] = 1
 GQ.Data.questChain[248005] = { {91741, "Nibbled-On Book"}, {91743, "Rascally Rodents"}, {91745, "Mining Consultant"}, {91752, "The Big Picture"}, {91758, "Follow That Kobold!"}, {91772, "Shhh! We're Hunting Kobolds"}, {91775, "Book Return"}, {91777, "Rare Books"} }
 GQ.Data.questChain[248006] = { {91741, "Nibbled-On Book"}, {91743, "Rascally Rodents"}, {91745, "Mining Consultant"}, {91752, "The Big Picture"}, {91758, "Follow That Kobold!"}, {91772, "Shhh! We're Hunting Kobolds"}, {91775, "Book Return"}, {91777, "Rare Books"} }
+GQ.Data.questChain[248007] = { {91741, "Nibbled-On Book"}, {91743, "Rascally Rodents"}, {91745, "Mining Consultant"}, {91752, "The Big Picture"}, {91758, "Follow That Kobold!"}, {91772, "Shhh! We're Hunting Kobolds"}, {91775, "Book Return"}, {91777, "Rare Books"} }
 GQ.Data.questChain[248008] = { {91741, "Nibbled-On Book"}, {91743, "Rascally Rodents"}, {91745, "Mining Consultant"}, {91752, "The Big Picture"}, {91758, "Follow That Kobold!"}, {91772, "Shhh! We're Hunting Kobolds"}, {91775, "Book Return"}, {91777, "Rare Books"} }
+GQ.Data.questChain[251485] = 1
+GQ.Data.questChain[251486] = 1
+GQ.Data.questChain[251533] = { {356, "Rear Guard Patrol"}, {99156, "Rear Guard Patrol"}, {92422, "The Wrath of Rath'mael"} }
+GQ.Data.questChain[251534] = { {356, "Rear Guard Patrol"}, {99156, "Rear Guard Patrol"}, {92422, "The Wrath of Rath'mael"} }
+GQ.Data.questChain[251962] = 1
+GQ.Data.questChain[251963] = 1
+GQ.Data.questChain[251965] = 1
+GQ.Data.questChain[257255] = 1
+GQ.Data.questChain[257257] = 1
+GQ.Data.questChain[257263] = 1
+GQ.Data.questChain[257264] = 1
 GQ.Data.questChain[257272] = 5
+GQ.Data.questChain[257277] = 5
 GQ.Data.questChain[257280] = { {92460, "Coming of Age"}, {92461, "Harmony in Balance"} }
+GQ.Data.questChain[257281] = { {92460, "Coming of Age"}, {92461, "Harmony in Balance"} }
+GQ.Data.questChain[257282] = { {92464, "Elemental Unrest"}, {92465, "Agitators"}, {92469, "Return to Rorian"}, {92470, "Foul Matriarch"} }
+GQ.Data.questChain[257331] = 1
+GQ.Data.questChain[257332] = { {93036, "Infiltrating the Cult"}, {92529, "Falaath Village"}, {92528, "Among the Faithful"} }
+GQ.Data.questChain[257333] = { {93036, "Infiltrating the Cult"}, {92529, "Falaath Village"}, {92528, "Among the Faithful"} }
+GQ.Data.questChain[257334] = 1
+GQ.Data.questChain[257340] = 1
 GQ.Data.questChain[257342] = { {92881, "The High Elder's Request"}, {92643, "The Turncoat"}, {92644, "Unfortunate News"}, {94568, "The Cult's True Plans"}, {92640, "Desperate Times"} }
+GQ.Data.questChain[257343] = 1
 GQ.Data.questChain[257344] = { {92881, "The High Elder's Request"}, {92643, "The Turncoat"}, {92644, "Unfortunate News"}, {94568, "The Cult's True Plans"}, {92640, "Desperate Times"} }
+GQ.Data.questChain[257345] = 1
+GQ.Data.questChain[257346] = 1
+GQ.Data.questChain[257943] = 1
 GQ.Data.questChain[258882] = { {92464, "Elemental Unrest"}, {92465, "Agitators"}, {92469, "Return to Rorian"}, {92470, "Foul Matriarch"} }
+GQ.Data.questChain[259890] = { Alliance = { {89001, "Home on the Range"}, {89013, "Gettin' Buzzed"}, {89228, "Winter Frontier Fishery"} }, Horde = { {91488, "Home on the Range"}, {91608, "Gettin' Buzzed"}, {91610, "Winter Frontier Fishery"} } }
+GQ.Data.questChain[260210] = { Alliance = { {89001, "Home on the Range"}, {89013, "Gettin' Buzzed"}, {89228, "Winter Frontier Fishery"}, {89015, "Deadliest Catch"} }, Horde = { {91488, "Home on the Range"}, {91608, "Gettin' Buzzed"}, {91610, "Winter Frontier Fishery"}, {91611, "Deadliest Catch"} } }
+GQ.Data.questChain[260211] = { Alliance = { {89001, "Home on the Range"}, {89013, "Gettin' Buzzed"}, {89228, "Winter Frontier Fishery"}, {89015, "Deadliest Catch"} }, Horde = { {91488, "Home on the Range"}, {91608, "Gettin' Buzzed"}, {91610, "Winter Frontier Fishery"}, {91611, "Deadliest Catch"} } }
+GQ.Data.questChain[260212] = { Alliance = { {89001, "Home on the Range"}, {89013, "Gettin' Buzzed"}, {89228, "Winter Frontier Fishery"}, {89015, "Deadliest Catch"} }, Horde = { {91488, "Home on the Range"}, {91608, "Gettin' Buzzed"}, {91610, "Winter Frontier Fishery"}, {91611, "Deadliest Catch"} } }
+GQ.Data.questChain[275739] = { {90647, "The Staff of the Mountain"}, {92169, "Paying Back the Pact"}, {92833, "Ve'han's Fall"}, {93848, "Work Well Done"} }
+GQ.Data.questChain[275740] = { {90647, "The Staff of the Mountain"}, {92169, "Paying Back the Pact"}, {92833, "Ve'han's Fall"}, {93848, "Work Well Done"} }
+GQ.Data.questChain[275741] = { {90647, "The Staff of the Mountain"}, {92169, "Paying Back the Pact"}, {92833, "Ve'han's Fall"}, {93848, "Work Well Done"} }
+GQ.Data.questChain[260183] = { {86777, "Master Feardred"}, {86792, "Thinning Their Forces"}, {86796, "Later, Satyr"}, {86797, "Return to Rageroar"}, {86798, "Timbermaw Reinforcements"}, {87346, "Chieftain Bloodmaw"}, {86814, "Blackmaw Counter-Offensive"} }
+GQ.Data.questChain[260184] = { {86777, "Master Feardred"}, {86792, "Thinning Their Forces"}, {86796, "Later, Satyr"}, {86797, "Return to Rageroar"}, {86798, "Timbermaw Reinforcements"}, {87346, "Chieftain Bloodmaw"}, {86814, "Blackmaw Counter-Offensive"} }
+GQ.Data.questChain[260185] = { {86777, "Master Feardred"}, {86792, "Thinning Their Forces"}, {86796, "Later, Satyr"}, {86797, "Return to Rageroar"}, {86798, "Timbermaw Reinforcements"}, {87346, "Chieftain Bloodmaw"}, {86814, "Blackmaw Counter-Offensive"} }
+GQ.Data.questChain[260216] = { {86777, "Master Feardred"}, {86792, "Thinning Their Forces"}, {86796, "Later, Satyr"}, {86797, "Return to Rageroar"}, {86798, "Timbermaw Reinforcements"}, {87346, "Chieftain Bloodmaw"}, {86814, "Blackmaw Counter-Offensive"}, {92065, "Blackmaw Reclamation"} }
+GQ.Data.questChain[260217] = { {86777, "Master Feardred"}, {86792, "Thinning Their Forces"}, {86796, "Later, Satyr"}, {86797, "Return to Rageroar"}, {86798, "Timbermaw Reinforcements"}, {87346, "Chieftain Bloodmaw"}, {86814, "Blackmaw Counter-Offensive"}, {92065, "Blackmaw Reclamation"} }
+GQ.Data.questChain[260218] = { {86777, "Master Feardred"}, {86792, "Thinning Their Forces"}, {86796, "Later, Satyr"}, {86797, "Return to Rageroar"}, {86798, "Timbermaw Reinforcements"}, {87346, "Chieftain Bloodmaw"}, {86814, "Blackmaw Counter-Offensive"}, {92065, "Blackmaw Reclamation"} }
+GQ.Data.questChain[260219] = { {86777, "Master Feardred"}, {86792, "Thinning Their Forces"}, {86796, "Later, Satyr"}, {86797, "Return to Rageroar"}, {86798, "Timbermaw Reinforcements"}, {87346, "Chieftain Bloodmaw"}, {86814, "Blackmaw Counter-Offensive"}, {92065, "Blackmaw Reclamation"} }
+GQ.Data.questChain[263305] = 1
+GQ.Data.questChain[263306] = 1
+GQ.Data.questChain[263307] = 1
+GQ.Data.questChain[263308] = 1
+GQ.Data.questChain[263309] = 1
+GQ.Data.questChain[263310] = 1
+GQ.Data.questChain[263311] = 1
 GQ.Data.questChain[263312] = { {92693, "Standing Our Ground"}, {92703, "Deliver the News"} }
 GQ.Data.questChain[263313] = { {92693, "Standing Our Ground"}, {92703, "Deliver the News"} }
 GQ.Data.questChain[263314] = { {92693, "Standing Our Ground"}, {92703, "Deliver the News"} }
+GQ.Data.questChain[263329] = 1
 GQ.Data.questChain[263330] = { {92881, "The High Elder's Request"}, {92643, "The Turncoat"}, {92644, "Unfortunate News"} }
 GQ.Data.questChain[263332] = { {92881, "The High Elder's Request"}, {92643, "The Turncoat"}, {92644, "Unfortunate News"} }
 GQ.Data.questChain[263333] = { {92881, "The High Elder's Request"}, {92643, "The Turncoat"}, {92644, "Unfortunate News"} }
+GQ.Data.questChain[263335] = 1
+GQ.Data.questChain[263336] = 1
+GQ.Data.questChain[263337] = 1
+GQ.Data.questChain[263338] = 1
+GQ.Data.questChain[263339] = 1
+GQ.Data.questChain[263340] = 1
 GQ.Data.questChain[263401] = { {92849, "The Missing Scholar"}, {92850, "The Missing Scholar"}, {99260, "Fillion's Mission"}, {92840, "Catching Wind"}, {92834, "Avenged Tenfold"} }
 GQ.Data.questChain[263402] = { {92849, "The Missing Scholar"}, {92850, "The Missing Scholar"}, {99260, "Fillion's Mission"}, {92840, "Catching Wind"}, {92834, "Avenged Tenfold"} }
 GQ.Data.questChain[263403] = { {92849, "The Missing Scholar"}, {92850, "The Missing Scholar"}, {99260, "Fillion's Mission"}, {92840, "Catching Wind"}, {92834, "Avenged Tenfold"} }
 GQ.Data.questChain[263404] = { {92849, "The Missing Scholar"}, {92850, "The Missing Scholar"}, {99260, "Fillion's Mission"}, {92840, "Catching Wind"} }
+GQ.Data.questChain[263408] = 1
+GQ.Data.questChain[263409] = 1
+GQ.Data.questChain[263410] = 1
+GQ.Data.questChain[263414] = { {93036, "Infiltrating the Cult"}, {92529, "Falaath Village"}, {92528, "Among the Faithful"}, {92550, "Havoc in the Highlands"}, {92579, "To Valanaar"} }
+GQ.Data.questChain[263417] = { {93036, "Infiltrating the Cult"}, {92529, "Falaath Village"}, {92528, "Among the Faithful"}, {92550, "Havoc in the Highlands"}, {92579, "To Valanaar"} }
+GQ.Data.questChain[263420] = { {93036, "Infiltrating the Cult"}, {92529, "Falaath Village"}, {92528, "Among the Faithful"}, {92550, "Havoc in the Highlands"}, {92579, "To Valanaar"} }
 GQ.Data.questChain[263421] = { {92514, "Welcome to Shen'dar Village"}, {92517, "The Criminal Element"} }
+GQ.Data.questChain[263422] = { {92514, "Welcome to Shen'dar Village"}, {92517, "The Criminal Element"} }
 GQ.Data.questChain[263423] = { {92514, "Welcome to Shen'dar Village"}, {92517, "The Criminal Element"} }
+GQ.Data.questChain[263424] = { {93036, "Infiltrating the Cult"}, {92529, "Falaath Village"}, {92528, "Among the Faithful"}, {92550, "Havoc in the Highlands"} }
+GQ.Data.questChain[263425] = { {93036, "Infiltrating the Cult"}, {92529, "Falaath Village"}, {92528, "Among the Faithful"}, {92550, "Havoc in the Highlands"} }
+GQ.Data.questChain[263426] = { {93036, "Infiltrating the Cult"}, {92529, "Falaath Village"}, {92528, "Among the Faithful"}, {92550, "Havoc in the Highlands"} }
+GQ.Data.questChain[263428] = 1
 GQ.Data.questChain[263430] = { {93791, "Speak with Belann"}, {93797, "Boughs in the Wind"} }
+GQ.Data.questChain[267090] = 1
+GQ.Data.questChain[267369] = 1
+GQ.Data.questChain[268484] = { {95034, "The Debt"}, {95036, "A Moon-Kissed Blade"}, {95111, "An Underrated Talent"}, {95125, "Ott's Masterwork"}, {95126, "The Moonsilver Blade"} }
+GQ.Data.questChain[269716] = 1
+GQ.Data.questChain[269717] = 1
+GQ.Data.questChain[269742] = 1
+GQ.Data.questChain[270000] = 1
+GQ.Data.questChain[270003] = { {5722, "Searching for the Lost Satchel"}, {5724, "Returning the Lost Satchel"} }
+GQ.Data.questChain[270004] = { {97894, "Business in Auberdine"}, {982, "Deep Ocean, Vast Sea"} }
+GQ.Data.questChain[270005] = 1
+GQ.Data.questChain[270006] = { {12, "The People's Militia"}, {13, "The People's Militia"}, {14, "The People's Militia"} }
+GQ.Data.questChain[270007] = 1
+GQ.Data.questChain[270008] = 1
+GQ.Data.questChain[270009] = 1
+GQ.Data.questChain[270010] = 1
+GQ.Data.questChain[270011] = 1
+GQ.Data.questChain[270012] = 1
+GQ.Data.questChain[270013] = 1
+GQ.Data.questChain[270014] = 1
 GQ.Data.questChain[270015] = { {2041, "Speak with Shoni"}, {2040, "Underground Assault"} }
 GQ.Data.questChain[270016] = { {2041, "Speak with Shoni"}, {2040, "Underground Assault"} }
 GQ.Data.questChain[270018] = { {1489, "Hamuul Runetotem"}, {1490, "Nara Wildmane"}, {914, "Leaders of the Fang"} }
+GQ.Data.questChain[270019] = 1
+GQ.Data.questChain[270020] = { {446, "Thule Ravenclaw"}, {448, "Report to Hadrec"}, {442, "Assault on Fenris Isle"} }
 GQ.Data.questChain[270021] = { {3765, "The Corruption Abroad"}, {1275, "Researching the Corruption"} }
+GQ.Data.questChain[270022] = { {731, "The Absent Minded Prospector"}, {741, "The Absent Minded Prospector"}, {942, "The Absent Minded Prospector"}, {943, "The Absent Minded Prospector"} }
+GQ.Data.questChain[270023] = 1
+GQ.Data.questChain[270024] = 1
+GQ.Data.questChain[270025] = 1
+GQ.Data.questChain[270027] = 1
 GQ.Data.questChain[270028] = { {6282, "Harpies Threaten"}, {6283, "Bloodfury Bloodline"} }
+GQ.Data.questChain[270029] = 1
+GQ.Data.questChain[270030] = 1
+GQ.Data.questChain[270033] = 1
+GQ.Data.questChain[270034] = 1
+GQ.Data.questChain[270035] = { {1057, "Reclaiming the Charred Vale"}, {1059, "Reclaiming the Charred Vale"} }
+GQ.Data.questChain[270036] = 1
+GQ.Data.questChain[270037] = 1
+GQ.Data.questChain[270038] = { {3513, "The Runed Scroll"}, {3514, "Horde Presence"} }
 GQ.Data.questChain[270039] = { {294, "Ormer's Revenge"}, {295, "Ormer's Revenge"}, {296, "Ormer's Revenge"} }
+GQ.Data.questChain[270042] = 1
+GQ.Data.questChain[270043] = 0
+GQ.Data.questChain[270044] = 1
+GQ.Data.questChain[270045] = 1
+GQ.Data.questChain[270046] = 1
+GQ.Data.questChain[270047] = 1
+GQ.Data.questChain[270048] = 1
+GQ.Data.questChain[270049] = 1
+GQ.Data.questChain[270050] = 1
+GQ.Data.questChain[270051] = { {225, "The Weathered Grave"}, {227, "Morgan Ladimore"}, {228, "Mor'Ladim"}, {229, "The Daughter Who Lived"}, {231, "A Daughter's Love"} }
+GQ.Data.questChain[270052] = 0
+GQ.Data.questChain[270053] = { {66, "The Legend of Stalvan"}, {67, "The Legend of Stalvan"}, {68, "The Legend of Stalvan"}, {69, "The Legend of Stalvan"}, {70, "The Legend of Stalvan"}, {72, "The Legend of Stalvan"}, {74, "The Legend of Stalvan"}, {75, "The Legend of Stalvan"}, {78, "The Legend of Stalvan"}, {79, "The Legend of Stalvan"}, {80, "The Legend of Stalvan"}, {97, "The Legend of Stalvan"}, {98, "The Legend of Stalvan"} }
+GQ.Data.questChain[270054] = { {6522, "An Unholy Alliance"}, {6521, "An Unholy Alliance"} }
+GQ.Data.questChain[270055] = 1
+GQ.Data.questChain[270056] = 1
+GQ.Data.questChain[270057] = 1
+GQ.Data.questChain[270059] = { {707, "Ironband Wants You!"}, {738, "Find Agmond"}, {739, "Murdaloc"}, {704, "Agmond's Fate"} }
+GQ.Data.questChain[270060] = { {707, "Ironband Wants You!"}, {738, "Find Agmond"}, {739, "Murdaloc"}, {704, "Agmond's Fate"} }
+GQ.Data.questChain[270065] = 1
+GQ.Data.questChain[270067] = 1
+GQ.Data.questChain[270068] = 1
 GQ.Data.questChain[270069] = { {676, "The Hammer May Fall"}, {677, "Call to Arms"}, {678, "Call to Arms"}, {679, "Call to Arms"} }
 GQ.Data.questChain[270070] = { {574, "Special Forces"}, {202, "Colonel Kurzen"} }
+GQ.Data.questChain[270071] = { {574, "Special Forces"}, {202, "Colonel Kurzen"} }
+GQ.Data.questChain[270072] = { {500, "Crushridge Bounty"}, {504, "Crushridge Warmongers"} }
+GQ.Data.questChain[270074] = 1
+GQ.Data.questChain[270075] = 1
+GQ.Data.questChain[270079] = 1
+GQ.Data.questChain[270084] = 1
+GQ.Data.questChain[270085] = 1
+GQ.Data.questChain[270090] = 1
+GQ.Data.questChain[270091] = 1
+GQ.Data.questChain[270095] = 1
+GQ.Data.questChain[270098] = { {2861, "Tabetha's Task"}, {2846, "Tiara of the Deep"} }
+GQ.Data.questChain[270099] = 1
+GQ.Data.questChain[270115] = 1
+GQ.Data.questChain[271664] = 1
+GQ.Data.questChain[271667] = 1
+GQ.Data.questChain[271670] = 1
+GQ.Data.questChain[271716] = { {95810, "Lost Relic Carry"}, {98824, "Prehistoric Prism"} }
+GQ.Data.questChain[271719] = 2
+GQ.Data.questChain[271732] = { {95663, "Dragonmaw Rumors"}, {95682, "Open the Maw"} }
 GQ.Data.questChain[271740] = { {95663, "Dragonmaw Rumors"}, {95682, "Open the Maw"} }
 GQ.Data.questChain[271766] = { { "Alliance", { {95810, "Lost Relic Carry"}, {98824, "Prehistoric Prism"} } }, { "Horde", { {95664, "Elder Knowledge"}, {98823, "Earthen Echo"} } } }
 GQ.Data.questChain[271767] = { { "Alliance", { {95810, "Lost Relic Carry"}, {98824, "Prehistoric Prism"} } }, { "Horde", { {95664, "Elder Knowledge"}, {98823, "Earthen Echo"} } } }
+GQ.Data.questChain[271768] = 1
+GQ.Data.questChain[271769] = 1
+GQ.Data.questChain[271794] = { {1382, "Strange Alliance"}, {1368, "Gelkis Alliance"}, {1370, "Stealing Supplies"}, {1373, "Ongeku"}, {93034, "Valley of Bones"}, {93035, "Ravaging Ravagers"}, {93041, "Facing the Truth"}, {93044, "A Cleansing Cry"}, {93045, "Test Your Theory"} }
+GQ.Data.questChain[271796] = { {1385, "Brutal Politics"}, {1367, "Magram Alliance"}, {1369, "Broken Tears"}, {92743, "A Conqueror's Crown"}, {92841, "Valley of Bones"}, {92844, "Mountain of Bones"}, {92847, "Corrupting Tears"}, {92873, "Proof of Concept"} }
 GQ.Data.questChain[271797] = { {1385, "Brutal Politics"}, {1367, "Magram Alliance"}, {1369, "Broken Tears"}, {92743, "A Conqueror's Crown"}, {92841, "Valley of Bones"}, {92844, "Mountain of Bones"}, {92847, "Corrupting Tears"}, {92873, "Proof of Concept"} }
 GQ.Data.questChain[271798] = { {1385, "Brutal Politics"}, {1367, "Magram Alliance"}, {1369, "Broken Tears"}, {92743, "A Conqueror's Crown"}, {92841, "Valley of Bones"}, {92844, "Mountain of Bones"}, {92847, "Corrupting Tears"}, {92873, "Proof of Concept"} }
+GQ.Data.questChain[271799] = { {1382, "Strange Alliance"}, {1368, "Gelkis Alliance"}, {1370, "Stealing Supplies"}, {1373, "Ongeku"}, {93034, "Valley of Bones"}, {93035, "Ravaging Ravagers"}, {93041, "Facing the Truth"}, {93044, "A Cleansing Cry"}, {93045, "Test Your Theory"} }
 GQ.Data.questChain[271800] = { {1385, "Brutal Politics"}, {1367, "Magram Alliance"}, {1369, "Broken Tears"}, {92743, "A Conqueror's Crown"}, {92841, "Valley of Bones"}, {92844, "Mountain of Bones"}, {92847, "Corrupting Tears"}, {92873, "Proof of Concept"}, {92893, "No Mercy for the Weak"}, {93066, "Bristleback Retreat"}, {93072, "Long-Term Solutions"}, {93188, "Return to Orgrul"}, {93196, "Khan Jehn"} }
 GQ.Data.questChain[271801] = { {93058, "Saving Our Own"}, {93122, "Checking Things Out"}, {93128, "Khan Jehn"} }
 GQ.Data.questChain[271802] = { {93058, "Saving Our Own"}, {93122, "Checking Things Out"}, {93128, "Khan Jehn"} }
 GQ.Data.questChain[271803] = { {1385, "Brutal Politics"}, {1367, "Magram Alliance"}, {1369, "Broken Tears"}, {92743, "A Conqueror's Crown"}, {92841, "Valley of Bones"}, {92844, "Mountain of Bones"}, {92847, "Corrupting Tears"}, {92873, "Proof of Concept"}, {92893, "No Mercy for the Weak"}, {93066, "Bristleback Retreat"}, {93072, "Long-Term Solutions"}, {93188, "Return to Orgrul"}, {93196, "Khan Jehn"} }
 GQ.Data.questChain[271804] = { {1385, "Brutal Politics"}, {1367, "Magram Alliance"}, {1369, "Broken Tears"}, {92743, "A Conqueror's Crown"}, {92841, "Valley of Bones"}, {92844, "Mountain of Bones"}, {92847, "Corrupting Tears"}, {92873, "Proof of Concept"}, {92893, "No Mercy for the Weak"}, {93066, "Bristleback Retreat"}, {93072, "Long-Term Solutions"}, {93188, "Return to Orgrul"}, {93196, "Khan Jehn"} }
+GQ.Data.questChain[271805] = { {93058, "Saving Our Own"}, {93122, "Checking Things Out"}, {93128, "Khan Jehn"} }
+GQ.Data.questChain[273654] = 1
 GQ.Data.questChain[273876] = { {92881, "The High Elder's Request"}, {92643, "The Turncoat"}, {92644, "Unfortunate News"}, {94568, "The Cult's True Plans"}, {92640, "Desperate Times"} }
 GQ.Data.questChain[273877] = { {93036, "Infiltrating the Cult"}, {92529, "Falaath Village"}, {92528, "Among the Faithful"} }
+GQ.Data.questChain[273879] = { {92464, "Elemental Unrest"}, {92465, "Agitators"}, {92469, "Return to Rorian"}, {92470, "Foul Matriarch"} }
+GQ.Data.questChain[274078] = 1
+GQ.Data.questChain[274931] = { {95561, "Apple of My Eye"}, {95913, "Fit for a Princess"} }
+GQ.Data.questChain[274932] = { {95561, "Apple of My Eye"}, {95913, "Fit for a Princess"} }
+GQ.Data.questChain[274952] = 1
+GQ.Data.questChain[274959] = 1
+GQ.Data.questChain[275011] = { {95432, "Rise Up!"}, {95433, "Death to the Executioner"} }
+GQ.Data.questChain[275021] = 1
+GQ.Data.questChain[275023] = 1
+GQ.Data.questChain[275025] = 1
+GQ.Data.questChain[275036] = 1
+GQ.Data.questChain[275040] = 1
+GQ.Data.questChain[275041] = 1
+GQ.Data.questChain[275052] = 1
+GQ.Data.questChain[275290] = 1
 GQ.Data.questChain[276685] = { {91741, "Nibbled-On Book"}, {91743, "Rascally Rodents"}, {91745, "Mining Consultant"}, {91752, "The Big Picture"}, {91758, "Follow That Kobold!"}, {91772, "Shhh! We're Hunting Kobolds"}, {91775, "Book Return"}, {91777, "Rare Books"} }
+GQ.Data.questChain[276686] = 1
+GQ.Data.questChain[276695] = 1
+GQ.Data.questChain[276720] = 1
+GQ.Data.questChain[276722] = { {446, "Thule Ravenclaw"}, {448, "Report to Hadrec"}, {442, "Assault on Fenris Isle"} }
+GQ.Data.questChain[276723] = { {447, "A Recipe For Death"}, {450, "A Recipe For Death"}, {451, "A Recipe For Death"} }
+GQ.Data.questChain[276724] = 1
+GQ.Data.questChain[276727] = { {509, "Elixir of Agony"}, {513, "Elixir of Agony"}, {515, "Elixir of Agony"} }
+GQ.Data.questChain[276898] = 1
+GQ.Data.questChain[276899] = 1
+GQ.Data.questChain[277203] = 1
+GQ.Data.questChain[277204] = 1
+GQ.Data.questChain[277205] = { {78091, "Earning Your Salt"}, {78092, "It Must Be Destroyed"}, {78093, "Return to Delgren"} }
+GQ.Data.questChain[277206] = 1
+GQ.Data.questChain[277207] = 0
+GQ.Data.questChain[277208] = 1
+GQ.Data.questChain[277209] = 0
+GQ.Data.questChain[277210] = { {78261, "The Horn of Xelthos"}, {78307, "The Horn of Xelthos"} }
+GQ.Data.questChain[277214] = 1
+GQ.Data.questChain[277218] = 1
+GQ.Data.questChain[277223] = 1
+GQ.Data.questChain[277224] = 1
+GQ.Data.questChain[277226] = 1
+GQ.Data.questChain[277232] = 1
+GQ.Data.questChain[277234] = 1
+GQ.Data.questChain[277235] = 1
+GQ.Data.questChain[277236] = { {78088, "A Strange Artifact"}, {78089, "Advice From Stormwind"}, {78090, "A Second Opinion"}, {78091, "Earning Your Salt"}, {78092, "It Must Be Destroyed"}, {78093, "Return to Delgren"}, {96438, "Battle at the Mannoroc Coven"}, {79939, "The Broken Hammer"}, {79940, "A Lost Brother"}, {79945, "Orders from the Grand Crusader"}, {79946, "A Brother In Need"}, {79963, "By The Light's Grace"}, {79970, "Aeonas the Vindicated"} }
+GQ.Data.questChain[277246] = 0
 GQ.Data.questChain[277247] = { {96899, "Bandarion Keep"}, {96896, "A Righteous Cause"}, {98545, "Leonid's Letter"} }
+GQ.Data.questChain[277254] = 0
 GQ.Data.questChain[277255] = { {96899, "Bandarion Keep"}, {96896, "A Righteous Cause"}, {98545, "Leonid's Letter"} }
+GQ.Data.questChain[277256] = 1
+GQ.Data.questChain[277258] = 0
+GQ.Data.questChain[277260] = 0
+GQ.Data.questChain[277288] = 1
+GQ.Data.questChain[277289] = 1
+GQ.Data.questChain[277514] = 1
+GQ.Data.questChain[277515] = 1
+GQ.Data.questChain[277988] = 0
+GQ.Data.questChain[278002] = 0
+GQ.Data.questChain[278567] = 1
+GQ.Data.questChain[279388] = 1
+GQ.Data.questChain[279391] = 1
+GQ.Data.questChain[279480] = 1
+GQ.Data.questChain[279835] = 1
+GQ.Data.questChain[279836] = 1
+GQ.Data.questChain[279837] = 1
+GQ.Data.questChain[279838] = 1
 GQ.Data.questChain[279839] = { { "Alliance", { {92432, "An Alarming Request"}, {92458, "Heart of Disruption"} } } }
 GQ.Data.questChain[279840] = { { "Alliance", { {92432, "An Alarming Request"}, {92458, "Heart of Disruption"} } } }
 GQ.Data.questChain[279841] = { { "Alliance", { {92432, "An Alarming Request"}, {92458, "Heart of Disruption"} } } }
 GQ.Data.questChain[279842] = { { "Horde", { {92434, "Blood in the Streets"}, {96984, "Heart of Disruption"} } } }
 GQ.Data.questChain[279843] = { { "Horde", { {92434, "Blood in the Streets"}, {96984, "Heart of Disruption"} } } }
 GQ.Data.questChain[279844] = { { "Horde", { {92434, "Blood in the Streets"}, {96984, "Heart of Disruption"} } } }
+GQ.Data.questChain[279845] = 1
+GQ.Data.questChain[279846] = 1
+GQ.Data.questChain[279847] = 1
+GQ.Data.questChain[279848] = 1
+GQ.Data.questChain[279849] = 1
+GQ.Data.questChain[279852] = 1
+GQ.Data.questChain[279853] = 1
+GQ.Data.questChain[279854] = { {94907, "A Small Favor"}, {94984, "Tome of Twilight"} }
+GQ.Data.questChain[279855] = { {94907, "A Small Favor"}, {94984, "Tome of Twilight"} }
+GQ.Data.questChain[279859] = 0
+GQ.Data.questChain[279860] = 0
+GQ.Data.questChain[279868] = 1
+GQ.Data.questChain[279869] = 1
+GQ.Data.questChain[279870] = { {92415, "Remember That I Love You"}, {95161, "Remember That I Love You"} }
+GQ.Data.questChain[279874] = 1
+GQ.Data.questChain[279875] = 1
+GQ.Data.questChain[279876] = 1
+GQ.Data.questChain[279877] = 1
+GQ.Data.questChain[279878] = { {203, "The Second Rebellion"}, {204, "Bad Medicine"}, {207, "Kurzen's Mystery"}, {205, "Troll Witchery"}, {95786, "An Acquaintance in Southshore"}, {95788, "Magics of the Drowned City"}, {95798, "The Web of Magic"} }
+GQ.Data.questChain[279879] = { {203, "The Second Rebellion"}, {204, "Bad Medicine"}, {207, "Kurzen's Mystery"}, {205, "Troll Witchery"}, {95786, "An Acquaintance in Southshore"}, {95788, "Magics of the Drowned City"}, {95798, "The Web of Magic"} }
+GQ.Data.questChain[279880] = 1
+GQ.Data.questChain[279881] = 1
+GQ.Data.questChain[279885] = { {629, "The Vile Reef"}, {95748, "The Gurubashi Legends of Old"}, {95770, "Locating the Lost City"}, {95775, "The Drowned City"}, {96078, "A Tale Spun Around the Fire"} }
+GQ.Data.questChain[279886] = { {629, "The Vile Reef"}, {95748, "The Gurubashi Legends of Old"}, {95770, "Locating the Lost City"}, {95775, "The Drowned City"}, {96078, "A Tale Spun Around the Fire"} }
+GQ.Data.questChain[279887] = { {629, "The Vile Reef"}, {95748, "The Gurubashi Legends of Old"}, {95770, "Locating the Lost City"}, {95775, "The Drowned City"}, {96078, "A Tale Spun Around the Fire"} }
+GQ.Data.questChain[279888] = 1
+GQ.Data.questChain[279889] = 1
 GQ.Data.questChain[279894] = { {96391, "Underground Map"}, {96393, "Old Ironforge Incursion"} }
 GQ.Data.questChain[279895] = { {96391, "Underground Map"}, {96393, "Old Ironforge Incursion"} }
 GQ.Data.questChain[279896] = { {96391, "Underground Map"}, {96393, "Old Ironforge Incursion"} }
+GQ.Data.questChain[279897] = 1
+GQ.Data.questChain[279898] = 1
+GQ.Data.questChain[279899] = 1
+GQ.Data.questChain[279900] = 1
+GQ.Data.questChain[280095] = 1
+GQ.Data.questChain[280096] = 1
+GQ.Data.questChain[280505] = 1
 GQ.Data.questChain[280696] = { {94789, "Call of Air"}, {96264, "Elemental Aid"}, {79358, "Storm, Earth, and Fire"}, {96135, "Heed My Call"}, {96016, "The Tempest's Weapons"} }
+GQ.Data.questChain[280805] = 1
+GQ.Data.questChain[281250] = { {937, "The Enchanted Glade"}, {98392, "Darkness in the Glade"}, {98398, "The Oracle Tree"}, {940, "Teldrassil"} }
+GQ.Data.questChain[281251] = 1
+GQ.Data.questChain[281252] = 1
+GQ.Data.questChain[281253] = 1
+GQ.Data.questChain[281254] = 1
+GQ.Data.questChain[281256] = 1
+GQ.Data.questChain[281257] = 1
+GQ.Data.questChain[281258] = { {87318, "Hearts of the Lost"}, {88757, "Accessories of the Lost"}, {88758, "Sentiments of the Lost"} }
+GQ.Data.questChain[281266] = 1
+GQ.Data.questChain[281267] = 1
+GQ.Data.questChain[281268] = 1
+GQ.Data.questChain[281269] = 1
+GQ.Data.questChain[281270] = 1
+GQ.Data.questChain[281271] = 1
+GQ.Data.questChain[281272] = 1
+GQ.Data.questChain[281273] = 1
 GQ.Data.questChain[281274] = { {97281, "A Simmering Storm"}, {97282, "Stormy Potential"} }
+GQ.Data.questChain[281283] = 1
+GQ.Data.questChain[281284] = 1
+GQ.Data.questChain[281285] = 1
+GQ.Data.questChain[281289] = 1
+GQ.Data.questChain[281290] = 1
+GQ.Data.questChain[281291] = 1
+GQ.Data.questChain[281292] = 1
+GQ.Data.questChain[281293] = { {98094, "Scout Support"}, {98095, "Valuable Vantages"} }
+GQ.Data.questChain[281294] = { {98094, "Scout Support"}, {98095, "Valuable Vantages"} }
+GQ.Data.questChain[281295] = { {98155, "Pristine Pesterhide Pelts"}, {98156, "Packaged Pristine Pelts"} }
 GQ.Data.questChain[281296] = { {279, "Claws from the Deep"}, {281, "Reclaiming Goods"}, {284, "The Search Continues"}, {285, "Search More Hovels"}, {286, "Return the Statuette"}, {98189, "Return the Statuette"}, {98190, "A Friend of the Family"}, {98191, "A Friend of the Family"} }
+GQ.Data.questChain[281297] = { {279, "Claws from the Deep"}, {281, "Reclaiming Goods"}, {284, "The Search Continues"}, {285, "Search More Hovels"}, {286, "Return the Statuette"}, {98189, "Return the Statuette"}, {98190, "A Friend of the Family"}, {98191, "A Friend of the Family"} }
+GQ.Data.questChain[281304] = { {299, "Uncovering the Past"}, {98216, "Understanding Our Present"} }
+GQ.Data.questChain[281305] = { {299, "Uncovering the Past"}, {98216, "Understanding Our Present"} }
+GQ.Data.questChain[281306] = 1
+GQ.Data.questChain[281307] = 1
+GQ.Data.questChain[281309] = { {463, "The Greenwarden"}, {276, "Tramping Paws"}, {277, "Fire Taboo"}, {275, "Blisters on the Land"}, {98283, "Carnage"} }
+GQ.Data.questChain[281310] = { {463, "The Greenwarden"}, {276, "Tramping Paws"}, {277, "Fire Taboo"}, {275, "Blisters on the Land"}, {98283, "Carnage"} }
+GQ.Data.questChain[281312] = { {98223, "Old Habits"}, {98072, "Crocs of the Sky"}, {98240, "Crimson Crate Delivery"}, {98245, "Razormaw Needling"}, {98246, "Trying Times"}, {98230, "This Land Was Their Land"}, {98291, "Death to the Dragonmaw"}, {98297, "Stopping the Cycle"} }
+GQ.Data.questChain[281313] = { {98223, "Old Habits"}, {98072, "Crocs of the Sky"}, {98240, "Crimson Crate Delivery"}, {98245, "Razormaw Needling"}, {98246, "Trying Times"}, {98230, "This Land Was Their Land"}, {98291, "Death to the Dragonmaw"}, {98297, "Stopping the Cycle"} }
+GQ.Data.questChain[281314] = { {98223, "Old Habits"}, {98072, "Crocs of the Sky"}, {98240, "Crimson Crate Delivery"}, {98245, "Razormaw Needling"}, {98246, "Trying Times"}, {98230, "This Land Was Their Land"}, {98291, "Death to the Dragonmaw"}, {98297, "Stopping the Cycle"} }
+GQ.Data.questChain[281315] = { {421, "Prove Your Worth"}, {422, "Arugal's Folly"}, {423, "Arugal's Folly"}, {424, "Arugal's Folly"}, {99, "Arugal's Folly"}, {98298, "Arugal's Folly"} }
+GQ.Data.questChain[281318] = 1
+GQ.Data.questChain[281319] = { {299, "Uncovering the Past"}, {98216, "Understanding Our Present"}, {98310, "Gleaning Our Future"} }
+GQ.Data.questChain[281320] = { {299, "Uncovering the Past"}, {98216, "Understanding Our Present"}, {98310, "Gleaning Our Future"} }
+GQ.Data.questChain[281321] = { {299, "Uncovering the Past"}, {98216, "Understanding Our Present"}, {98310, "Gleaning Our Future"} }
+GQ.Data.questChain[281322] = 1
+GQ.Data.questChain[281634] = 0
+GQ.Data.questChain[281635] = 0
+GQ.Data.questChain[281673] = { {95884, "The Offering Stone"}, {95883, "The Tortured Soul"}, {95885, "The Offering of Blood"} }
+GQ.Data.questChain[282064] = { {96899, "Bandarion Keep"}, {96896, "A Righteous Cause"}, {98545, "Leonid's Letter"} }
+GQ.Data.questChain[282284] = { {932, "Twisted Hatred"}, {98403, "Twisted Hatred"} }
+GQ.Data.questChain[286426] = { {92646, "Confront Lorthuna"}, {93836, "The Fate of Zephras"}, {93090, "What Comes Next"}, {95349, "The Earthen Ring"}, {95350, "Welcome to Azeroth"}, {93739, "Exploring the Horde"} }
+GQ.Data.questChain[286427] = { {93835, "Confront Lorthuna"}, {94369, "The Fate of Zephras"}, {93089, "What Comes Next"}, {94946, "The Magical City of Dalaran"}, {94947, "Welcome to Azeroth"}, {93963, "Exploring the Alliance"} }
+GQ.Data.questChain[286728] = 1
+GQ.Data.questChain[286729] = 1
+GQ.Data.questChain[286731] = 0
+GQ.Data.questChain[286733] = 1
+GQ.Data.questChain[286735] = 1
+GQ.Data.questChain[286740] = { {99079, "Longwalker Malah"}, {99081, "Grim Tidings"}, {99101, "Our Ancient Enemy"}, {99080, "Drive Them Out"}, {99082, "The High Chieftain"} }
+GQ.Data.questChain[286741] = { {99079, "Longwalker Malah"}, {99081, "Grim Tidings"}, {99101, "Our Ancient Enemy"}, {99080, "Drive Them Out"}, {99082, "The High Chieftain"} }
+GQ.Data.questChain[286742] = { {356, "Rear Guard Patrol"}, {99156, "Rear Guard Patrol"} }
+GQ.Data.questChain[286743] = { {356, "Rear Guard Patrol"}, {99156, "Rear Guard Patrol"} }
+GQ.Data.questChain[286744] = { {356, "Rear Guard Patrol"}, {99156, "Rear Guard Patrol"} }
 GQ.Data.questChain[287059] = { {239, "Westbrook Garrison Needs Help!"}, {11, "Riverpaw Gnoll Bounty"} }
+GQ.Data.questChain[287060] = { {97281, "A Simmering Storm"}, {97282, "Stormy Potential"} }
+GQ.Data.questChain[287061] = 0
+GQ.Data.questChain[287062] = 1
+GQ.Data.questChain[287064] = 1
 GQ.Data.questChain[287067] = { {473, "Report to Captain Stoutfist"}, {464, "War Banners"}, {465, "Nek'rosh's Gambit"}, {474, "Defeat Nek'rosh"} }
+GQ.Data.questChain[287073] = 1

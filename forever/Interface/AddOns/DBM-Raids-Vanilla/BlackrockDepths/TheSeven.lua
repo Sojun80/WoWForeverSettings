@@ -3,7 +3,7 @@ local L		= mod:GetLocalizedStrings()
 
 mod.statTypes = "lfr"
 
-mod:SetRevision("20261019224112")
+mod:SetRevision("20261123043828")
 mod:SetCreatureID(226307, 226310, 226309, 226313, 226311, 226312, 226308)--226307 Anger'rel, 226310/doomrel, 226309/doperel, 226313/gloomrel, 226311/haterel, 226312/seethrel, 226308/vilerel
 mod:SetEncounterID(3048)
 mod:SetUsedIcons(1, 2, 3, 4)
@@ -14,8 +14,11 @@ mod:SetZone(2792)
 
 mod:RegisterCombat("combat")
 if DBM:IsRestricted() then
-	--do stuff
-	--mod:AddAuraSoundOption(372820, true, 372820, 1, 2, "watchfeet", 8, 0)
+	mod:AddAuraSoundOption(464339, true, 464339, 1, 2, "watchfeet", 8, 0)
+	mod:AddAuraSoundOption(464350, true, 464350, 1, 2, "watchfeet", 8, 0)
+	mod:AddAuraSoundOption(464356, true, 464356, 1, 1, "moveboss", 2, 0, nil, nil, "boss")
+	mod:AddAuraSoundOption(464337, true, 464337, 1, 2, "watchfeet", 8, 0)
+	mod:AddAuraSoundOption(469723, true, 469723, 1, 1, "gathershare", 2, 0)
 else
 
 	mod:RegisterEventsInCombat(

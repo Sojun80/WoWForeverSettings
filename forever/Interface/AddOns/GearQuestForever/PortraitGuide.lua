@@ -1,4 +1,5 @@
 local ADDON_NAME, GQ = ...
+local L = GQ.L
 
 GQ.PortraitGuide = GQ.PortraitGuide or {}
 
@@ -6,7 +7,7 @@ local GUIDE = GQ.PortraitGuide
 
 -- The automatic intro is once for the whole account. The portrait can start it again.
 local GUIDE_VERSION = 8
-local GUIDE_NAME = "The GearQuest Knight"
+local GUIDE_NAME = "The GearQuest Knight" -- through L at use
 
 -- The counter is the length of this list. Add a page here, and a matching
 -- sound in Sounds/, when the next line is ready.
@@ -63,6 +64,13 @@ local PAGES = {
         highlight = { "log", "track", "map", "remove", "removed" },
     },
     {
+        text = "If you are one of those structured players that like to keep track of all your tracked hunts, the " .. Bold("Tracked") .. " tab is all for your convenience!\n\n"
+            .. "All the quests you are currently tracking are being listed in this view so you can spend more time hunting rather than feeling you're in coordination hell.",
+        sound = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Sounds\\Guide-17.mp3",
+        listTab = "tracked",
+        highlight = { "log", "tracked" },
+    },
+    {
         text = "The " .. Bold("GearQuest Index Score") .. " is an indicator of how well geared you are based on the specialization you have selected.\n\n"
             .. "If you hover the " .. Bold("score bar") .. ", you will get a list of the gear you wear and how each scores. Every gear piece is scored and ranked based on the stat weights your current spec has.\n\n"
             .. "In the " .. Bold("Spec Picker") .. " just below, you can try to change your spec to a different one and you will see the " .. Bold("score bar") .. " update based on that spec's gear list.\n\n"
@@ -111,7 +119,28 @@ local PAGES = {
     },
 }
 
+-- A locale can replace a page's text (GQ.LocaleGuidePages, by page number).
+-- {b}...{/b} marks bold and {info} is the info icon.
+-- The language pack loads after this file when the player picked a language
+-- other than the game client's. Bake again at display time if it arrived late.
+local function ApplyLocalePages()
+    local pages = GQ.LocaleGuidePages
+    if not pages then
+        return
+    end
+    for i = 1, #PAGES do
+        local text = pages[i]
+        if text and not PAGES[i].localText then
+            text = text:gsub("{info}", INFO_ICON)
+            PAGES[i].localText = (text:gsub("{b}(.-){/b}", Bold))
+        end
+    end
+end
+
+ApplyLocalePages()
+
 -- The side handles stay on screen on every page, so their glow does too.
+
 local HANDLE_MARK = {
     log = true,
     lookup = true,
@@ -166,6 +195,40 @@ end
 
 function GUIDE:MarkOnboarded()
     UI().portraitGuideIntro = true
+end
+
+-- Same gold pulse as the Play style button. It runs until the portrait is
+-- opened once, then portraitBlinkSeen keeps it off.
+function GUIDE:StartPortraitIntro()
+    local hit = self.hit
+    local ui = GearQuestForeverDB and GearQuestForeverDB.ui
+    if not hit or not hit.glow or (ui and ui.portraitBlinkSeen) or hit._portraitIntro then
+        return
+    end
+    hit._portraitIntro = true
+    hit._pulseT = 0
+    hit.glow:Show()
+    local glow = hit.glow
+    local peak = hit._glowRest or 0.45
+    hit:SetScript("OnUpdate", function(self, elapsed)
+        self._pulseT = (self._pulseT or 0) + (elapsed or 0)
+        local wave = 0.5 - 0.5 * math.cos(self._pulseT * 1.4)
+        glow:SetAlpha(wave * peak)
+    end)
+end
+
+function GUIDE:DismissPortraitIntro()
+    UI().portraitBlinkSeen = true
+    local hit = self.hit
+    if not hit then
+        return
+    end
+    hit._portraitIntro = nil
+    hit:SetScript("OnUpdate", nil)
+    if hit.glow then
+        hit.glow:SetAlpha(hit._glowRest or 0.45)
+        hit.glow:Hide()
+    end
 end
 
 function GUIDE:VoiceOn()
@@ -765,6 +828,8 @@ function GUIDE:HighlightPair(kind)
         widget = frame.removeBtn
     elseif kind == "removed" then
         widget = frame.tabRemoved
+    elseif kind == "tracked" then
+        widget = frame.tabTracked
     elseif kind == "score" then
         widget = frame.gearScoreBar
         cap = widget and widget.title
@@ -795,7 +860,7 @@ function GUIDE:HighlightPair(kind)
         if buttons then
             for i = 1, #buttons do
                 local btn = buttons[i]
-                if btn and btn.specLabel == "Arms" then
+                if btn and btn.specLabel == L["Arms"] then
                     widget = btn
                     break
                 end
@@ -899,7 +964,10 @@ function GUIDE:Refresh()
     end
     self.page = index
     local page = PAGES[index]
-    bubble.body:SetText(page and page.text or "")
+    if GQ.LocaleActive and page and not page.localText then
+        ApplyLocalePages()
+    end
+    bubble.body:SetText(page and (GQ.LocaleActive and page.localText or page.text) or "")
     local textHeight = bubble.body:GetStringHeight() or 0
     if textHeight < 20 then
         textHeight = 84
@@ -956,6 +1024,11 @@ function GUIDE:SetPage(index)
     end
     self._weaponsShown = nil
     self.page = index
+    local page = PAGES[index]
+    if page and page.listTab and GQ.Log and GQ.Log.SetListTab and GQ.Log.GetListTab
+        and GQ.Log:GetListTab() ~= page.listTab then
+        GQ.Log:SetListTab(page.listTab)
+    end
     self:Refresh()
     self:PlayCurrent()
     if GQ.Log and GQ.Log.GamepadSyncGuide then
@@ -1033,6 +1106,7 @@ function GUIDE:Begin(frame)
     bubble:Show()
     self:SetBubbleWatch(true)
     self:MarkOnboarded()
+    self:DismissPortraitIntro()
     self.page = nil
     self:SetPage(1)
     if GQ.Log and GQ.Log.GamepadSyncGuide then
@@ -1059,6 +1133,7 @@ function GUIDE:OnLogShown(frame)
         return
     end
     self:Ensure(frame)
+    self:StartPortraitIntro()
     if self:Onboarded() then
         return
     end
@@ -1108,7 +1183,7 @@ local function MakeTitle(parent)
     if not ok or not title then
         title = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     end
-    return title
+    return GQ:CalmFont(title)
 end
 
 local function MakeBody(parent)
@@ -1116,7 +1191,7 @@ local function MakeBody(parent)
     if not ok or not body then
         body = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     end
-    return body
+    return GQ:CalmFont(body)
 end
 
 function GUIDE:Ensure(frame)
@@ -1127,6 +1202,7 @@ function GUIDE:Ensure(frame)
         if self.hit and self.hit:GetParent() ~= frame then
             self.hit:SetParent(frame)
         end
+        self:StartPortraitIntro()
         return
     end
 
@@ -1163,22 +1239,24 @@ function GUIDE:Ensure(frame)
         glow:SetBlendMode("ADD")
         glow:SetAlpha(0.9)
     end
+    hit._glowRest = glow:GetAlpha() or 0.45
     glow:Hide()
     hit.glow = glow
     hit:SetScript("OnClick", function()
         GUIDE:Open(frame)
     end)
     hit:SetScript("OnEnter", function(self)
-        if self.glow then
+        if self.glow and not self._portraitIntro then
+            self.glow:SetAlpha(self._glowRest or 0.45)
             self.glow:Show()
         end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText("GearQuest guide", 1, 0.82, 0)
-        GameTooltip:AddLine("Click the portrait to hear him again.", 1, 1, 1, true)
+        GameTooltip:SetText(L["GearQuest guide"], 1, 0.82, 0)
+        GameTooltip:AddLine(L["Click the portrait to hear him again."], 1, 1, 1, true)
         GameTooltip:Show()
     end)
     hit:SetScript("OnLeave", function(self)
-        if self.glow then
+        if self.glow and not self._portraitIntro then
             self.glow:Hide()
         end
         GameTooltip:Hide()
@@ -1209,7 +1287,7 @@ function GUIDE:Ensure(frame)
     title:SetPoint("RIGHT", bubble, "RIGHT", -36, 0)
     title:SetJustifyH("LEFT")
     title:SetWordWrap(false)
-    title:SetText(GUIDE_NAME)
+    title:SetText(L[GUIDE_NAME])
     title:SetTextColor(0.28, 0.12, 0.04)
     bubble.title = title
 
@@ -1236,7 +1314,7 @@ function GUIDE:Ensure(frame)
     close:SetScript("OnEnter", function(self)
         closeText:SetTextColor(0.55, 0.12, 0.08)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Close")
+        GameTooltip:SetText(L["Close"])
         GameTooltip:Show()
     end)
     close:SetScript("OnLeave", function()
@@ -1275,7 +1353,7 @@ function GUIDE:Ensure(frame)
     yes:SetSize(88, 22)
     yes:SetPoint("BOTTOM", bubble, "BOTTOM", 0, 10)
     yes:SetFrameLevel(bubble:GetFrameLevel() + 2)
-    yes:SetText("Yes!")
+    yes:SetText(L["Yes!"])
     yes:SetScript("OnClick", function()
         GUIDE:SetPage(2)
     end)
@@ -1302,9 +1380,9 @@ function GUIDE:Ensure(frame)
     mute:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if GUIDE:VoiceOn() then
-            GameTooltip:SetText("Mute the guide")
+            GameTooltip:SetText(L["Mute the guide"])
         else
-            GameTooltip:SetText("Let the guide speak")
+            GameTooltip:SetText(L["Let the guide speak"])
         end
         GameTooltip:Show()
     end)
@@ -1324,9 +1402,9 @@ function GUIDE:Ensure(frame)
             label:SetTextColor(0.55, 0.12, 0.08)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             if text == "+" then
-                GameTooltip:SetText("Turn the guide up")
+                GameTooltip:SetText(L["Turn the guide up"])
             else
-                GameTooltip:SetText("Turn the guide down")
+                GameTooltip:SetText(L["Turn the guide down"])
             end
             GameTooltip:Show()
         end)
@@ -1369,4 +1447,5 @@ function GUIDE:Ensure(frame)
     self.bubble = bubble
     self:UpdateMute()
     self:UpdateVolume()
+    self:StartPortraitIntro()
 end

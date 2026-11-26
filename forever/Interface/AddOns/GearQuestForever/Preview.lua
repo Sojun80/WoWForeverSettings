@@ -1,4 +1,5 @@
 local _, GQ = ...
+local L = GQ.L
 
 GQ.Preview = GQ.Preview or {}
 
@@ -107,13 +108,16 @@ end
 
 function GQ.Preview:SetEnabled(enabled)
     self:GetSettings().enabled = enabled
-    if not enabled and GQ.Data and GQ.Data.ReleaseIdleHuntClasses then
-        if GQ.Data:ReleaseIdleHuntClasses() and GQ.Data.BuildIndex then
-            GQ.Data:BuildIndex()
-            if GQ.Data.InvalidateClassCache then
-                GQ.Data:InvalidateClassCache()
-            end
+    if enabled and GQ.Indicator and GQ.Indicator.ClearUpgradeArrowCache then
+        GQ.Indicator:ClearUpgradeArrowCache()
+        if GQ.Indicator.ApplyArrowVisibility then
+            GQ.Indicator:ApplyArrowVisibility()
         end
+    end
+    -- Only the faction on screen is expanded. Turning simulation on or off
+    -- can change the class or the faction, so the rows follow here.
+    if GQ.Data and GQ.Data.SyncEffectiveHuntData then
+        GQ.Data:SyncEffectiveHuntData()
     end
     -- Same class at another level still has its hunt data loaded, so the
     -- filtered list has to drop here too. Otherwise a profession filter
@@ -135,20 +139,11 @@ end
 function GQ.Preview:SetClass(classFile)
     local normalized = NormalizeClass(classFile)
     if not normalized then
-        return false, "Unknown class. Use: warrior, paladin, hunter, rogue, priest, shaman, mage, warlock, druid."
+        return false, L["Unknown class. Use: warrior, paladin, hunter, rogue, priest, shaman, mage, warlock, druid."]
     end
-    local wasExpanded = GQ.Data and GQ.Data.IsClassExpanded and GQ.Data:IsClassExpanded(normalized)
     self:GetSettings().class = normalized
     self:SetEnabled(true)
     if GQ.Data and GQ.Data.EnsureClassLoaded then
-        local loaded = GQ.Data:EnsureClassLoaded(normalized)
-        local removed = GQ.Data.ReleaseIdleHuntClasses and GQ.Data:ReleaseIdleHuntClasses()
-        if loaded and ((not wasExpanded) or removed) and GQ.Data.BuildIndex then
-            GQ.Data:BuildIndex()
-            if collectgarbage then
-                collectgarbage("collect")
-            end
-        end
         if GQ.Custom and GQ.Custom.EnsureBuilt and GQ.GetEffectiveSpec then
             local specId = GQ:GetEffectiveSpec()
             if specId then
@@ -170,7 +165,7 @@ function GQ.Preview:SetLevel(level)
     level = tonumber(level)
     local maxLevel = GQ.MAX_PLAYER_LEVEL or 60
     if not level or level < 1 or level > maxLevel then
-        return false, string.format("Level must be a number between 1 and %d.", maxLevel)
+        return false, string.format(L["Level must be a number between 1 and %d."], maxLevel)
     end
     level = GQ:ClampPlayerLevel(level)
     self:GetSettings().level = level
@@ -197,8 +192,9 @@ end
 function GQ.Preview:SetFaction(faction)
     local normalized = NormalizeFaction(faction)
     if not normalized then
-        return false, "Unknown faction. Use: alliance or horde."
+        return false, L["Unknown faction. Use: alliance or horde."]
     end
+    local changed = self:GetSettings().faction ~= normalized or not self:IsEnabled()
     self:GetSettings().faction = normalized
     self:SetEnabled(true)
     if GQ.Data and GQ.Data.InvalidatePlayerBandCache then
@@ -206,6 +202,15 @@ function GQ.Preview:SetFaction(faction)
     end
     if GQ.Log and GQ.Log.InvalidateActiveListCaches then
         GQ.Log:InvalidateActiveListCaches()
+    end
+    -- The other faction's rows were just expanded. A custom spec on this
+    -- class is scored again for them.
+    if changed and GQ.Custom and GQ.Custom.EnsureBuilt and GQ.GetEffectiveClass and GQ.GetEffectiveSpec then
+        local classFile = GQ:GetEffectiveClass()
+        local specId = GQ:GetEffectiveSpec()
+        if classFile and specId and GQ.Custom:Get(classFile, specId) then
+            GQ.Custom:EnsureBuilt(classFile, specId)
+        end
     end
     return true
 end
@@ -219,6 +224,10 @@ function GQ.Preview:ApplyCurrentCharacter()
     preview.class = classFile
     preview.level = GQ:ClampPlayerLevel(level)
     preview.faction = faction
+    if GQ.Data and GQ.Data.SyncEffectiveHuntData and GQ.Data:SyncEffectiveHuntData()
+        and GQ.Log and GQ.Log.InvalidateActiveListCaches then
+        GQ.Log:InvalidateActiveListCaches()
+    end
 end
 
 function GQ.Preview:GetLoginCharacterKey()
@@ -280,11 +289,11 @@ end
 
 function GQ.Preview:GetLabel()
     if not self:IsEnabled() then
-        return "using your character"
+        return L["using your character"]
     end
     local preview = self:GetSettings()
     return string.format(
-        "preview: lvl %d %s (%s)",
+        L["preview: lvl %d %s (%s)"],
         preview.level,
         self:FormatClassName(preview.class),
         preview.faction
@@ -292,8 +301,13 @@ function GQ.Preview:GetLabel()
 end
 
 function GQ.Preview:FormatClassName(classFile)
+    local localized = GQ.LocaleActive and LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[classFile]
+    if localized then
+        return localized
+    end
     return classFile:sub(1, 1) .. classFile:sub(2):lower()
 end
+
 
 function GQ.Preview:PrintNowViewing()
     if not self:IsEnabled() then
@@ -303,7 +317,7 @@ function GQ.Preview:PrintNowViewing()
             specSuffix = string.format(", %s", GQ.Spec:GetSelectedSpecLabel())
         end
         GQ:Chat(string.format(
-            "|cff66ccffGearQuest|r: Now viewing upgrades as |cff00ff00your character|r — level %d %s (%s%s).",
+            L["|cff66ccffGearQuest|r: Now viewing upgrades as |cff00ff00your character|r — level %d %s (%s%s)."],
             UnitLevel("player"),
             self:FormatClassName(classFile),
             UnitFactionGroup("player") or "?",
@@ -318,7 +332,7 @@ function GQ.Preview:PrintNowViewing()
         specSuffix = string.format(", %s", GQ.Spec:GetSelectedSpecLabel())
     end
     GQ:Chat(string.format(
-        "|cff66ccffGearQuest|r: Now viewing upgrades as a |cff00ff00level %d %s|r (%s%s). Right-click a gear slot on your character panel, or |cff00ff00/gq|r.",
+        L["|cff66ccffGearQuest|r: Now viewing upgrades as a |cff00ff00level %d %s|r (%s%s). Right-click a gear slot on your character panel, or |cff00ff00/gq|r."],
         preview.level,
         self:FormatClassName(preview.class),
         preview.faction,
@@ -327,23 +341,23 @@ function GQ.Preview:PrintNowViewing()
 end
 
 function GQ.Preview:PrintHelp()
-    GQ:Chat("|cff66ccffGearQuest|r commands:")
-    GQ:Chat("  |cff00ff00/gq set|r — show preview settings")
-    GQ:Chat("  |cff00ff00/gq class hunter|r — set preview class")
-    GQ:Chat("  |cff00ff00/gq level 37|r — set preview level")
-    GQ:Chat("  |cff00ff00/gq faction alliance|r — set preview faction")
-    GQ:Chat("  |cff00ff00/gq set on|r / |cff00ff00/gq set off|r — enable or disable preview")
-    GQ:Chat("  |cff00ff00/gq set me|r — copy your real character into preview")
-    GQ:Chat("  |cff00ff00/gq spec enhancement|r — set specialization (level 10+)")
-    GQ:Chat("  |cff00ff00/gq log|r — toggle GearQuest log window")
-    GQ:Chat("  |cff00ff00/gq wipe data|r — reset hunt progress (for testing obtain/toast)")
+    GQ:Chat(L["|cff66ccffGearQuest|r commands:"])
+    GQ:Chat(L["  |cff00ff00/gq set|r — show preview settings"])
+    GQ:Chat(L["  |cff00ff00/gq class hunter|r — set preview class"])
+    GQ:Chat(L["  |cff00ff00/gq level 37|r — set preview level"])
+    GQ:Chat(L["  |cff00ff00/gq faction alliance|r — set preview faction"])
+    GQ:Chat(L["  |cff00ff00/gq set on|r / |cff00ff00/gq set off|r — enable or disable preview"])
+    GQ:Chat(L["  |cff00ff00/gq set me|r — copy your real character into preview"])
+    GQ:Chat(L["  |cff00ff00/gq spec enhancement|r — set specialization (level 10+)"])
+    GQ:Chat(L["  |cff00ff00/gq log|r — toggle GearQuest log window"])
+    GQ:Chat(L["  |cff00ff00/gq wipe data|r — reset hunt progress (for testing obtain/toast)"])
 end
 
 function GQ.Preview:PrintStatus()
     local preview = self:GetSettings()
     if preview.enabled then
         GQ:Chat(string.format(
-            "|cff66ccffGearQuest|r preview |cff00ff00on|r — level %d, %s, %s.",
+            L["|cff66ccffGearQuest|r preview |cff00ff00on|r — level %d, %s, %s."],
             preview.level,
             preview.class,
             preview.faction
@@ -351,7 +365,7 @@ function GQ.Preview:PrintStatus()
     else
         local _, classFile = UnitClass("player")
         GQ:Chat(string.format(
-            "|cff66ccffGearQuest|r preview |cff888888off|r — using your character (lvl %d %s, %s).",
+            L["|cff66ccffGearQuest|r preview |cff888888off|r — using your character (lvl %d %s, %s)."],
             UnitLevel("player"),
             classFile,
             UnitFactionGroup("player") or "?"
@@ -468,11 +482,11 @@ function GQ.Preview:HandleCommand(msg)
             local ok, err = GQ.Spec:SetSelectedSpec(value)
             if ok then
                 GQ:Chat(string.format(
-                    "|cff66ccffGearQuest|r: Now viewing |cff00ff00%s|r upgrades.",
+                    L["|cff66ccffGearQuest|r: Now viewing |cff00ff00%s|r upgrades."],
                     GQ.Spec:GetSelectedSpecLabel()
                 ))
             else
-                GQ:Chat("|cff66ccffGearQuest|r: " .. (err or "Could not set specialization."))
+                GQ:Chat("|cff66ccffGearQuest|r: " .. (err or L["Could not set specialization."]))
             end
         end
         return
@@ -611,7 +625,7 @@ function GQ.Preview:RefreshDialogSpecDropdown()
     dialog.specLabel:Show()
     dialog.specDrop:Show()
 
-    local label = "Specialization"
+    local label = L["Specialization"]
     for _, opt in ipairs(options) do
         if opt.id == dialog.selectedSpec then
             label = opt.label
@@ -642,6 +656,17 @@ function GQ.Preview:RefreshDialogSpecDropdown()
 end
 
 function GQ.Preview:ApplySimulation(classFile, level, specId, faction)
+    -- Store the faction first, so the class is expanded once, for that side.
+    if faction then
+        local normalized = NormalizeFaction(faction)
+        if not normalized then
+            return false, L["Unknown faction. Use: alliance or horde."]
+        end
+        if NormalizeClass(classFile) then
+            self:GetSettings().faction = normalized
+        end
+    end
+
     local okClass, errClass = self:SetClass(classFile)
     if not okClass then
         return false, errClass
@@ -697,7 +722,7 @@ function GQ.Preview:EnsureDialog()
     dialog.title = dialog:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     dialog.title:SetPoint("TOP", dialog, "TOP", 0, -14)
     dialog.title:SetWidth(SIM_DIALOG_WIDTH - 48)
-    dialog.title:SetText("Want to see BiS for another level or class?")
+    dialog.title:SetText(L["Want to see BiS for another level or class?"])
 
     dialog.closeBtn = CreateFrame("Button", nil, dialog, "UIPanelCloseButton")
     dialog.closeBtn:SetPoint("TOPRIGHT", dialog, "TOPRIGHT", -4, -4)
@@ -707,7 +732,7 @@ function GQ.Preview:EnsureDialog()
 
     dialog.classLabel = dialog:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     dialog.classLabel:SetPoint("TOPLEFT", dialog, "TOPLEFT", 16, -44)
-    dialog.classLabel:SetText("Class")
+    dialog.classLabel:SetText(L["Class"])
 
     dialog.classDrop = CreateFrame("Frame", "GearQuestSimulateClassDropDown", dialog, "UIDropDownMenuTemplate")
     dialog.classDrop:SetPoint("TOPLEFT", dialog.classLabel, "BOTTOMLEFT", -16, -4)
@@ -715,7 +740,7 @@ function GQ.Preview:EnsureDialog()
 
     dialog.specLabel = dialog:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     dialog.specLabel:SetPoint("TOPLEFT", dialog.classDrop, "BOTTOMLEFT", 16, -8)
-    dialog.specLabel:SetText("Specialization")
+    dialog.specLabel:SetText(L["Specialization"])
 
     dialog.specDrop = CreateFrame("Frame", "GearQuestSimulateSpecDropDown", dialog, "UIDropDownMenuTemplate")
     dialog.specDrop:SetPoint("TOPLEFT", dialog.specLabel, "BOTTOMLEFT", -16, -4)
@@ -723,7 +748,7 @@ function GQ.Preview:EnsureDialog()
 
     dialog.levelLabel = dialog:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     dialog.levelLabel:SetPoint("TOPLEFT", dialog.specDrop, "BOTTOMLEFT", 16, -8)
-    dialog.levelLabel:SetText("Level")
+    dialog.levelLabel:SetText(L["Level"])
 
     dialog.levelEdit = CreateFrame("EditBox", nil, dialog, "InputBoxTemplate")
     dialog.levelEdit:SetSize(64, 20)
@@ -742,7 +767,7 @@ function GQ.Preview:EnsureDialog()
 
     dialog.factionLabel = dialog:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     dialog.factionLabel:SetPoint("TOPLEFT", dialog.specDrop, "BOTTOMLEFT", 16, -36)
-    dialog.factionLabel:SetText("Faction")
+    dialog.factionLabel:SetText(L["Faction"])
 
     dialog.factionDrop = CreateFrame("Frame", "GearQuestSimulateFactionDropDown", dialog, "UIDropDownMenuTemplate")
     dialog.factionDrop:SetPoint("TOPLEFT", dialog.factionLabel, "BOTTOMLEFT", -16, -4)
@@ -769,17 +794,17 @@ function GQ.Preview:EnsureDialog()
     dialog.submit = CreateFrame("Button", nil, dialog, "UIPanelButtonTemplate")
     dialog.submit:SetSize(96, 22)
     dialog.submit:SetPoint("BOTTOMLEFT", dialog, "BOTTOMLEFT", 20, 18)
-    dialog.submit:SetText("Simulate")
+    dialog.submit:SetText(L["Simulate"])
     dialog.submit:SetScript("OnClick", function()
         local classFile = dialog.selectedClass
         if not classFile then
-            GQ:Chat("|cff66ccffGearQuest|r: Choose a class.")
+            GQ:Chat(L["|cff66ccffGearQuest|r: Choose a class."])
             return
         end
 
         local levelText = SanitizeLevelInput(dialog.levelEdit)
         if levelText == "" then
-            GQ:Chat(string.format("|cff66ccffGearQuest|r: Enter a level between 1 and %d.", GQ.MAX_PLAYER_LEVEL or 60))
+            GQ:Chat(string.format(L["|cff66ccffGearQuest|r: Enter a level between 1 and %d."], GQ.MAX_PLAYER_LEVEL or 60))
             return
         end
 
@@ -787,14 +812,14 @@ function GQ.Preview:EnsureDialog()
         if ok then
             GQ.Preview:HideDialog()
         else
-            GQ:Chat("|cff66ccffGearQuest|r: " .. (err or "Could not simulate."))
+            GQ:Chat("|cff66ccffGearQuest|r: " .. (err or L["Could not simulate."]))
         end
     end)
 
     dialog.reset = CreateFrame("Button", nil, dialog, "UIPanelButtonTemplate")
     dialog.reset:SetSize(80, 22)
     dialog.reset:SetPoint("BOTTOMRIGHT", dialog, "BOTTOMRIGHT", -20, 18)
-    dialog.reset:SetText("Reset")
+    dialog.reset:SetText(L["Reset"])
     dialog.reset:SetScript("OnClick", function()
         GQ.Preview:ApplyCurrentCharacter()
         GQ.Preview:PrintNowViewing()

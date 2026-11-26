@@ -1,4 +1,5 @@
 local ADDON_NAME, GQ = ...
+local L = GQ.L
 
 GQ.Log = GQ.Log or {}
 
@@ -45,7 +46,7 @@ local HELD_SCROLL = {
     down = { PADRSTICKDOWN = true },
 }
 
-local PAGES = { "log", "lookup", "simulator", "settings" }
+local PAGES = { "log", "orders", "lookup", "simulator", "settings" }
 
 local function ObjectType(widget)
     if widget and widget.GetObjectType then
@@ -234,6 +235,8 @@ local function PageTab(log, page)
         return frame.tabSimulator
     elseif page == "settings" then
         return frame.tabSettings
+    elseif page == "orders" then
+        return frame.tabOrders
     end
 end
 
@@ -388,7 +391,9 @@ function GQ.Log:GamepadOverlay()
         frame and frame.sourceFilterMenu,
         frame and frame.playStylePanel,
         frame and frame.specPicker,
+        frame and frame.settingsLanguageMenu,
         self.weaponMenu,
+        self.armorMenu,
     }
     local best, bestLevel
     for i = 1, #panels do
@@ -419,11 +424,12 @@ function GQ.Log:GamepadIsPageTab(widget)
     end
     return widget == frame.tabLog or widget == frame.tabLookup
         or widget == frame.tabSimulator or widget == frame.tabSettings
+        or widget == frame.tabOrders
 end
 
 function GQ.Log:GamepadIsListTarget(widget)
     local kind = widget.rowType
-    if kind == "item" or kind == "notable" or kind == "header" then
+    if kind == "item" or kind == "header" then
         return true
     end
     local frame = self.frame
@@ -431,27 +437,44 @@ function GQ.Log:GamepadIsListTarget(widget)
         return false
     end
     return widget == frame.tabActive or widget == frame.tabCompleted or widget == frame.tabRemoved
+        or widget == frame.tabTracked
         or widget == frame.trackBtn or widget == frame.mapBtn or widget == frame.removeBtn
         or self:GamepadIsGuidePortrait(widget)
 end
 
 function GQ.Log:GamepadIsRow(widget)
     local kind = widget and widget.rowType
-    return kind == "item" or kind == "notable" or kind == "header"
+    return kind == "item" or kind == "header"
 end
 
 function GQ.Log:GamepadIsListTab(widget)
     local frame = self.frame
-    return frame and (widget == frame.tabActive or widget == frame.tabCompleted or widget == frame.tabRemoved) or false
+    return frame and (widget == frame.tabActive or widget == frame.tabCompleted
+        or widget == frame.tabRemoved or widget == frame.tabTracked) or false
 end
 
+-- Y reaches the controls around the hunts: the filters, the header arrow
+-- and (i), Hunts per gear slot, the spec name, and Turn off simulation.
 function GQ.Log:GamepadIsFilterTarget(widget)
     local frame = self.frame
-    if frame and (widget == frame.sourceFilterBtn or widget == frame.playStyleBtn) then
+    if frame and (widget == frame.sourceFilterBtn or widget == frame.collapseAllBtn
+        or widget == frame.playStyleBtn
+        or widget == frame.tooltipsBtn or widget == frame.huntsPerSlotSlider
+        or widget == frame.huntsPerSlotInfo
+        or (widget == frame.armorTypeBtn and widget:IsShown()) or widget == frame.simHeaderOffBtn) then
+        return true
+    end
+    if widget.gqPadFilter then
         return true
     end
     local parent = widget.GetParent and widget:GetParent()
-    return parent and parent.weaponArrow == widget or false
+    if not parent then
+        return false
+    end
+    if parent.weaponArrow == widget then
+        return true
+    end
+    return parent.rowType == "header" and parent.info == widget
 end
 
 function GQ.Log:GamepadCandidates()
@@ -507,13 +530,32 @@ local function CallHandler(widget, name)
     end
 end
 
--- Mouse OnLeave closes filter flyouts. Only hunt rows and their (i) buttons
--- use those handlers, so a pad move can show the same tooltip a hover would.
+-- Hunt rows and their (i) buttons get the hover handlers, so a pad move can
+-- show the same tooltip a hover would. Inside the source filter menu a source
+-- row opens its flyout on hover, and the flyout rows keep it open, the same as
+-- the mouse. A click there only toggles the source.
+local function InSourceFilterMenu(widget)
+    local log = GQ.Log
+    local menu = log and log.frame and log.frame.sourceFilterMenu
+    local node = widget
+    while menu and node do
+        if node == menu then
+            return true
+        end
+        node = node.GetParent and node:GetParent()
+    end
+    return false
+end
+
 local function HoverWidget(widget)
     if not widget then
         return false
     end
     if widget.rowType or widget.entry or widget.lookupItem then
+        return true
+    end
+    local frame = GQ.Log and GQ.Log.frame
+    if (frame and widget == frame.detailRecipe) or InSourceFilterMenu(widget) then
         return true
     end
     local parent = widget.GetParent and widget:GetParent()
@@ -703,6 +745,20 @@ function GQ.Log:GamepadSetFocus(widget)
     end
 end
 
+-- The window close button sits above everything else. A first pick there
+-- turned the next A into closing the log.
+function GQ.Log:GamepadIsWindowClose(widget)
+    local frame = self.frame
+    if not frame or not widget then
+        return false
+    end
+    if widget == frame.CloseButton then
+        return true
+    end
+    local name = frame.GetName and frame:GetName()
+    return name ~= nil and widget == _G[name .. "CloseButton"]
+end
+
 function GQ.Log:GamepadPickInitial(list)
     local bubble = self:GamepadGuideBubble()
     if bubble and self:GamepadOverlay() == bubble and Usable(bubble.yes) then
@@ -713,11 +769,27 @@ function GQ.Log:GamepadPickInitial(list)
     end
     local best, bestY, bestX
     local rowBest, rowY, rowX
-    local preferRow = not self._padFilterMode and not self:GamepadOverlay()
+    local overlay = self:GamepadOverlay()
+    local preferRow = not self._padFilterMode and not overlay
         and (self.GetPageTab and self:GetPageTab() or "log") == "log"
+    -- Select all and Deselect all sit above the sources. Opening there made
+    -- one A clear every source.
+    if overlay and self.frame and overlay == self.frame.sourceFilterMenu then
+        local first, firstY
+        for i = 1, #list do
+            local widget = list[i]
+            local _, y = widget:GetCenter()
+            if widget.sourceId and y and (not first or y > firstY) then
+                first, firstY = widget, y
+            end
+        end
+        if first then
+            return first
+        end
+    end
     for i = 1, #list do
         local widget = list[i]
-        if not self:GamepadIsPageTab(widget) then
+        if not self:GamepadIsPageTab(widget) and not (#list > 1 and self:GamepadIsWindowClose(widget)) then
             local x, y = widget:GetCenter()
             if y then
                 if not best or y > bestY + 4 or (math.abs(y - bestY) <= 4 and x < bestX) then
@@ -726,7 +798,7 @@ function GQ.Log:GamepadPickInitial(list)
                     bestX = x
                 end
                 local kind = widget.rowType
-                if preferRow and (kind == "item" or kind == "notable" or kind == "header") then
+                if preferRow and (kind == "item" or kind == "header") then
                     if not rowBest or y > rowY + 4 or (math.abs(y - rowY) <= 4 and x < rowX) then
                         rowBest = widget
                         rowY = y
@@ -816,6 +888,12 @@ function GQ.Log:GamepadScrollDetail(direction)
         scroll = frame and frame.settingsGeneralScroll
         if self.settingsSection == "commands" then
             scroll = frame and frame.settingsCommandsScroll
+        elseif self.settingsSection == "hunts" then
+            scroll = frame and frame.settingsHuntsScroll
+        elseif self.settingsSection == "credits" then
+            scroll = frame and frame.settingsCreditsScroll
+        elseif self.settingsSection == "donations" then
+            scroll = frame and frame.settingsDonationsScroll
         elseif self.settingsSection and self.settingsSection ~= "general" then
             scroll = nil
         end
@@ -884,7 +962,7 @@ function GQ.Log:GamepadListTabs()
     if not frame then
         return tabs
     end
-    local widgets = { frame.tabActive, frame.tabCompleted, frame.tabRemoved }
+    local widgets = { frame.tabActive, frame.tabCompleted, frame.tabRemoved, frame.tabTracked }
     for i = 1, #widgets do
         if Usable(widgets[i]) then
             tabs[#tabs + 1] = widgets[i]
@@ -898,9 +976,9 @@ function GQ.Log:GamepadListTabs()
     return tabs
 end
 
--- Up and down on the hunt list stay on the hunts. The Active, Completed, and
--- Removed tabs are reached by pressing up from the top hunt, then left and
--- right. Down from a tab returns to the first hunt.
+-- Up and down on the hunt list stay on the hunts. The Active, Completed,
+-- Removed, and Tracked tabs are reached by pressing up from the top hunt,
+-- then left and right. Down from a tab returns to the first hunt.
 function GQ.Log:GamepadListStep(direction, focus, list)
     local page = self.GetPageTab and self:GetPageTab() or "log"
     if page ~= "log" or self._padFilterMode or self:GamepadOverlay() then
@@ -977,14 +1055,39 @@ function GQ.Log:GamepadListStep(direction, focus, list)
     return best or focus, true
 end
 
--- Up and down walk the next control in that direction. The nearest row wins,
--- and a control in the same column wins over one far to the side.
+-- Up and down walk the next control in that column. A control whose left and
+-- right edges overlap the focus is in the column. Settings, Lookup, and the
+-- Simulator keep a list beside the page, 24 pixels a row, and the nearest
+-- row overall jumped into it. Only when the column has nothing left does a
+-- control close to the side count, and past that the move stops.
+GQ.Log.PAD_COLUMN_SLACK = 8
+GQ.Log.PAD_SIDE_REACH = 140
+
 function GQ.Log:GamepadVerticalStep(direction, focus, list)
     local ox, oy = focus:GetCenter()
     if not oy then
         return nil, false
     end
+    local slack = self.PAD_COLUMN_SLACK
+    local fl = focus.GetLeft and focus:GetLeft()
+    local fr = focus.GetRight and focus:GetRight()
+    -- The log's filter controls are scattered over the window. Those keep
+    -- the nearest control in that direction.
+    local scattered = self._padFilterMode and not self:GamepadOverlay()
+        and (self.GetPageTab and self:GetPageTab() or "log") == "log"
+    local function inColumn(widget)
+        if scattered then
+            return true
+        end
+        if not fl or not fr then
+            return false
+        end
+        local l = widget.GetLeft and widget:GetLeft()
+        local r = widget.GetRight and widget:GetRight()
+        return l ~= nil and r ~= nil and l <= fr + slack and r >= fl - slack
+    end
     local best, bestDy, bestDx
+    local side, sideDy, sideDx
     for i = 1, #list do
         local widget = list[i]
         if widget ~= focus then
@@ -993,16 +1096,20 @@ function GQ.Log:GamepadVerticalStep(direction, focus, list)
                 local dy = (direction == "down") and (oy - y) or (y - oy)
                 if dy > 4 then
                     local dx = math.abs((x or 0) - (ox or 0))
-                    local nearer = not best or dy < bestDy - 4 or (math.abs(dy - bestDy) <= 4 and dx < bestDx)
-                    if nearer then
-                        best = widget
-                        bestDy = dy
-                        bestDx = dx
+                    if inColumn(widget) then
+                        if not best or dy < bestDy - 4 or (math.abs(dy - bestDy) <= 4 and dx < bestDx) then
+                            best, bestDy, bestDx = widget, dy, dx
+                        end
+                    elseif dx <= self.PAD_SIDE_REACH then
+                        if not side or dy < sideDy - 4 or (math.abs(dy - sideDy) <= 4 and dx < sideDx) then
+                            side, sideDy, sideDx = widget, dy, dx
+                        end
                     end
                 end
             end
         end
     end
+    best = best or side
     if not best then
         return focus, true
     end
@@ -1116,7 +1223,7 @@ function GQ.Log:GamepadConfirm()
     local before = self:GamepadOverlay()
     local rowType = widget.rowType
     self:GamepadActivate(widget)
-    if (rowType == "item" or rowType == "notable") and not before then
+    if rowType == "item" and not before then
         self._padReading = false
         local track = self.frame and self.frame.trackBtn
         if Usable(track) then
@@ -1147,7 +1254,8 @@ function GQ.Log:GamepadFilters()
     local overlay = self:GamepadOverlay()
     local frame = self.frame
     local filterOverlay = overlay and frame and (
-        overlay == frame.sourceFilterMenu or overlay == frame.playStylePanel or overlay == self.weaponMenu
+        overlay == frame.sourceFilterMenu or overlay == frame.playStylePanel
+        or overlay == self.weaponMenu or overlay == self.armorMenu
     )
     if overlay and not filterOverlay and not self._padFilterMode then
         self._padReading = false
@@ -1379,7 +1487,7 @@ function GQ.Log:GamepadIsOurFrame(widget)
     while node do
         if node == frame or node == frame.sideTabRail or node == self.weaponMenu
             or node == frame.sourceFilterMenu or node == frame.playStylePanel
-            or node == frame.specPicker then
+            or node == frame.specPicker or node == frame.settingsLanguageMenu then
             return true
         end
         node = node.GetParent and node:GetParent()
@@ -1722,7 +1830,7 @@ function GQ.Log:GamepadFollowClick(widget)
     if not Usable(target) then
         target = self:GamepadPickInitial(self:GamepadCandidates())
     end
-    if target and (target.rowType == "item" or target.rowType == "notable") then
+    if target and target.rowType == "item" then
         self._padFilterMode = false
         self._padReading = true
     elseif target and target.rowType == "header" then
@@ -1878,22 +1986,23 @@ end
 function GQ.Log:GamepadHintPrompts(menu)
     if menu then
         return {
-            { key = "A", text = "Select" },
-            { key = "NAV", text = "Navigate" },
-            { key = "B", text = "Close" },
+            { key = "A", text = L["Select"] },
+            { key = "NAV", text = L["Navigate"] },
+            { key = "B", text = L["Close"] },
         }
     end
     local prompts = {
-        { key = "A", text = "Select" },
+        { key = "A", text = L["Select"] },
     }
     if self.GetPageTab and self:GetPageTab() == "log" and not self._padFilterMode then
-        prompts[#prompts + 1] = { key = "Y", text = "Filters" }
+        prompts[#prompts + 1] = { key = "Y", text = L["Filters"] }
     end
-    prompts[#prompts + 1] = { key = "NAV", text = "Navigate" }
-    local back = "Close"
+    prompts[#prompts + 1] = { key = "NAV", text = L["Navigate"] }
+    local back = L["Close"]
     if self._padFilterMode then
-        back = "Back"
+        back = BACK or "Back"
     end
+
     prompts[#prompts + 1] = { key = "B", text = back }
     return prompts
 end
@@ -2084,20 +2193,6 @@ local NINE_EDGE = {
     "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
     "TopEdge", "BottomEdge", "LeftEdge", "RightEdge",
 }
-
-function GQ.Log:GamepadPanelRoot(widget)
-    local node = widget
-    local root = widget
-    while node and node.GetParent do
-        local parent = node:GetParent()
-        if not parent or parent == UIParent or parent == WorldFrame then
-            root = node
-            break
-        end
-        node = parent
-    end
-    return root
-end
 
 function GQ.Log:GamepadRestoreForeign()
     local list = self._padMuted

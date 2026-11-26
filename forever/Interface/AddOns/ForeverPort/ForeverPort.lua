@@ -130,10 +130,19 @@ local CLASS_EXTRAS = {
         -- stealth so it can't break stealth before the opener lands.
         macroUpdates = {
             { "Backstab", 132090, "#showtooltip Backstab\n/cast [stealth] Pick Pocket\n/cast Backstab\n/startattack [nostealth]" },
-            { "SS", 132157, "#showtooltip Sinister Strike\n/startattack\n/cast Sinister Strike" },
+            -- Eureka! (Gnome Rogue racial, off the GCD) fires whenever ready, never
+            -- from stealth; its "not ready" error is muted. Shank can't be macroed
+            -- in behind Sinister Strike on Forever (tested in game), so it has its
+            -- own key.
+            { "SS", 132157, "#showtooltip Sinister Strike\n/startattack\n/console Sound_EnableErrorSpeech 0\n/cast [nostealth] Eureka!\n/cast Riposte\n/cast Sinister Strike\n/console Sound_EnableErrorSpeech 1\n/run UIErrorsFrame:Clear()" },
             { "new ambush", 132090, "#showtooltip Ambush\n/cast [stealth] Pick Pocket\n/cast Ambush" },
-            { "new cheap", 132353, "#showtooltip Cheap Shot\n/cast [stealth] Pick Pocket\n/cast Cheap Shot" },
-            { "new garrote", QUESTION_MARK_ICON,"#showtooltip Garrote\n/cast [stealth] Pick Pocket\n/cast Garrote" },
+            -- Same two-press setup as Garrote below: Cheap Shot on the same press
+            -- cancels the pickpocket loot on Forever. Shift = Cheap Shot right away.
+            { "new cheap", 132353, "#showtooltip Cheap Shot\n/cast [mod:shift] Cheap Shot\n/castsequence [nomod] reset=target/combat Pick Pocket, Cheap Shot" },
+            -- On Forever, Garrote on the same press cancels the pickpocket loot, so
+            -- this is two presses: Pick Pocket, then Garrote (new target starts over).
+            -- Hold Shift to Garrote straight away (beasts, already-picked targets).
+            { "new garrote", QUESTION_MARK_ICON,"#showtooltip Garrote\n/cast [mod:shift] Garrote\n/castsequence [nomod] reset=target/combat Pick Pocket, Garrote" },
         },
         -- Every bar slot holding the plain spell gets the macro instead, on
         -- every page including the stealth page.

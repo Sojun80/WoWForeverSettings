@@ -1,6 +1,8 @@
 ---@diagnostic disable: undefined-global, return-type-mismatch, undefined-field
 ---@class QuestieCompat
 local QuestieCompat = QuestieLoader:CreateModule("QuestieCompat")
+---@type TaintWatch
+local TaintWatch = QuestieLoader:ImportModule("TaintWatch")
 
 -- Source baselines: Era 1.15.9 (69722), Anniversary 2.5.6 (69795), Mists 5.5.4 (69585),
 -- Titan 3.80.2 (69874), Forever 1.60.1 (69913). See FOREVER_WORK_LEFT_TO_DO.md for pinned sources and caveats.
@@ -17,9 +19,7 @@ local INDIZES_ACTIVE = 6
 local tinsert = table.insert
 
 -- Compatibility loads before VersionCheck and embedded libraries, so Questie.IsForever is not available yet.
--- Forever shares Retail's project ID; use the same interface range as VersionCheck instead.
-local _, _, _, interfaceVersion = GetBuildInfo()
-local isForever = interfaceVersion >= 16000 and interfaceVersion < 17000
+local isForever = WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
 
 -- QuestieDB loads later; the loader returns the module table that its owning file will populate.
 ---@type QuestieDB
@@ -308,12 +308,14 @@ function QuestieCompat.OpenWorldMap(uiMapId)
         if (not WorldMapFrame:IsShown()) then
             WorldMapFrame:Show()
         end
+        TaintWatch.Note("WorldMapFrame:SetMapID", uiMapId)
         WorldMapFrame:SetMapID(uiMapId)
         return true
     end
     if InCombatLockdown() then
         return false
     end
+    TaintWatch.Note("OpenWorldMap", uiMapId)
     C_Map.OpenWorldMap(uiMapId)
     return true
 end
@@ -370,6 +372,10 @@ local visibilityFrame
 
 ---Hides Blizzard's tracker when requested, or lets Blizzard restore its normal visibility.
 local function ApplyObjectiveTrackerVisibility()
+    if ObjectiveTrackerFrame and hideObjectiveTracker then
+        -- Alpha is not protected, so a protected tracker shown by Blizzard during combat stays invisible until it can be hidden.
+        ObjectiveTrackerFrame:SetAlpha(0)
+    end
     if InCombatLockdown() and (not hideObjectiveTracker or (ObjectiveTrackerFrame and ObjectiveTrackerFrame:IsProtected())) then
         -- Retry after combat using the latest request, not the state when combat began.
         visibilityFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -378,9 +384,12 @@ local function ApplyObjectiveTrackerVisibility()
     visibilityFrame:UnregisterEvent("PLAYER_REGEN_ENABLED")
     if ObjectiveTrackerFrame then
         if hideObjectiveTracker then
+            TaintWatch.Note("ObjectiveTrackerFrame:Hide")
             ObjectiveTrackerFrame:Hide()
         else
+            ObjectiveTrackerFrame:SetAlpha(1)
             -- Forever: calling Update() here would run Blizzard's layout (and its secret aura reads) and taint it.
+            TaintWatch.Note("ObjectiveTrackerFrame:Show")
             ObjectiveTrackerFrame:Show()
         end
     end
@@ -811,6 +820,8 @@ end
 ---@param factionID number
 ---@return any ... Positional faction information, or nil when absent.
 function QuestieCompat.GetFactionInfoByID(factionID)
+    -- C_Reputation.GetFactionDataByID throws on non-number IDs, whereas the legacy API returned nothing
+    if type(factionID) ~= "number" then return nil end
     if C_Reputation and C_Reputation.GetFactionDataByID then
         -- Keep the same return positions as the index-based query above, including the bonus flag at 15.
         local d = C_Reputation.GetFactionDataByID(factionID)
@@ -877,6 +888,7 @@ end
 ---@param questId QuestId
 function QuestieCompat.SetSuperTrackedQuestID(questId)
     if QuestieCompat.IsSuperTrackingSupported() then
+        TaintWatch.Note("SetSuperTrackedQuestID", questId)
         C_SuperTrack.SetSuperTrackedQuestID(questId)
     end
 end
@@ -884,6 +896,7 @@ end
 ---Does nothing on clients without super tracking.
 function QuestieCompat.ClearSuperTrackedQuest()
     if QuestieCompat.IsSuperTrackingSupported() then
+        TaintWatch.Note("SetSuperTrackedQuestID", 0)
         C_SuperTrack.SetSuperTrackedQuestID(0)
     end
 end
@@ -1110,6 +1123,58 @@ function QuestieCompat.GetNumGossipAvailableQuests()
         return GetNumGossipAvailableQuests()
     end
     error(errorMsg, 2)
+end
+
+---Unlike SelectQuestLogEntry, this also restores an empty selection on legacy clients.
+---@param questLogIndex number
+local function _RestoreQuestLogSelection(questLogIndex)
+    if questLogIndex <= 0 then
+        if C_QuestLog and C_QuestLog.SetSelectedQuest then
+            C_QuestLog.SetSelectedQuest(0)
+        elseif SelectQuestLogEntry then
+            SelectQuestLogEntry(0)
+        end
+        return
+    end
+    QuestieCompat.SelectQuestLogEntry(questLogIndex)
+end
+
+---[Documentation](https://warcraft.wiki.gg/wiki/API_C_QuestLog.IsPushableQuest)
+---Whether the quest in the player's quest log can be shared with party members.
+---@param questId QuestId
+---@return boolean
+function QuestieCompat.IsQuestPushable(questId)
+    if C_QuestLog and C_QuestLog.IsPushableQuest then
+        return C_QuestLog.IsPushableQuest(questId) == true
+    end
+
+    local questLogIndex = QuestieCompat.GetQuestLogIndexByID(questId)
+    if (not questLogIndex) or questLogIndex == 0 then
+        return false
+    end
+
+    -- GetQuestLogPushable reads the selected quest
+    local lastSelection = QuestieCompat.GetQuestLogSelection()
+    QuestieCompat.SelectQuestLogEntry(questLogIndex)
+    local pushable = GetQuestLogPushable() and true or false
+    _RestoreQuestLogSelection(lastSelection)
+    return pushable
+end
+
+---[Documentation](https://warcraft.wiki.gg/wiki/API_QuestLogPushQuest)
+---Shares the quest in the player's quest log with party members.
+---@param questId QuestId
+function QuestieCompat.PushQuest(questId)
+    local questLogIndex = QuestieCompat.GetQuestLogIndexByID(questId)
+    if (not questLogIndex) or questLogIndex == 0 then
+        return
+    end
+
+    -- QuestLogPushQuest shares the selected quest
+    local lastSelection = QuestieCompat.GetQuestLogSelection()
+    QuestieCompat.SelectQuestLogEntry(questLogIndex)
+    QuestLogPushQuest()
+    _RestoreQuestLogSelection(lastSelection)
 end
 
 ---[Documentation](https://warcraft.wiki.gg/wiki/API_SetAbandonQuest)

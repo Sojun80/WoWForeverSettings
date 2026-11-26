@@ -3,48 +3,61 @@ GearQuestForeverDB = {
 ["dismissedItems"] = {
 },
 ["ui"] = {
-["unsourcedDefaulted"] = true,
-["hiddenDungeons"] = {
+["hiddenVendors"] = {
+},
+["hiddenProfessions"] = {
+},
+["collapsedSlots"] = {
+["Trinket"] = false,
 },
 ["hiddenSources"] = {
 ["unsourced"] = true,
 },
-["hiddenProfessions"] = {
+["hiddenDungeons"] = {
 },
+["unsourcedDefaulted"] = true,
 ["hiddenTrashDungeons"] = {
 },
-["hiddenVendors"] = {
+["hiddenQuests"] = {
 },
 },
 ["dismissedCompleted"] = {
 },
+["minimap"] = {
+["minimapPos"] = 173.6964949936862,
+["hide"] = false,
+},
 ["settings"] = {
 ["completedClaimedBy"] = "Player-6925-013B4340",
+["minimapAngle"] = 173.6964949936862,
 ["milestones"] = {
 ["ringSlot1"] = true,
 ["specSwitch"] = true,
 ["ringSlot2"] = true,
 },
-["weaponFilter"] = {
-["play:ROGUE:combat"] = {
-},
-["play:PALADIN:retribution"] = {
-},
-["play:WARRIOR:arms"] = {
-},
-["play:MAGE:frost"] = {
-},
+["completedItemBackup"] = {
 },
 ["preview"] = {
 ["enabled"] = false,
 ["faction"] = "Alliance",
-["level"] = 13,
-["loginCharacterKey"] = "Player-6925-013B4231",
+["level"] = 33,
 ["class"] = "ROGUE",
+["loginCharacterKey"] = "Player-6925-013B4231",
 },
-["completedItemBackup"] = {
+["weaponFilter"] = {
+["play:WARRIOR:arms"] = {
 },
-["minimapAngle"] = 173.6964949936862,
+["play:PALADIN:retribution"] = {
+},
+["play:ROGUE:combat"] = {
+},
+["play:MAGE:frost"] = {
+},
+},
+["armorFilter"] = {
+["play:ROGUE:combat"] = {
+},
+},
 },
 ["obtainedItems"] = {
 },

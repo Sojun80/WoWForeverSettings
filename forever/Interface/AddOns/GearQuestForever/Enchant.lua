@@ -1,4 +1,5 @@
 -- Recommended enchant on a gear tooltip. Wowhead Forever is the source.
+-- After new hunt gear is indexed, run scripts/ci/check_enchants.py in CI.
 -- A formula is shown for every character when the piece can be taken to
 -- someone who makes it. It is skipped only when the spell says this
 -- character cannot wear it. Armor on an enchant counts for a tank. Every
@@ -6,6 +7,7 @@
 -- of what the effect does, and they compete with the spec weights.
 
 local _, GQ = ...
+local L = GQ.L
 
 GQ.Enchant = GQ.Enchant or {}
 
@@ -177,6 +179,19 @@ local ROWS = {
     { slots = { "chest", "hands", "feet", "legs" }, skill = 300, level = 50, name = "Core Armor Kit", effect = "+3 Defense", stats = { defense = 3 } },
     { slots = { "chest", "hands", "feet", "legs" }, skill = 300, level = 60, name = "Wild Leather Armor Kit", effect = "+10 Stamina and +4 Defense", stats = { sta = 10, defense = 4 } },
 
+    -- Head and legs: arcanums from quests, not Enchanting formulas.
+    { slots = { "head", "legs" }, level = 40, skill = 1, name = "Lesser Arcanum of Voracity", effect = "+8 Agility", stats = { agi = 8 } },
+    { slots = { "head", "legs" }, level = 40, skill = 1, name = "Lesser Arcanum of Voracity", effect = "+8 Strength", stats = { str = 8 } },
+    { slots = { "head", "legs" }, level = 40, skill = 1, name = "Lesser Arcanum of Voracity", effect = "+8 Stamina", stats = { sta = 8 } },
+    { slots = { "head", "legs" }, level = 40, skill = 1, name = "Lesser Arcanum of Voracity", effect = "+8 Intellect", stats = { int = 8 } },
+    { slots = { "head", "legs" }, level = 40, skill = 1, name = "Lesser Arcanum of Voracity", effect = "+8 Spirit", stats = { spi = 8 } },
+    { slots = { "head", "legs" }, level = 40, skill = 1, name = "Lesser Arcanum of Constitution", effect = "+100 Health", stats = { health = 100 } },
+    { slots = { "head", "legs" }, level = 40, skill = 1, name = "Lesser Arcanum of Rumination", effect = "+150 Mana", stats = { mana = 150 } },
+    { slots = { "head", "legs" }, level = 40, skill = 1, name = "Lesser Arcanum of Tenacity", effect = "+125 Armor", stats = { armor = 125 } },
+    { slots = { "head", "legs" }, level = 55, skill = 1, name = "Arcanum of Rapidity", effect = "+1% Haste", stats = { haste = 1 } },
+    { slots = { "head", "legs" }, level = 55, skill = 1, name = "Arcanum of Focus", effect = "+12 Spell Damage and Healing", stats = { sp = 12, heal = 12 } },
+    { slots = { "head", "legs" }, level = 55, skill = 1, name = "Arcanum of Protection", effect = "+1% Dodge", stats = { dodge = 1 } },
+
     { slots = "ranged", skill = 30, level = 5, name = "Crude Scope", effect = "+1 Ranged Weapon Damage", rng = 1 },
     { slots = "ranged", skill = 90, level = 10, name = "Standard Scope", effect = "+2 Ranged Weapon Damage", rng = 2 },
     { slots = "ranged", skill = 180, level = 20, name = "Accurate Scope", effect = "+3 Ranged Weapon Damage", rng = 3 },
@@ -335,19 +350,14 @@ function GQ.Enchant:Weights()
     if not specRow or not specRow.weights then
         return nil
     end
-    local leveling = GQ.ScoringLeveling
-    local useLeveling = leveling and level <= (leveling.untilLevel or 60)
     local weights = {}
     for key, raw in pairs(specRow.weights) do
-        local mult = 1
-        if useLeveling and leveling[key] then
-            mult = leveling[key]
-        end
-        weights[key] = raw * mult
+        weights[key] = raw
     end
     if specId == "enhancement_tank" then
-        local armorMult = (useLeveling and leveling and leveling.armor) or 1
-        local armorW = (specRow.weights.armor or 0) * armorMult
+        -- 1 agility is 2 armor, plus 1% dodge and 1% crit per 20.
+        -- Armor from agility uses the sheet armor weight.
+        local armorW = specRow.weights.armor or 0
         weights.agi = (weights.agi or 0) + 2 * armorW + (specRow.weights.dodge or 0) / 20 + (specRow.weights.crit or 0) / 20
     end
     return weights, specRow.dpsWeight or 0, specRow.dpsWeightRanged or 0, level, classFile, specId
@@ -396,6 +406,7 @@ function GQ.Enchant:SlotKey(entry, link)
     if IsBareWeapon(subType, classID, subClassID) or equipLoc == "INVTYPE_THROWN" then
         return nil
     end
+    if equipLoc == "INVTYPE_HEAD" then return "head" end
     if equipLoc == "INVTYPE_WRIST" then return "wrist" end
     if equipLoc == "INVTYPE_CHEST" or equipLoc == "INVTYPE_ROBE" then return "chest" end
     if equipLoc == "INVTYPE_HAND" then return "hands" end
@@ -442,6 +453,7 @@ function GQ.Enchant:SlotKey(entry, link)
         end
         return "offhand"
     end
+    if slot == "Head" then return "head" end
     if slot == "Wrist" then return "wrist" end
     if slot == "Chest" then return "chest" end
     if slot == "Hands" then return "hands" end
@@ -483,6 +495,123 @@ function GQ.Enchant:Usable(row, level, ilvl)
     return need <= SkillCap(level)
 end
 
+local function NextChar(text, index)
+    local byte = text:byte(index)
+    if not byte then
+        return nil, index
+    end
+    local size = 1
+    if byte >= 240 then
+        size = 4
+    elseif byte >= 224 then
+        size = 3
+    elseif byte >= 192 then
+        size = 2
+    end
+    return text:sub(index, index + size - 1), index + size
+end
+
+-- Color codes are not characters. A break lands on a space once the visible
+-- text passes the limit, and the open color is repeated on the next line.
+local function WrapEnchantLines(text, limit)
+    local lines = {}
+    local parts = {}
+    local width = 0
+    local spaceAt = nil
+    local color = nil
+    local function finish(at)
+        local stop = at or #parts
+        if stop < 1 then
+            return
+        end
+        local kept = {}
+        for i = 1, stop do
+            kept[i] = parts[i]
+        end
+        if kept[#kept] == " " then
+            kept[#kept] = nil
+        end
+        if color then
+            kept[#kept + 1] = "|r"
+        end
+        lines[#lines + 1] = table.concat(kept)
+        local rest = {}
+        for i = stop + 1, #parts do
+            rest[#rest + 1] = parts[i]
+        end
+        parts = rest
+        if color then
+            table.insert(parts, 1, color)
+        end
+        width = 0
+        spaceAt = nil
+        for i = 1, #parts do
+            if parts[i] == " " then
+                spaceAt = i
+                width = width + 1
+            elseif parts[i]:sub(1, 2) ~= "|c" and parts[i] ~= "|r" then
+                width = width + 1
+            end
+        end
+    end
+    local index = 1
+    while index <= #text do
+        if text:sub(index, index + 1) == "|c" and index + 9 <= #text then
+            color = text:sub(index, index + 9)
+            parts[#parts + 1] = color
+            index = index + 10
+        elseif text:sub(index, index + 1) == "|r" then
+            color = nil
+            parts[#parts + 1] = "|r"
+            index = index + 2
+        else
+            local char
+            char, index = NextChar(text, index)
+            if not char then
+                break
+            end
+            if width >= limit and char ~= " " then
+                if spaceAt then
+                    finish(spaceAt)
+                else
+                    finish()
+                end
+            end
+            if not (char == " " and width == 0) then
+                parts[#parts + 1] = char
+                width = width + 1
+                if char == " " then
+                    spaceAt = #parts
+                end
+            end
+        end
+    end
+    if width > 0 then
+        finish()
+    end
+    return lines
+end
+
+function GQ.Enchant:AddLines(tooltip, text)
+    if not tooltip or not text or text == "" then
+        return
+    end
+    local function paint(lines)
+        for i = 1, #lines do
+            if lines[i] ~= "" then
+                tooltip:AddLine(lines[i], 1, 1, 1, true)
+            end
+        end
+    end
+    local breakAt = text:find("\n", 1, true)
+    if not breakAt then
+        paint(WrapEnchantLines(text, 50))
+        return
+    end
+    tooltip:AddLine(text:sub(1, breakAt - 1), 1, 1, 1, true)
+    paint(WrapEnchantLines(text:sub(breakAt + 1), 50))
+end
+
 function GQ.Enchant:Text(link, entry)
     if not self:Enabled() then
         return nil
@@ -512,7 +641,9 @@ function GQ.Enchant:Text(link, entry)
     if not best or not bestScore or bestScore <= 0 then
         return nil
     end
-    return string.format("|cffffff00Recommended enchantment|r|cffffffff: %s - %s|r", best.name, best.effect)
+    local label = "|cffffff00" .. L["Recommended enchantment:"] .. "|r"
+    local body = "|cffffffff" .. GQ.TN("enchant", best.name) .. " - " .. GQ.TL(best.effect) .. "|r"
+    return label .. "\n" .. body
 end
 
 function GQ.Enchant:Add(tooltip, link, entry)
@@ -524,6 +655,6 @@ function GQ.Enchant:Add(tooltip, link, entry)
         return false
     end
     tooltip.gqEnchantAdded = true
-    tooltip:AddLine(text, 1, 1, 1)
+    self:AddLines(tooltip, text)
     return true
 end

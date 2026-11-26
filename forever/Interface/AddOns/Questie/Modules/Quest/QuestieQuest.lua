@@ -200,12 +200,16 @@ function QuestieQuest:ShowQuestIcons()
     end
 end
 
--- Manual notes follow map visibility without quest-specific filters.
+-- Manual notes follow map visibility and exploration without quest-specific filters.
 ---@param icon IconFrame
 ---@return boolean
 local function _ShouldShowManualIcon(icon)
     local profile = Questie.db.profile
     if (not profile.enabled) then
+        return false
+    end
+
+    if profile.hideUnexploredMapIcons and icon.manualType ~= "any" and (not QuestieMap.utils.IsExplored(icon.UiMapID, icon.x, icon.y)) then
         return false
     end
 
@@ -1388,10 +1392,23 @@ _GetIconsSortedByDistance = function(icons)
     return iconCount, orderedList
 end
 
+---@param spawnList table<number, SpawnListNPC>
+---@return boolean @True when a target that is not rare has a spawn or patrol to show
+local function _HasCommonTargetToShow(spawnList)
+    for _, spawnData in pairs(spawnList) do
+        if (not spawnData.IsRare) and (next(spawnData.Spawns or {}) or next(spawnData.Waypoints or {})) then
+            return true
+        end
+    end
+    return false
+end
+
 _DrawObjectiveWaypoints = function(objective, icon, iconPerZone, acceptance)
+    -- A rare might not be there, so its patrol shows only when no other target marks where to go. todo: option for this
+    local hideRarePatrols = _HasCommonTargetToShow(objective.spawnList)
     local yieldCount = 0
     for _, spawnData in pairs(objective.spawnList) do -- spawnData.Name, spawnData.Spawns
-        if spawnData.Waypoints then
+        if spawnData.Waypoints and not (hideRarePatrols and spawnData.IsRare) then
             for zone, waypoints in pairs(spawnData.Waypoints) do
                 local firstWaypoint = waypoints[1][1]
 

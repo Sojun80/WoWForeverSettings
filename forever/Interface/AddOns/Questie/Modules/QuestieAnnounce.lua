@@ -4,6 +4,8 @@ local QuestieCompat = QuestieLoader:ImportModule("QuestieCompat")
 local Questie = _G.Questie
 ---@class QuestieAnnounce
 local QuestieAnnounce = QuestieLoader:CreateModule("QuestieAnnounce")
+---@type TaintWatch
+local TaintWatch = QuestieLoader:ImportModule("TaintWatch")
 local _QuestieAnnounce = {}
 ---@type QuestieDB
 local QuestieDB = QuestieLoader:ImportModule("QuestieDB")
@@ -182,6 +184,10 @@ end
 ---@param questId QuestId
 ---@param itemId ItemId
 function _QuestieAnnounce:AnnounceSelf(questId, itemId)
+    if Questie.db.profile.questieShutUp or Questie.db.profile.questAnnounceItems ~= true then
+        return
+    end
+
     local questHyperLink = QuestieLink:GetQuestHyperLink(questId);
     local itemLink = select(2, GetItemInfo(itemId));
 
@@ -235,6 +241,7 @@ function _QuestieAnnounce:AnnounceToChannel(message, localMessage)
     end
 
     if _ShouldAnnounceToGroup() then
+        TaintWatch.Note("SendChatMessage")
         SendChatMessage(_GetAnnounceMarker() .. message, _QuestieAnnounce.GetChatMessageChannel())
     end
 end

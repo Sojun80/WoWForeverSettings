@@ -1,4 +1,5 @@
 local ADDON_NAME, GQ = ...
+local L = GQ.L
 
 if not strtrim then
     function strtrim(s)
@@ -8,8 +9,11 @@ end
 
 GQ = GQ or {}
 _G.GearQuest = GQ
+if GQ.LoadLocalePack then
+    GQ:LoadLocalePack()
+end
 
-GQ.VERSION = "1.0.7"
+GQ.VERSION = "1.3.8"
 GQ.ADDON_NAME = ADDON_NAME
 
 -- General -> Hide chat messages. Off until the player checks it.
@@ -19,6 +23,132 @@ function GQ:Chat(...)
         return
     end
     _G.print(...)
+end
+
+-- One guild ping per session, the way Attune does it. Other GearQuest copies
+-- compare the number and print once. No timer loop, and the listener returns
+-- on the first line unless the prefix is ours.
+local VERSION_PREFIX = "GQ_Version"
+
+local function VersionParts(text)
+    if type(text) ~= "string" or #text > 24 then
+        return nil
+    end
+    local major, minor, patch = text:match("^(%d+)%.(%d+)%.(%d+)")
+    if not major then
+        return nil
+    end
+    return tonumber(major), tonumber(minor), tonumber(patch)
+end
+
+local function VersionCompare(remote, localText)
+    local r1, r2, r3 = VersionParts(remote)
+    local l1, l2, l3 = VersionParts(localText)
+    if not r1 or not l1 then
+        return 0
+    end
+    if r1 ~= l1 then
+        return r1 > l1 and 1 or -1
+    end
+    if r2 ~= l2 then
+        return r2 > l2 and 1 or -1
+    end
+    if r3 ~= l3 then
+        return r3 > l3 and 1 or -1
+    end
+    return 0
+end
+
+local function VersionSenderIsSelf(sender)
+    if type(sender) ~= "string" or sender == "" or not UnitName then
+        return false
+    end
+    local me = UnitName("player")
+    if type(me) ~= "string" or me == "" then
+        return false
+    end
+    if sender == me then
+        return true
+    end
+    if Ambiguate then
+        local ok, short = pcall(Ambiguate, sender, "none")
+        if ok and short == me then
+            return true
+        end
+    end
+    return false
+end
+
+function GQ:NoteNewerVersion(remote)
+    if self.versionWarned or type(remote) ~= "string" then
+        return
+    end
+    self.versionWarned = true
+    local line = "|cff66ccffGearQuest|r: " .. string.format(L["A newer version of GearQuest is available (v%s)."], remote)
+    if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
+        DEFAULT_CHAT_FRAME:AddMessage(line)
+    end
+end
+
+function GQ:SendVersionPing()
+    if self.versionPingSent then
+        return true
+    end
+    if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) or not GetGuildInfo then
+        return false
+    end
+    local guild = GQ.PublicText(GetGuildInfo("player"))
+    if not guild then
+        return false
+    end
+    self.versionPingSent = true
+    pcall(C_ChatInfo.SendAddonMessage, VERSION_PREFIX, self.VERSION, "GUILD", "")
+    return true
+end
+
+function GQ:OnVersionMessage(message, sender)
+    if type(message) ~= "string" or VersionSenderIsSelf(sender) then
+        return
+    end
+    local order = VersionCompare(message, self.VERSION)
+    if order > 0 then
+        self:NoteNewerVersion(message)
+    elseif order < 0 and self.versionPingSent and not self.versionReplySent then
+        -- They logged in after our ping, so they never heard it. One reply.
+        self.versionReplySent = true
+        if C_ChatInfo and C_ChatInfo.SendAddonMessage then
+            pcall(C_ChatInfo.SendAddonMessage, VERSION_PREFIX, self.VERSION, "GUILD", "")
+        end
+    end
+end
+
+function GQ:StartVersionCheck()
+    if self.versionCheckStarted then
+        return
+    end
+    self.versionCheckStarted = true
+    if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+        pcall(C_ChatInfo.RegisterAddonMessagePrefix, VERSION_PREFIX)
+    end
+    local frame = CreateFrame("Frame")
+    frame:RegisterEvent("CHAT_MSG_ADDON")
+    frame:SetScript("OnEvent", function(_, _, prefix, message, _, sender)
+        if prefix ~= VERSION_PREFIX then
+            return
+        end
+        pcall(GQ.OnVersionMessage, GQ, message, sender)
+    end)
+    if not (C_Timer and C_Timer.After) then
+        return
+    end
+    C_Timer.After(12, function()
+        if GQ:SendVersionPing() then
+            return
+        end
+        C_Timer.After(20, function()
+            GQ:SendVersionPing()
+        end)
+    end)
 end
 -- WoW Forever: 1–60 Classic+ (no TBC level cap).
 GQ.MAX_PLAYER_LEVEL = 60
@@ -163,20 +293,26 @@ svBindFrame:SetScript("OnEvent", function(_, event, addonName)
         return
     end
     GQ:BindSavedVariableGlobals()
+    -- The language setting needs the saved settings, so it waits for them.
+    if not GQ._languageApplied and GQ.ApplyLanguageSetting and type(GearQuestForeverDB) == "table" then
+        GQ._languageApplied = true
+        GQ.ApplyLanguageSetting(GearQuestForeverDB.settings)
+    end
 end)
 
-local SOURCE_LABELS = {
-    world_drop = "World drop",
-    unsourced = "Unsourced",
-    rare_npc = "Rare NPC",
-    boss_drop = "Boss drop",
-    raid_trash = "Dungeon & Raid trash",
-    quest_reward = "Quest reward",
-    vendor = "Vendor",
-    profession = "Profession",
-    auction_house = "Auction House",
-    object_drop = "Container",
-}
+local SOURCE_LABELS = GQ.LocaleTable({
+    world_drop = L["World drop"],
+    unsourced = L["Unsourced"],
+    rare_npc = L["Rare NPC"],
+    boss_drop = L["Boss drop"],
+    raid_trash = L["Dungeon & Raid trash"],
+    quest_reward = L["Quest reward"],
+    quest_dungeon = L["Dungeon quest"],
+    vendor = L["Vendor"],
+    profession = L["Profession"],
+    auction_house = L["Auction House"],
+    object_drop = L["Container"],
+})
 
 local SOURCE_COLORS = {
     world_drop = "|cff66ccff",
@@ -202,9 +338,122 @@ function GQ:NormalizeSourceType(sourceType)
     return SOURCE_ALIAS[sourceType] or sourceType
 end
 
+-- GetFont returns only the roman file. SetFont of that file drops the
+-- Russian, Korean, and Chinese members, so those languages draw as boxes.
+-- These files are the other members of the same Blizzard face, and each
+-- one also draws Latin. ElvUI's outline and shadow stay off.
+local CALM_FONT = {
+    ruRU = "Fonts\\FRIZQT___CYR.TTF",
+    koKR = "Fonts\\2002.TTF",
+    zhCN = "Fonts\\ARKai_T.ttf",
+    zhTW = "Fonts\\bLEI00D.TTF",
+}
+
+function GQ:LocaleFontFace(face)
+    local locale = self.ActiveLocale or self.LOCALE
+    return (locale and CALM_FONT[locale]) or face
+end
+
+-- SetFont with the selected language's face, keeping size and flags. A face
+-- the client cannot load falls back to the one passed in.
+function GQ:SetLocaleFont(widget, face, size, flags)
+    if not widget or not widget.SetFont or not face then
+        return widget
+    end
+    local use = self:LocaleFontFace(face)
+    if not widget:SetFont(use, size, flags or "") and use ~= face then
+        widget:SetFont(face, size, flags or "")
+    end
+    return widget
+end
+
+function GQ:CalmFont(widget)
+    if not widget or not widget.GetFont then
+        return widget
+    end
+    local face, size = widget:GetFont()
+    if face and size then
+        local locale = self.ActiveLocale or self.LOCALE
+        local scriptFont = locale and CALM_FONT[locale]
+        local use = scriptFont or face
+        local applied = widget:SetFont(use, size, "")
+        if scriptFont and not applied then
+            widget:SetFont(face, size, "")
+        end
+    end
+    if widget.SetShadowOffset then
+        widget:SetShadowOffset(0, 0)
+    end
+    if widget.SetShadowColor then
+        widget:SetShadowColor(0, 0, 0, 0)
+    end
+    return widget
+end
+
+-- A tab that has to share the row steps its face down until the words fit.
+-- The locale face stays the one CalmFont uses, so Cyrillic and East Asian
+-- letters do not fall back to the roman file.
+function GQ:FitCalmFont(widget, maxWidth, minSize)
+    if not widget or not widget.GetFont or not maxWidth or maxWidth < 8 then
+        return widget
+    end
+    local face, size = widget:GetFont()
+    if not face or not size then
+        return widget
+    end
+    local locale = self.ActiveLocale or self.LOCALE
+    local scriptFont = locale and CALM_FONT[locale]
+    local use = scriptFont or face
+    minSize = minSize or 8
+    local start = math.floor(size)
+    if start < minSize then
+        start = minSize
+    end
+    for s = start, minSize, -1 do
+        local applied = widget:SetFont(use, s, "")
+        if scriptFont and not applied then
+            widget:SetFont(face, s, "")
+        end
+        if (widget:GetStringWidth() or 0) <= maxWidth then
+            break
+        end
+    end
+    if widget.SetShadowOffset then
+        widget:SetShadowOffset(0, 0)
+    end
+    if widget.SetShadowColor then
+        widget:SetShadowColor(0, 0, 0, 0)
+    end
+    return widget
+end
+
+-- A translated label is often wider than the English button. Grow the
+-- button to the words, and stop at maxWidth when the row has no more room.
+function GQ:FitButton(btn, minWidth, maxWidth)
+    if not btn or not btn.GetFontString then
+        return
+    end
+    local fs = btn:GetFontString()
+    local textWidth = fs and fs:GetStringWidth() or 0
+    local width = math.ceil(textWidth + 40)
+    if minWidth and width < minWidth then
+        width = minWidth
+    end
+    if maxWidth and width > maxWidth then
+        width = maxWidth
+    end
+    if width > 0 then
+        btn:SetWidth(width)
+    end
+end
+
 function GQ:GetSourceLabel(sourceType)
     sourceType = self:NormalizeSourceType(sourceType)
-    return SOURCE_LABELS[sourceType] or sourceType
+    local label = SOURCE_LABELS[sourceType] or sourceType
+    if self.L and type(label) == "string" then
+        return self.L[label]
+    end
+    return label
 end
 
 function GQ:GetSourceTag(sourceType)
@@ -249,7 +498,7 @@ function GQ:PLAYER_LOGIN()
     local function run(label, fn)
         local ok, err = pcall(fn)
         if not ok then
-            GQ:Chat("|cffff0000GearQuest|r: " .. label .. " failed: " .. tostring(err))
+            GQ:Chat("|cffff0000GearQuest|r: " .. string.format(L["%s failed: %s"], label, tostring(err)))
         end
         return ok
     end
@@ -301,8 +550,8 @@ function GQ:PLAYER_LOGIN()
     run("Commands", function() self.Commands:Init() end)
 
     local previewNote = self.Preview:IsEnabled() and (" (" .. self:GetPreviewLabel() .. ")") or ""
-    GQ:Chat("|cff66ccffGearQuest|r v" .. self.VERSION .. " By Weber8210 loaded" .. previewNote .. ". Right-click a gear slot on your character panel, or |cff00ff00/gq|r.")
-    GQ:Chat("|cff66ccffGearQuest|r: Click the minimap icon to open GearQuest.")
+    GQ:Chat("|cff66ccffGearQuest|r v" .. self.VERSION .. " " .. string.format(L["By Weber8210 loaded%s. Right-click a gear slot on your character panel, or |cff00ff00/gq|r."], previewNote))
+    GQ:Chat("|cff66ccffGearQuest|r: " .. L["Click the minimap icon to open GearQuest."])
     -- Login and /reload only print the welcome lines above. Milestone chat
     -- belongs to a real level-up, and a character already past that level
     -- is marked seen so a later check cannot repeat it.
@@ -314,6 +563,7 @@ function GQ:PLAYER_LOGIN()
             self.Log:ScheduleAutoCompletionCheck()
         end)
     end
+    self:StartVersionCheck()
 end
 
 function GQ:SyncLevelOverride()
@@ -347,6 +597,33 @@ function GQ:WithContextSnapshot(fn, ...)
     end
     self._ctx = {}
     return CloseContextSnapshot(self, pcall(fn, ...))
+end
+
+-- A full collect walks the whole catalog in one frame. This finishes the
+-- same cycle in small steps, one per frame, and stops after about 20 seconds.
+function GQ:CollectGarbageSoon()
+    if not collectgarbage or not (C_Timer and C_Timer.NewTicker) then
+        return
+    end
+    if self._gcTicker and self._gcTicker.Cancel then
+        self._gcTicker:Cancel()
+        self._gcTicker = nil
+    end
+    self._gcStepping = true
+    local ticks = 0
+    local ticker
+    ticker = C_Timer.NewTicker(0, function()
+        ticks = ticks + 1
+        local ok, done = pcall(collectgarbage, "step", 256)
+        if not ok or done or ticks >= 1200 then
+            ticker:Cancel()
+            if GQ._gcTicker == ticker then
+                GQ._gcTicker = nil
+                GQ._gcStepping = nil
+            end
+        end
+    end)
+    self._gcTicker = ticker
 end
 
 function GQ:GetEffectiveLevel()
@@ -556,13 +833,13 @@ function GQ:CheckLevelMilestones(previousLevel, newLevel)
     if fingerCount > 0 and crossesRing1 then
         self:NotifyMilestoneOnce(
             "ringSlot1",
-            "|cff66ccffGearQuest|r: You've reached level " .. newLevel .. " — one of your ring slots is now eligible for an upgrade! Open |cff00ff00/gq log|r to browse finger upgrades."
+            "|cff66ccffGearQuest|r: " .. string.format(L["You've reached level %d — one of your ring slots is now eligible for an upgrade! Open |cff00ff00/gq log|r to browse finger upgrades."], newLevel)
         )
     end
     if fingerCount >= 2 and crossesRing2 then
         self:NotifyMilestoneOnce(
             "ringSlot2",
-            "|cff66ccffGearQuest|r: You've reached level " .. newLevel .. " — your other ring slot is now eligible for an upgrade! Open |cff00ff00/gq log|r to browse finger upgrades."
+            "|cff66ccffGearQuest|r: " .. string.format(L["You've reached level %d — your other ring slot is now eligible for an upgrade! Open |cff00ff00/gq log|r to browse finger upgrades."], newLevel)
         )
     end
 
@@ -570,12 +847,10 @@ function GQ:CheckLevelMilestones(previousLevel, newLevel)
     if newLevel >= 10 and previousLevel < 10 then
         local classFile = GQ:GetEffectiveClass()
         if GQ.Spec and GQ.Spec.HasSpecs and GQ.Spec:HasSpecs(classFile) then
-            local defaultLabel = GQ.Spec:GetSpecLabel(GQ.Spec:GetDefaultSpec(classFile), classFile) or "your default spec"
+            local defaultLabel = GQ.Spec:GetSpecLabel(GQ.Spec:GetDefaultSpec(classFile), classFile) or L["your default spec"]
             self:NotifyMilestoneOnce(
                 "specSwitch",
-                "|cff66ccffGearQuest|r: Congratulations — you've reached level 10! Specializations are now available in GearQuest. Open |cff00ff00/gq log|r to browse spec-specific upgrades; |cff00ff00"
-                    .. defaultLabel
-                    .. "|r is selected by default."
+                "|cff66ccffGearQuest|r: " .. string.format(L["Congratulations — you've reached level 10! Specializations are now available in GearQuest. Open |cff00ff00/gq log|r to browse spec-specific upgrades; |cff00ff00%s|r is selected by default."], defaultLabel)
             )
         end
     end

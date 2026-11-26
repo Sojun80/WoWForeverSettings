@@ -1,4 +1,5 @@
 local _, GQ = ...
+local L = GQ.L
 
 GQ.Tracker = GQ.Tracker or {}
 
@@ -9,7 +10,7 @@ local MAX_HEIGHT = 1000
 local DEFAULT_WIDTH = 100
 local MIN_DESC_WORDS = 10
 local MAX_DESC_WORDS = 30
-local TITLE_TEXT = "GearQuest Tracker"
+local TITLE_TEXT = "GearQuest Tracker" -- through L at use
 local TITLE_COLOR = { 1, 0.82, 0 }
 local ENTRY_NAME_COLOR = { 1, 1, 1 }
 local ENTRY_DESC_COLOR = { 1, 1, 1, 0.72 }
@@ -311,6 +312,10 @@ function GQ.Tracker:BeginExpand()
     if not self.frame then
         return
     end
+    if self:IsHiddenBySetting() then
+        self.frame:Hide()
+        return
+    end
 
     self:CancelExpandLayoutTimer()
 
@@ -322,7 +327,7 @@ function GQ.Tracker:BeginExpand()
 
     local width, height = self:GetSavedSize()
     width = self:ApplyFrameWidth(width)
-    self.title:SetText(TITLE_TEXT)
+    self.title:SetText(L[TITLE_TEXT])
     self:UpdateCollapseButton()
     width, height = self:SetFrameSize(width, height)
     self:UpdateCollapseVisuals()
@@ -463,9 +468,9 @@ function GQ.Tracker:EnsureCollapseButton(frame)
     collapseBtn:SetScript("OnEnter", function()
         GameTooltip:SetOwner(collapseBtn, "ANCHOR_RIGHT")
         if GQ.Tracker:IsCollapsed() then
-            GameTooltip:SetText("Expand tracker", 1, 1, 1)
+            GameTooltip:SetText(L["Expand tracker"], 1, 1, 1)
         else
-            GameTooltip:SetText("Collapse tracker", 1, 1, 1)
+            GameTooltip:SetText(L["Collapse tracker"], 1, 1, 1)
         end
         GameTooltip:Show()
     end)
@@ -534,9 +539,11 @@ function GQ.Tracker:LayoutEntries(entries, descWordLimit)
         local row = self.entryRows[i]
         if row.cachedEntryId ~= entry.id or not row.cachedItemName then
             row.cachedEntryId = entry.id
-            row.cachedItemName = GQ.Data:GetEntryDisplayName(entry) or ("Item " .. entry.itemId)
+            row.cachedItemName = (GQ.Data.ShownEntryName and GQ.Data:ShownEntryName(entry))
+                or GQ.Data:GetEntryDisplayName(entry) or ("Item " .. entry.itemId)
         elseif row.cachedItemName:match("^Item %d+$") then
-            local resolved = GQ.Data:GetEntryDisplayName(entry)
+            local resolved = (GQ.Data.ShownEntryName and GQ.Data:ShownEntryName(entry))
+                or GQ.Data:GetEntryDisplayName(entry)
             if resolved then
                 row.cachedItemName = resolved
             end
@@ -552,8 +559,17 @@ function GQ.Tracker:LayoutEntries(entries, descWordLimit)
                 instructions = vendorLine
             end
         end
+        instructions = GQ.TL(instructions)
         if GQ.Data and GQ.Data.SanitizeText then
             instructions = GQ.Data:SanitizeText(instructions) or instructions
+        end
+        if GQ.Data and GQ.Data.NearestCoordinateSpot and entry.itemId
+            and (entry.sourceType == "world_drop" or entry.sourceType == "vendor") then
+            local whereSpot, whereSpots = GQ.Data:NearestCoordinateSpot(entry.itemId)
+            if whereSpot and whereSpots and #whereSpots > 1 and whereSpot.map and whereSpot.map ~= "" then
+                local where = string.format("%s %.1f, %.1f. ", GQ.TN("zone", whereSpot.map), whereSpot.x or 0, whereSpot.y or 0)
+                instructions = where .. (instructions or "")
+            end
         end
         local desc = FirstWords(instructions, descWordLimit)
 
@@ -711,7 +727,7 @@ function GQ.Tracker:UpdateRowTooltipWatch()
 
     if GetTime() - row.gqTooltipStillSince >= ROW_TOOLTIP_STILL_DELAY then
         GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Click to open in GearQuest Log", 1, 1, 1)
+        GameTooltip:SetText(L["Click to open in GearQuest Log"], 1, 1, 1)
         GameTooltip:Show()
         row.gqTooltipShown = true
     end
@@ -772,7 +788,7 @@ function GQ.Tracker:EnsureEntryRows(count)
 
         row.guideLabel = CreateFontString(row, "GameFontHighlightSmall")
         row.guideLabel:SetPoint("LEFT", row.guideCheck, "RIGHT", 2, 0)
-        row.guideLabel:SetText("Enable Guide")
+        row.guideLabel:SetText(L["Enable Guide"])
         row.guideLabel:SetTextColor(TITLE_COLOR[1], TITLE_COLOR[2], TITLE_COLOR[3])
 
         row.guideHit = CreateFrame("Button", nil, row)
@@ -1139,11 +1155,22 @@ function GQ.Tracker:BeginResize()
     self.frame:StartSizing("BOTTOMRIGHT")
 end
 
+function GQ.Tracker:IsHiddenBySetting()
+    local settings = GearQuestForeverDB and GearQuestForeverDB.settings
+    return settings and settings.hideTracker and true or false
+end
+
 function GQ.Tracker:Refresh(widthOverride, heightOverride)
     if GQ.Pins and GQ.Pins.Sync then
         GQ.Pins:Sync()
     end
     if not self.frame then
+        return
+    end
+    if self:IsHiddenBySetting() then
+        self:StopResize()
+        self:HideResizeBorder()
+        self.frame:Hide()
         return
     end
 
@@ -1166,7 +1193,7 @@ function GQ.Tracker:Refresh(widthOverride, heightOverride)
     width = self:ApplyFrameWidth(width)
     local collapsed = self:IsCollapsed()
 
-    self.title:SetText(TITLE_TEXT)
+    self.title:SetText(L[TITLE_TEXT])
     self:UpdateCollapseButton()
 
     if collapsed then
@@ -1285,7 +1312,7 @@ function GQ.Tracker:Init()
     title:SetJustifyH("LEFT")
     title:SetWordWrap(true)
     title:SetTextColor(TITLE_COLOR[1], TITLE_COLOR[2], TITLE_COLOR[3])
-    title:SetText(TITLE_TEXT)
+    title:SetText(L[TITLE_TEXT])
 
     local collapseBtn = CreateFrame("Button", nil, frame)
     collapseBtn:SetSize(COLLAPSE_BUTTON_SIZE, COLLAPSE_BUTTON_SIZE)
@@ -1296,9 +1323,9 @@ function GQ.Tracker:Init()
     collapseBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if GQ.Tracker:IsCollapsed() then
-            GameTooltip:SetText("Expand tracker", 1, 1, 1)
+            GameTooltip:SetText(L["Expand tracker"], 1, 1, 1)
         else
-            GameTooltip:SetText("Collapse tracker", 1, 1, 1)
+            GameTooltip:SetText(L["Collapse tracker"], 1, 1, 1)
         end
         GameTooltip:Show()
     end)
@@ -1351,7 +1378,7 @@ function GQ.Tracker:Init()
         GQ.Tracker.resizeHandleHover = true
         GQ.Tracker:UpdateResizeHandleVisibility()
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText("Drag to resize", 1, 1, 1)
+        GameTooltip:SetText(L["Drag to resize"], 1, 1, 1)
         GameTooltip:Show()
     end)
     resizeHandle:SetScript("OnLeave", function()
