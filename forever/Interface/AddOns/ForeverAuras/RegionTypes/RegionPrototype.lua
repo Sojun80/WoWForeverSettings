@@ -805,6 +805,8 @@ local function UpdateProgressFromAuto(self, minMaxConfig, state)
   elseif state.progressType == "durationObject" and WeakAuras.IsDurationObject(state.durationObject) then
     UpdateProgressFromState(self, minMaxConfig, state, autoDurationObjectProgressSource)
   else
+    self.durationObject = nil
+    Private.SetRegionSecretRemaining(self, nil)
     self.minProgress, self.maxProgress = nil, nil
     self.progressType = "timed"
     self.duration = 0
@@ -1408,6 +1410,14 @@ end
 -- Regions whose show or hide waits for the end of combat (secure Modern Aura Group rows).
 local deferredVisibility = {}
 local deferredFrame
+-- Once a clone retires, its pending visibility change belongs to the pool
+-- cleanup. The old combat-end callback must never show its next owner.
+function Private.TakeDeferredCloneVisibility(region)
+  local pending = deferredVisibility[region]
+  deferredVisibility[region] = nil
+  return pending
+end
+
 function Private.DeferProtectedVisibility(region)
   if not deferredFrame then
     deferredFrame = CreateFrame("Frame")

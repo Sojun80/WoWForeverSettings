@@ -931,6 +931,14 @@ function GQ.Indicator:UpdateButton(button, link)
         return
     end
 
+    -- Plate on a hunter, leather on a mage, mail before 40. The arrow is an
+    -- upgrade the class can put on. The tooltip can still say it is not scored.
+    if itemId and GQ.Equip and GQ.Equip.ClassCanWearItem and not GQ.Equip:ClassCanWearItem(itemId) then
+        self:UnregisterOverlayPulse(overlay)
+        overlay:Hide()
+        return
+    end
+
     local isUpgrade = itemId and self:IsUpgradeItem(itemId)
     local isObtained = itemId and GQ.Log and GQ.Log.IsItemIdObtained and GQ.Log:IsItemIdObtained(itemId)
 
@@ -1018,6 +1026,9 @@ function GQ.Indicator:RebuildCacheForSlot(slotName)
         if GQ.Log and GQ.Log.EntryIsListedUpgrade and not GQ.Log:EntryIsListedUpgrade(entry, slotName) then
             return
         end
+        if GQ.Equip and GQ.Equip.ClassCanWearItem and not GQ.Equip:ClassCanWearItem(entry.itemId) then
+            return
+        end
         items[entry.itemId] = true
         local itemName = (GQ.Data.GetItemDisplayName and GQ.Data:GetItemDisplayName(entry.itemId))
             or self.itemNameCache[entry.itemId]
@@ -1062,7 +1073,8 @@ function GQ.Indicator:RebuildCacheForSlot(slotName)
     end
 end
 
-local REBUILD_SLOTS_PER_FRAME = 2
+-- One slot can take 40 ms right after login, so two in a frame made an 80 ms hitch.
+local REBUILD_SLOTS_PER_FRAME = 1
 
 function GQ.Indicator:RebuildCacheAsync(onComplete, slotsPerFrame)
     if GQ.IsPreviewEnabled and GQ:IsPreviewEnabled() then
@@ -1144,8 +1156,8 @@ function GQ.Indicator:RebuildCacheAsync(onComplete, slotsPerFrame)
             end
             self:RefreshAll()
         end
-        -- A ding already spent this frame on the last slot. Paint next frame.
-        if perFrame < REBUILD_SLOTS_PER_FRAME and C_Timer and C_Timer.After then
+        -- This frame already went to the last slot. Paint next frame.
+        if C_Timer and C_Timer.After then
             C_Timer.After(0, done)
         else
             done()
@@ -1530,8 +1542,10 @@ function GQ.Indicator:LinkFromQuestButton(button)
     if not button then
         return nil
     end
+    -- The reward row can hold the name. The quest page above it holds every
+    -- other reward, so a plate choice must not borrow a cloth reward's arrow.
     local current = button
-    for _ = 1, 4 do
+    for _ = 1, 2 do
         local ok, link = pcall(self.LinkFromHost, self, current)
         if ok and type(link) == "string" then
             return link
@@ -1539,7 +1553,7 @@ function GQ.Indicator:LinkFromQuestButton(button)
         local parentOk, parent = pcall(function()
             return current:GetParent()
         end)
-        if not parentOk or not parent then
+        if not parentOk or not parent or parent == current then
             break
         end
         current = parent

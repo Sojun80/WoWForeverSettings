@@ -150,8 +150,32 @@ local function CreateBiSToggleFrame()
     local estimateText = centerGroup:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     estimateText:SetPoint("LEFT", estimateCheck, "RIGHT", 2, 1)
     estimateText:SetFont("Fonts\\FRIZQT__.TTF", 14, "OUTLINE")
-    estimateText:SetText("Honor Calculator PvP Tab")
+    estimateText:SetText("Honor Calculator")
     estimateText:SetTextColor(1, 0.82, 0)
+	
+	-- 7. Create Checkbox (Item Source Tooltip)
+    local sourceCheck = CreateFrame("CheckButton", "AtlasLootItemSourceCheckbox", centerGroup, "UICheckButtonTemplate")
+    sourceCheck:SetSize(20, 20)
+    sourceCheck:SetScale(1.5)
+    sourceCheck:SetPoint("LEFT", estimateText, "RIGHT", 15, -1)
+    if _G.slcDB then
+        if _G.slcDB.showItemSource == nil then
+            _G.slcDB.showItemSource = 1 -- Enabled by default
+        end
+        sourceCheck:SetChecked(_G.slcDB.showItemSource == 1)
+    end
+    sourceCheck:SetScript("OnClick", function(self)
+        if _G.slcDB then
+            _G.slcDB.showItemSource = self:GetChecked() and 1 or 0
+        end
+    end)
+
+    -- 8. Text (Item Source Tooltip)
+    local sourceText = centerGroup:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    sourceText:SetPoint("LEFT", sourceCheck, "RIGHT", 2, 1)
+    sourceText:SetFont("Fonts\\FRIZQT__.TTF", 14, "OUTLINE")
+    sourceText:SetText("Item Source Tooltip")
+    sourceText:SetTextColor(1, 0.82, 0)
 
     -- ===== Replacement: Currency row (Honor, Arena, Badge + BG Marks) =====
     do
@@ -379,11 +403,12 @@ local function CreateBiSToggleFrame()
         UpdateCurrencyDisplay()
     end
 
-    -- Recalculate Total Width to keep group centered (Now including the 3rd checkbox)
+    -- Recalculate Total Width to keep group centered (Now including the 4th checkbox)
     local width1 = (20 * 1.5) + 2 + text:GetStringWidth() + 110 -- Added 110 for Dropdown Menu
     local width2 = 15 + (20 * 1.5) + 2 + classText:GetStringWidth()
     local width3 = 15 + (20 * 1.5) + 2 + estimateText:GetStringWidth()
-    centerGroup:SetWidth(width1 + width2 + width3)
+    local width4 = 15 + (20 * 1.5) + 2 + sourceText:GetStringWidth()
+    centerGroup:SetWidth(width1 + width2 + width3 + width4)
 end
 
 -- Hook into AtlasLoot loading
@@ -1089,6 +1114,9 @@ end)
 -- ========================================================================= --
 -- Forever Beta PSA
 -- ========================================================================= --
+local PSA_ENABLED = 1
+local psaShownThisSession = false
+
 local function UpdatePSAFooterHeight()
     local footer = _G["AtlasLoot_PSA_Footer"]
     if not footer or not footer.text then return end
@@ -1099,6 +1127,7 @@ local function UpdatePSAFooterHeight()
 end
 
 local function CreatePSAFooter()
+    if not PSA_ENABLED or PSA_ENABLED == 0 then return end
     local parentFrame = _G["AtlasLoot_GUI-Frame"]
     if not parentFrame or _G["AtlasLoot_PSA_Footer"] then return end
 
@@ -1114,6 +1143,7 @@ local function CreatePSAFooter()
         footer:SetPoint("TOPRIGHT", parentFrame, "BOTTOMRIGHT", 0, -24)
     end
     footer:SetHeight(36) -- Initial height, will auto-adjust below
+    footer:Hide()
 
     -- Apply parent style (copies backdrop, color, and border)
     SyncStyle(footer, parentFrame)
@@ -1133,7 +1163,7 @@ local function CreatePSAFooter()
     text:SetJustifyH("LEFT")
     text:SetJustifyV("MIDDLE")
     text:SetWordWrap(true)
-    text:SetText("New Forever Dungeon loot is marked with the '|TInterface\\AddOns\\AtlasLootClassic\\ltn4.tga:18:18:2:0|t' Icon. Profession data 70% complete. Reputation work in progress. New PvP Items in 'PvP' & Tarnished Undermine Real Items have been added in 'Collections'.")
+    text:SetText("Real-time Raid Loot Update: Raids with newly discovered loot have been marked with the '|TInterface\\AddOns\\AtlasLootClassic\\ltn4.tga:18:18:2:0|t' Icon.")
 
     footer.text = text
 
@@ -1145,14 +1175,147 @@ local function CreatePSAFooter()
         UpdatePSAFooterHeight()
     end)
 
-    -- Auto-fade footer after 15s/120s, fading over 2s on every frame show
+    -- Gentle muted-red border sweep animation (< 1s total)
+    local animFrame = CreateFrame("Frame", nil, footer)
+    animFrame:SetAllPoints(footer)
+    animFrame:SetFrameLevel(footer:GetFrameLevel() + 2)
+    animFrame:Hide()
+
+    local r, g, b = 0.76, 0.24, 0.24 -- Muted, gentle red
+    local function MakeEdgeSet()
+        local set = {}
+        for i = 1, 4 do
+            local t = animFrame:CreateTexture(nil, "OVERLAY")
+            t:SetColorTexture(r, g, b, 1)
+            t:Hide()
+            set[i] = t
+        end
+        return set
+    end
+
+    -- Subtle full-border glow
+    local baseGlow = MakeEdgeSet()
+    baseGlow[1]:SetPoint("TOPLEFT", animFrame, "TOPLEFT", 0, 0)
+    baseGlow[1]:SetPoint("TOPRIGHT", animFrame, "TOPRIGHT", 0, 0)
+    baseGlow[1]:SetHeight(1.5)
+    baseGlow[2]:SetPoint("TOPRIGHT", animFrame, "TOPRIGHT", 0, 0)
+    baseGlow[2]:SetPoint("BOTTOMRIGHT", animFrame, "BOTTOMRIGHT", 0, 0)
+    baseGlow[2]:SetWidth(1.5)
+    baseGlow[3]:SetPoint("BOTTOMLEFT", animFrame, "BOTTOMLEFT", 0, 0)
+    baseGlow[3]:SetPoint("BOTTOMRIGHT", animFrame, "BOTTOMRIGHT", 0, 0)
+    baseGlow[3]:SetHeight(1.5)
+    baseGlow[4]:SetPoint("TOPLEFT", animFrame, "TOPLEFT", 0, 0)
+    baseGlow[4]:SetPoint("BOTTOMLEFT", animFrame, "BOTTOMLEFT", 0, 0)
+    baseGlow[4]:SetWidth(1.5)
+
+    -- Two opposite traveling highlights (each with a soft outer halo + inner core)
+    local streaks = {
+        { outer = MakeEdgeSet(), core = MakeEdgeSet() },
+        { outer = MakeEdgeSet(), core = MakeEdgeSet() },
+    }
+
+    local function DrawSpan(texs, s0, s1, w, h, thick, alpha)
+        local p = 2 * (w + h)
+        local function Paint(a, b2)
+            local u0, u1 = math.max(a, 0), math.min(b2, w)
+            if u1 > u0 then
+                texs[1]:ClearAllPoints()
+                texs[1]:SetPoint("TOPLEFT", animFrame, "TOPLEFT", u0, 0)
+                texs[1]:SetSize(u1 - u0, thick)
+                texs[1]:SetAlpha(alpha)
+                texs[1]:Show()
+            end
+            u0, u1 = math.max(a - w, 0), math.min(b2 - w, h)
+            if u1 > u0 then
+                texs[2]:ClearAllPoints()
+                texs[2]:SetPoint("TOPRIGHT", animFrame, "TOPRIGHT", 0, -u0)
+                texs[2]:SetSize(thick, u1 - u0)
+                texs[2]:SetAlpha(alpha)
+                texs[2]:Show()
+            end
+            u0, u1 = math.max(a - (w + h), 0), math.min(b2 - (w + h), w)
+            if u1 > u0 then
+                texs[3]:ClearAllPoints()
+                texs[3]:SetPoint("BOTTOMRIGHT", animFrame, "BOTTOMRIGHT", -u0, 0)
+                texs[3]:SetSize(u1 - u0, thick)
+                texs[3]:SetAlpha(alpha)
+                texs[3]:Show()
+            end
+            u0, u1 = math.max(a - (2 * w + h), 0), math.min(b2 - (2 * w + h), h)
+            if u1 > u0 then
+                texs[4]:ClearAllPoints()
+                texs[4]:SetPoint("BOTTOMLEFT", animFrame, "BOTTOMLEFT", 0, u0)
+                texs[4]:SetSize(thick, u1 - u0)
+                texs[4]:SetAlpha(alpha)
+                texs[4]:Show()
+            end
+        end
+
+        for i = 1, 4 do texs[i]:Hide() end
+        if s0 < 0 then
+            Paint(s0 + p, p)
+            Paint(0, s1)
+        elseif s1 > p then
+            Paint(s0, p)
+            Paint(0, s1 - p)
+        else
+            Paint(s0, s1)
+        end
+    end
+
+    local animElapsed, animDuration = 0, 7.0 --playtime
+    animFrame:SetScript("OnUpdate", function(self, dt)
+        animElapsed = animElapsed + dt
+        local t = animElapsed / animDuration
+        if t >= 1 then
+            self:Hide()
+            return
+        end
+
+        local w, h = footer:GetWidth() or 0, footer:GetHeight() or 0
+        if w <= 0 or h <= 0 then return end
+
+        -- Smoothstep fade-in (0..0.25), then smooth fade-out while still moving (0.25..1.0)
+        local env
+        if t < 0.25 then
+            local f = t / 0.25
+            env = f * f * (3 - 2 * f)
+        else
+            local f = 1 - ((t - 0.25) / 0.75)
+            env = f * f * (3 - 2 * f)
+        end
+
+        for i = 1, 4 do
+            baseGlow[i]:SetAlpha(env * 0.22)
+            baseGlow[i]:Show()
+        end
+
+        local dist = t * (w + h)
+        for idx, st in ipairs(streaks) do
+            local head = dist + (idx == 2 and (w + h) or 0)
+            DrawSpan(st.outer, head - 150, head, w, h, 3, env * 0.30)
+            DrawSpan(st.core, head - 110, head - 40, w, h, 2, env * 0.45)
+        end
+    end)
+
+    -- Show once per session on first frame appearance, then fade out after 7s
     local fadeTimer
     local function StartPSATimer()
+        if psaShownThisSession then
+            footer:Hide()
+            return
+        end
+        psaShownThisSession = true
+
         if fadeTimer then fadeTimer:Cancel() end
         UIFrameFadeRemoveFrame(footer)
         footer:SetAlpha(1)
         footer:Show()
-        fadeTimer = C_Timer.NewTimer(30, function()
+
+        animElapsed = 0
+        animFrame:Show()
+
+        fadeTimer = C_Timer.NewTimer(animDuration + 15, function() --total duration
             UIFrameFadeOut(footer, 2, 1, 0)
         end)
     end
@@ -1161,6 +1324,10 @@ local function CreatePSAFooter()
     parentFrame:HookScript("OnHide", function()
         if fadeTimer then fadeTimer:Cancel() end
         UIFrameFadeRemoveFrame(footer)
+        animFrame:Hide()
+        if psaShownThisSession then
+            footer:Hide()
+        end
     end)
 
     if parentFrame:IsShown() then
@@ -1169,6 +1336,7 @@ local function CreatePSAFooter()
 end
 
 local function InitPSAFooter()
+    if not PSA_ENABLED or PSA_ENABLED == 0 then return end
     if _G.AtlasLoot and _G.AtlasLoot.GUI then
         hooksecurefunc(_G.AtlasLoot.GUI, "Create", CreatePSAFooter)
         hooksecurefunc(_G.AtlasLoot.GUI, "RefreshMainFrame", function()

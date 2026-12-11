@@ -14,6 +14,8 @@ local QuestieMap = QuestieLoader:ImportModule("QuestieMap")
 local l10n = QuestieLoader:ImportModule("l10n")
 ---@type QuestieQuest
 local QuestieQuest = QuestieLoader:ImportModule("QuestieQuest")
+---@type MapIconVisibility
+local MapIconVisibility = QuestieLoader:ImportModule("MapIconVisibility")
 ---@type QuestiePartyObjectives
 local QuestiePartyObjectives = QuestieLoader:ImportModule("QuestiePartyObjectives")
 ---@type ActiveQuests
@@ -98,13 +100,13 @@ function QuestieOptionsEngine.tabs.icons:Initialize()
                             Questie.db.profile.hideUntrackedQuestsMapIcons = value
                             ThreadLib.ThreadInstant(function()
                                 if value then
-                                    QuestieQuest:HideQuestIcons()
+                                    MapIconVisibility.HideQuestIcons()
                                 else
-                                    QuestieQuest:ShowQuestIcons()
+                                    MapIconVisibility.ShowQuestIcons()
                                 end
                                 if value == true then
                                     for questId, acceptance in ActiveQuests.Iterate() do
-                                        if acceptance.quest and (not QuestieQuest:ShouldShowQuestNotes(questId)) then
+                                        if acceptance.quest and (not QuestieQuest:ShouldShowQuestNotes(questId)) and not QuestieQuest.KeepsUntrackedTurnIn(questId) then
                                             QuestieTooltips:RemoveQuest(questId)
                                         end
                                     end
@@ -112,6 +114,51 @@ function QuestieOptionsEngine.tabs.icons:Initialize()
                                     for _, acceptance in ActiveQuests.Iterate() do
                                         if acceptance.quest then
                                             QuestieQuest:PopulateObjectiveNotes(acceptance.quest)
+                                        end
+                                    end
+                                end
+                            end)
+                        end,
+                    },
+                    hideUnfocusedQuestObjectiveIcons = {
+                        type = "checkbox",
+                        order = 1.4,
+                        title = "Only show focused quest objective icons",
+                        tooltip = "When a quest is focused, hide other quests' objective icons.",
+                        width = "full",
+                        enabled = _IsEnabled,
+                        get = function() return Questie.db.profile.hideUnfocusedQuestObjectiveIcons end,
+                        set = function(_, value)
+                            Questie.db.profile.hideUnfocusedQuestObjectiveIcons = value
+                            MapIconVisibility.ToggleQuestNotes(true)
+                        end,
+                    },
+                    showUntrackedTurnInIconsToggle = {
+                        type = "checkbox",
+                        order = 1.31,
+                        title = "Show completed turn-in icons",
+                        tooltip = "Keep turn-in pins visible for completed quests that are not tracked.",
+                        width = "full",
+                        enabled = function()
+                            return Questie.db.profile.enabled and Questie.db.profile.hideUntrackedQuestsMapIcons
+                        end,
+                        get = function() return Questie.db.profile.showUntrackedTurnInIcons end,
+                        set = function(_, value)
+                            Questie.db.profile.showUntrackedTurnInIcons = value
+                            ThreadLib.ThreadInstant(function()
+                                if value then
+                                    MapIconVisibility.ShowQuestIcons()
+                                    for questId, acceptance in ActiveQuests.Iterate() do
+                                        if acceptance.quest and QuestieQuest.KeepsUntrackedTurnIn(questId) then
+                                            QuestieQuest:PopulateObjectiveNotes(acceptance.quest)
+                                        end
+                                    end
+                                else
+                                    MapIconVisibility.HideQuestIcons()
+                                    for questId, acceptance in ActiveQuests.Iterate() do
+                                        if acceptance.quest and QuestieQuest.IsReadyToTurnIn(acceptance.quest) and (not QuestieQuest:ShouldShowQuestNotes(questId))
+                                            and not QuestieQuest.KeepsUntrackedTurnIn(questId) then
+                                            QuestieTooltips:RemoveQuest(questId)
                                         end
                                     end
                                 end
@@ -568,6 +615,19 @@ function QuestieOptionsEngine.tabs.icons:Initialize()
                         get = function() return Questie.db.profile.fadeOverPlayerLevel end,
                         set = function(_, value)
                             Questie.db.profile.fadeOverPlayerLevel = value
+                        end,
+                    },
+                    floatIconsOnMinimapEdge = {
+                        type = "checkbox",
+                        order = 4.8,
+                        title = "Float Icons on Minimap Edge",
+                        tooltip = "Pin icons that are outside of the minimap range to the edge of the minimap.\n\nNOTE: Changing this setting will reload the UI.",
+                        width = "full",
+                        enabled = function() return _IsMinimapEnabled() and (not InCombatLockdown()) end,
+                        get = function() return Questie.db.profile.floatIconsOnMinimapEdge end,
+                        set = function(_, value)
+                            Questie.db.profile.floatIconsOnMinimapEdge = value
+                            ReloadUI()
                         end,
                     },
                 },

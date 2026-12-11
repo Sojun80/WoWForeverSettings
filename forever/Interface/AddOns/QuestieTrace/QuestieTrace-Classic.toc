@@ -1,6 +1,6 @@
 ## Interface: 11509, 20506, 38002, 50504
-## Title: QuestieTrace|cFF00FF00 v1.14.0|r
-## Version: 1.14.0
+## Title: QuestieTrace|cFF00FF00 v1.15.0|r
+## Version: 1.15.0
 ## Author: Logon/TheCrux(BreakBB)
 ## Notes: Data collection addon for Questie
 ## Notes-deDE: Datensammlungs-Addon für Questie
@@ -51,6 +51,7 @@ Modules/Trackers/UnitLevel.lua
 Modules/Trackers/Position.lua
 Modules/Trackers/Loot.lua
 Modules/Trackers/Merchant.lua
+Modules/Trackers/TrainerServices.lua
 Modules/Trackers/ItemCount.lua
 Modules/Trackers/Reputation.lua
 Modules/Trackers/QuestLog.lua
@@ -60,7 +61,9 @@ Modules/Trackers/QuestDialog.lua
 Modules/Trackers/UnitInteraction.lua
 Modules/Trackers/GameObject.lua
 Modules/Trackers/UnitState.lua
+Modules/Trackers/Tooltip.lua
 Modules/Trackers/GroupState.lua
+Modules/Trackers/GhostState.lua
 Modules/Trackers/SkillLines.lua
 Modules/Trackers/SpellBook.lua
 Modules/Trackers/ResetTime.lua

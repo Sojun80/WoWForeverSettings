@@ -2,6 +2,7 @@
 BasicMinimapSV = {
 ["profileKeys"] = {
 ["Scardie Cat"] = "Default",
+["Qwen Tensorleaf"] = "Default",
 ["Revolver Sojun"] = "Default",
 ["Tenergy - Whitemane"] = "Default",
 ["Tenergy Gushnush"] = "Default",
@@ -13,8 +14,8 @@ BasicMinimapSV = {
 ["position"] = {
 "TOPRIGHT",
 "TOPRIGHT",
-nil,
--71.99533081054688,
+-4.66649341583252,
+-43.99522399902344,
 },
 },
 },

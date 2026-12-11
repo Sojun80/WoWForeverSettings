@@ -448,6 +448,10 @@ function ConstructFunction(prototype, trigger)
     table.insert("print('ret: true');\n")
   end
 
+  if prototype.initOnMatch then
+    table.insert(ret, prototype.initOnMatch)
+  end
+
   if (prototype.statesParameter == "all") then
     table.insert(ret, "  state[cloneId] = state[cloneId] or {}\n")
     table.insert(ret, "  state = state[cloneId]\n")
@@ -560,9 +564,6 @@ local function RunOverlayFuncs(event, state, id, errorHandler)
 end
 
 local function callFunctionForActivateEvent(func, trigger, state, property, errorHandler)
-  if not func then
-    return
-  end
   local ok, value = xpcall(func, errorHandler, trigger)
   if ok then
     if hasanysecretvalues(state[property], value) or state[property] ~= value then
@@ -672,10 +673,18 @@ function Private.ActivateEvent(id, triggernum, data, state, errorHandler)
     end
   end
 
-  callFunctionForActivateEvent(data.nameFunc, data.trigger, state, "name", errorHandler or Private.GetErrorHandlerId(id, L["Name Function"]))
-  callFunctionForActivateEvent(data.iconFunc, data.trigger, state, "icon", errorHandler or Private.GetErrorHandlerId(id, L["Icon Function"]))
-  callFunctionForActivateEvent(data.textureFunc, data.trigger, state, "texture", errorHandler or Private.GetErrorHandlerId(id, L["Texture Function"]))
-  callFunctionForActivateEvent(data.stacksFunc, data.trigger, state, "stacks", errorHandler or Private.GetErrorHandlerId(id, L["Stacks Function"]))
+  if data.nameFunc then
+    callFunctionForActivateEvent(data.nameFunc, data.trigger, state, "name", errorHandler or Private.GetErrorHandlerId(id, L["Name Function"]))
+  end
+  if data.iconFunc then
+    callFunctionForActivateEvent(data.iconFunc, data.trigger, state, "icon", errorHandler or Private.GetErrorHandlerId(id, L["Icon Function"]))
+  end
+  if data.textureFunc then
+    callFunctionForActivateEvent(data.textureFunc, data.trigger, state, "texture", errorHandler or Private.GetErrorHandlerId(id, L["Texture Function"]))
+  end
+  if data.stacksFunc then
+    callFunctionForActivateEvent(data.stacksFunc, data.trigger, state, "stacks", errorHandler or Private.GetErrorHandlerId(id, L["Stacks Function"]))
+  end
 
   if (data.overlayFuncs) then
     RunOverlayFuncs(data, state, id, errorHandler);
@@ -898,12 +907,20 @@ end
 
 local scannerFrame = CreateFrame("Frame")
 scannerFrame.queue = {}
+local spareEventQueue
 scannerFrame:Hide()
 scannerFrame:SetScript("OnUpdate", function(self)
   local todo = self.queue
-  self.queue = {}
-  for _, event in ipairs(todo) do
-    event.func(unpack(event.args))
+  self.queue = spareEventQueue or {}
+  spareEventQueue = nil
+  local length = #todo
+  for index = 1, length, 2 do
+    todo[index](unpack(todo[index + 1]))
+  end
+  -- Keep one ordinary-sized batch for the next frame, without holding its arguments.
+  if length <= 64 then
+    for index = 1, length do todo[index] = nil end
+    spareEventQueue = todo
   end
   -- there's a chance that a joker dispatched an event in in trigger code,
   -- so the queue might already be populated
@@ -914,8 +931,11 @@ scannerFrame:SetScript("OnUpdate", function(self)
 end)
 
 function scannerFrame:Queue(func, ...)
-  tinsert(self.queue, {func = func, args = {...}})
-  self:Show()
+  -- Keep the callback beside its arguments; nested sends go into the next batch.
+  local index = #self.queue + 1
+  self.queue[index] = func
+  self.queue[index + 1] = {...}
+  if index == 1 then self:Show() end
 end
 
 function Private.ScanEventsByID(event, id, ...)
@@ -937,13 +957,10 @@ end
 ---@param arg2? any
 ---@param ... any
 function Private.ScanEvents(event, arg1, arg2, ...)
+  local event_list = loaded_events[event];
+  if not event_list then return end
   local system = getGameEventFromComposedEvent(event)
   Private.StartProfileSystem("generictrigger " .. system)
-  local event_list = loaded_events[event];
-  if (not event_list) then
-    Private.StopProfileSystem("generictrigger " .. system)
-    return
-  end
   Private.ScanEventsInternal(event_list, event, arg1, arg2, ...);
   Private.StopProfileSystem("generictrigger " .. system)
 end
@@ -1010,17 +1027,14 @@ function Private.ScanUnitEventsInternal(event_list, event, unit, ...)
 end
 
 function Private.ScanUnitEvents(event, unit, ...)
+  local unit_list = loaded_unit_events[unit]
+  local event_list = unit_list and unit_list[event]
+  if not event_list then return end
   -- All CDM triggers in one synchronous dispatch share catalog/frame discovery.
   -- Restore the outer snapshot for nested scans; later events always get fresh frames.
   local previousCDMBatch = BeginCDMBatch()
   Private.StartProfileSystem("generictrigger " .. event .. " " .. unit)
-  local unit_list = loaded_unit_events[unit]
-  if unit_list then
-    local event_list = unit_list[event]
-    if event_list then
-      Private.ScanUnitEventsInternal(event_list, event, unit, ...)
-    end
-  end
+  Private.ScanUnitEventsInternal(event_list, event, unit, ...)
   Private.StopProfileSystem("generictrigger " .. event .. " " .. unit)
   EndCDMBatch(previousCDMBatch)
 end
@@ -1395,15 +1409,19 @@ table.insert(Private.hitchStopHooks, function()
 end)
 
 function HandleEvent(frame, event, arg1, arg2, ...)
+  if event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
+    nameplateExists[arg1] = event == "NAME_PLATE_UNIT_ADDED"
+    local listeners = loaded_events[event]
+    if not listeners or not next(listeners) then return end
+  end
   if event == "UPDATE_SHAPESHIFT_FORM" or event == "UPDATE_SHAPESHIFT_COOLDOWN" then NoteShapeshiftEvent(event) end
+  -- The game registration survives the last listener unloading. World entry
+  -- also schedules the delayed login work below, even without listeners.
+  if event ~= "PLAYER_ENTERING_WORLD" and not loaded_events[event] then return end
   -- Unit events registered as plain events carry their unit as the first argument.
   if RepeatedThisFrame("E", event, type(arg1) == "string" and arg1 or nil) then return end
   Private.StartProfileSystem("generictrigger " .. event);
-  if event == "NAME_PLATE_UNIT_ADDED" then
-    nameplateExists[arg1] = true
-  elseif event == "NAME_PLATE_UNIT_REMOVED" then
-    nameplateExists[arg1] = false
-  end
+
 
   if not(WeakAuras.IsPaused()) then
     Private.ScanEvents(event, arg1, arg2, ...);
@@ -1441,6 +1459,8 @@ local brokenUnitMap = {
 }
 
 function HandleUnitEvent(frame, event, unit, ...)
+  local listeners = loaded_unit_events[frame.unit]
+  if not listeners or not listeners[event] then return end
   if type(unit) == "string" and RepeatedThisFrame("U", event, unit) then return end
   Private.StartProfileSystem("generictrigger " .. event .. " " .. unit);
   if not(WeakAuras.IsPaused()) then
@@ -1464,6 +1484,7 @@ end
 
 function GenericTrigger.UnloadDisplays(toUnload)
   for id in pairs(toUnload) do
+    local trace = Private.exitTraceActive and Private.ExitTraceBegin("generic unload", id)
     loaded_auras[id] = nil
     -- Only the lists this aura was loaded into are touched (recorded by
     -- LoadEvent); walking every event and unit event list for each of the
@@ -1472,12 +1493,22 @@ function GenericTrigger.UnloadDisplays(toUnload)
     if record then
       for eventname in pairs(record.events) do
         local events = loaded_events[eventname]
-        if events then events[id] = nil end
+        if events then
+          events[id] = nil
+          if not next(events) then loaded_events[eventname] = nil end
+        end
       end
       for unit, unitEvents in pairs(record.unitEvents) do
         local events = loaded_unit_events[unit]
-        for eventname in pairs(unitEvents) do
-          if events and events[eventname] then events[eventname][id] = nil end
+        if events then
+          for eventname in pairs(unitEvents) do
+            local listeners = events[eventname]
+            if listeners then
+              listeners[id] = nil
+              if not next(listeners) then events[eventname] = nil end
+            end
+          end
+          if not next(events) then loaded_unit_events[unit] = nil end
         end
       end
       loadedEventsByAura[id] = nil
@@ -1485,6 +1516,7 @@ function GenericTrigger.UnloadDisplays(toUnload)
 
     Private.CancelDelayedTrigger(id);
     Private.UnregisterEveryFrameUpdate(id);
+    if trace then Private.ExitTraceEnd(trace) end
   end
 end
 
@@ -1698,6 +1730,7 @@ function GenericTrigger.LoadDisplays(toLoad, loadEvent, ...)
   -- Restore the outer snapshot for nested scans; later events always get fresh frames.
   local previousCDMBatch = BeginCDMBatch()
   for id in pairs(toLoad) do
+    local trace = Private.exitTraceActive and Private.ExitTraceBegin("register triggers", id)
     local register_for_frame_updates = false;
     if(events[id]) then
       loaded_auras[id] = true;
@@ -1733,6 +1766,8 @@ function GenericTrigger.LoadDisplays(toLoad, loadEvent, ...)
     else
       Private.UnregisterEveryFrameUpdate(id);
     end
+    Private.ActivatePreviewCooldownWatches(id)
+    if trace then Private.ExitTraceEnd(trace) end
   end
 
   for event in pairs(eventsToRegister) do
@@ -1756,7 +1791,9 @@ function GenericTrigger.LoadDisplays(toLoad, loadEvent, ...)
   end
 
   for id in pairs(toLoad) do
+    local trace = Private.exitTraceActive and Private.ExitTraceBegin("initial trigger scan", id)
     GenericTrigger.ScanWithFakeEvent(id);
+    if trace then Private.ExitTraceEnd(trace) end
   end
 
   -- Replay events that lead to loading, if we weren't already registered for them
@@ -1786,6 +1823,7 @@ function GenericTrigger.LoadDisplays(toLoad, loadEvent, ...)
     for id in pairs(toLoad) do
       local owedList = paced.owed[id]
       if owedList then
+        local trace = Private.exitTraceActive and Private.ExitTraceBegin("replay deferred events", id)
         paced.owed[id] = nil
         for _, owed in ipairs(owedList) do
           local event, unit = owed[1], owed[2]
@@ -1808,6 +1846,7 @@ function GenericTrigger.LoadDisplays(toLoad, loadEvent, ...)
             end
           end
         end
+        if trace then Private.ExitTraceEnd(trace) end
       end
     end
   end
@@ -2298,10 +2337,22 @@ do
   -- the Mage UI), which costs more than the unconditional refresh it replaces.
   local GCD_REFERENCE_SPELL = 61304
 
+  -- Only use this around a whole dispatch, timer or batch, never for each
+  -- watched spell in a loop. These callers do not consume a return value.
+  local function RunCooldownWork(kind, callback, ...)
+    local timing = Private.cooldownHitchTiming
+    if not timing then return callback(...) end
+    local started, accounted = timing.Begin()
+    callback(...)
+    timing.Finish(kind, started, accounted)
+  end
+
+  local ReadNamedSpellCooldown
+
   local function CheckGCD(deferEvent)
     if C_Secrets.ShouldSpellCooldownBeSecret(GCD_REFERENCE_SPELL) then
       if deferEvent then return "GCD_UPDATE" end
-      if not WeakAuras.IsPaused() then Private.ScanEvents("GCD_UPDATE") end
+      if not WeakAuras.IsPaused() then RunCooldownWork("gcd", Private.ScanEvents, "GCD_UPDATE") end
       return
     end
     local event;
@@ -2319,7 +2370,7 @@ do
     -- A secret timer cannot be compared or scheduled: treat it like a restricted one.
     if hasanysecretvalues(startTime, duration, modRate) then
       if deferEvent then return "GCD_UPDATE" end
-      if not WeakAuras.IsPaused() then Private.ScanEvents("GCD_UPDATE") end
+      if not WeakAuras.IsPaused() then RunCooldownWork("gcd", Private.ScanEvents, "GCD_UPDATE") end
       return
     end
     if(duration and duration > 0) then
@@ -2345,7 +2396,7 @@ do
     -- Cooldown batches publish GCD changes after their per-spell caches are fresh.
     if deferEvent then return event end
     if(event and not WeakAuras.IsPaused()) then
-      Private.ScanEvents(event);
+      RunCooldownWork("gcd", Private.ScanEvents, event)
     end
   end
 
@@ -2360,9 +2411,9 @@ do
       -- returns, which re-ran every "Show GCD" icon on each expiry timer.
       local gcdEvent = CheckGCD(true)
       if gcdEvent and gcdEvent ~= "GCD_UPDATE" and not WeakAuras.IsPaused() then
-        Private.ScanEvents(gcdEvent)
+        RunCooldownWork("gcd", Private.ScanEvents, gcdEvent)
       end
-      Private.CheckSpellCooldown(id, GetRuneDuration())
+      RunCooldownWork("spells", Private.CheckSpellCooldown, id, GetRuneDuration())
     end,
     Schedule = function(self, expirationTime, id)
       if (not self.expirationTime[id] or expirationTime < self.expirationTime[id]) and expirationTime > 0 then
@@ -2392,11 +2443,12 @@ do
     return 0, 0, nil, nil, 1.0
   end
 
-  local function HandleSpell(self, id, startTime, duration, modRate, paused)
+  local function HandleSpell(self, id, restricted, startTime, duration, modRate, paused)
     local changed = false
     local nowReady = false
-    if C_Secrets.ShouldSpellCooldownBeSecret(id) then
-      local isReady = WeakAuras.IsSpellReady(id)
+    if restricted then
+      local cooldown = Private.GetSpellCooldownData(id, "cooldown", nil, nil, nil, true)
+      local isReady = cooldown and cooldown.ready
       changed = self.readyState[id] ~= isReady
       self.readyState[id] = isReady
       return changed, isReady
@@ -2404,6 +2456,12 @@ do
       self.readyState[id] = nil
     end
 
+    -- An already-settled ready timer has no expiry to schedule or change to announce.
+    if startTime == 0 and duration == 0 and not paused
+      and self.expirationTime[id] == 0 and self.duration[id] == 0
+      and self.readyTime[id] and not self.remainingTime[id] and self.modRate[id] == modRate then
+      return false, false
+    end
     local time = GetTime()
     if self.expirationTime[id] and self.expirationTime[id] <= time and self.expirationTime[id] ~= 0 then
       self.readyTime[id] = self.expirationTime[id]
@@ -2502,7 +2560,7 @@ do
   ---@field modRate table<number, number>
   ---@field handles table<number, any>
   ---@field readyState table<number, boolean>
-  ---@field HandleSpell fun(self: SpellCDHandler, id: number, startTime: number?, duration: number?, modRate: number?, paused: boolean?)
+  ---@field HandleSpell fun(self: SpellCDHandler, id: number, restricted: boolean, startTime: number?, duration: number?, modRate: number?, paused: boolean?)
   ---@field FetchSpellCooldown fun(self: SpellCDHandler, id: number): number, number, boolean, number, number
   local function CreateSpellCDHandler()
     local cd = {
@@ -2523,8 +2581,6 @@ do
   local secretPoller = CreateFrame("Frame")
   secretPoller:Hide()
   local SECRET_POLL_INTERVAL = 0.1
-  local secretScratch = {}
-  local chargesScratch = {}
   local SECRET_MIN_COOLDOWN = 1.6
   local function IsWandOnlyTimer(spellID, startTime)
     if not Private.IsWandHeldSpell(spellID) then return false end
@@ -2537,13 +2593,21 @@ do
     self.elapsed = self.elapsed + elapsed
     if self.elapsed < SECRET_POLL_INTERVAL then return end
     self.elapsed = 0
+    local timing = Private.cooldownHitchTiming
+    local started, accounted
+    if timing then started, accounted = timing.Begin() end
     Private.StartProfileSystem("spell cooldown poll")
     SpellDetails.quietSecretCheck = true
     for id in pairs(secretPolled) do
       if SpellDetails.data[id] then
-        local info = C_Spell.GetSpellCooldown(id)
-        local active = info and info.isActive
-        if not info or issecretvalue(active) or active ~= true or Private.GetSpellCooldownGCDFlag(id) == true then
+        -- A known GCD already requires the full check, regardless of the live active flag.
+        local needsCheck = Private.GetSpellCooldownGCDFlag(id) == true
+        if not needsCheck then
+          local info = C_Spell.GetSpellCooldown(id)
+          local active = info and info.isActive
+          needsCheck = not info or issecretvalue(active) or active ~= true
+        end
+        if needsCheck then
           SpellDetails:CheckSpellCooldown(id)
         end
       else
@@ -2553,6 +2617,7 @@ do
     SpellDetails.quietSecretCheck = nil
     Private.StopProfileSystem("spell cooldown poll")
     if not next(secretPolled) then self:Hide() end
+    if timing then timing.Finish("spells", started, accounted) end
   end)
 
   --- @class PerSpellDetails
@@ -2645,15 +2710,16 @@ do
       spellDetail.charges = charges
       spellDetail.chargesMax = maxCharges
       spellDetail.count = spellCount
-      self.spellCds:HandleSpell(effectiveSpellId, startTime, duration, unifiedModRate, paused)
+      local restricted = C_Secrets.ShouldSpellCooldownBeSecret(effectiveSpellId)
+      self.spellCds:HandleSpell(effectiveSpellId, restricted, startTime, duration, unifiedModRate, paused)
       if not unifiedCooldownBecauseRune then
-        self.spellCdsRune:HandleSpell(effectiveSpellId, startTime, duration, unifiedModRate, paused)
+        self.spellCdsRune:HandleSpell(effectiveSpellId, restricted, startTime, duration, unifiedModRate, paused)
       end
-      self.spellCdsOnlyCooldown:HandleSpell(effectiveSpellId, startTimeCooldown, durationCooldown, modRate, paused)
+      self.spellCdsOnlyCooldown:HandleSpell(effectiveSpellId, restricted, startTimeCooldown, durationCooldown, modRate, paused)
       if not cooldownBecauseRune then
-        self.spellCdsOnlyCooldownRune:HandleSpell(effectiveSpellId, startTimeCooldown, durationCooldown, modRate, paused)
+        self.spellCdsOnlyCooldownRune:HandleSpell(effectiveSpellId, restricted, startTimeCooldown, durationCooldown, modRate, paused)
       end
-      self.spellCdsCharges:HandleSpell(effectiveSpellId, startTimeCharges, durationCharges, modRateCharges, paused)
+      self.spellCdsCharges:HandleSpell(effectiveSpellId, restricted, startTimeCharges, durationCharges, modRateCharges, paused)
     end,
 
     -- Actual api
@@ -2706,7 +2772,7 @@ do
 
                 -- We only send events for the userSpellId, since only those get remapped
                 Private.ScanEventsByID("SPELL_COOLDOWN_CHANGED", userSpellId, newEffectiveSpellId)
-                if nowReady then
+                if nowReady and not (Private.testSpellCooldown and Private.testSpellCooldown.id == newEffectiveSpellId) then
                   Private.ScanEventsByID("SPELL_COOLDOWN_READY", userSpellId, newEffectiveSpellId)
                 end
                 if chargesChanged ~= 0 then
@@ -2782,28 +2848,44 @@ do
       return true
     end,
 
-    CheckSpellCooldown = function(self, effectiveSpellId, runeDuration)
+    CheckSpellCooldown = function(self, effectiveSpellId, runeDuration, namedEvent)
       if C_Secrets.ShouldSpellCooldownBeSecret(effectiveSpellId) then
         local detail = self.data[effectiveSpellId]
-        local cooldown = Private.GetSpellCooldownData(effectiveSpellId, "cooldown", nil, nil, secretScratch)
-        if not detail or not cooldown then return end
+        -- Real readiness keeps advancing even when the displayed timer is a test.
+        local cooldown = Private.GetSpellCooldownData(effectiveSpellId, "cooldown", nil, nil, nil, true)
+        if not detail then return end
+        if not cooldown then
+          if not detail.cooldownDataMissing and not WeakAuras.IsPaused() then
+            detail.cooldownDataMissing = true
+            self:SendEventsForSpell(effectiveSpellId, "FA_SPELL_COOLDOWN_DATA_UPDATE", effectiveSpellId)
+          end
+          return
+        end
         local ready, charges, maxCharges, count = cooldown.ready, cooldown.charges, cooldown.maxCharges, cooldown.count
         local now = GetTime()
         -- True when the spell only counts as not ready because a global
         -- cooldown just started (the guard below), not because of a cooldown
         -- of its own.
-        local gcdGuard = false
-        if ready == true then
+        local gcdGuardSince
+        -- A publicly empty filtered timer ends a previously observed spell
+        -- cooldown even when a new global cooldown is hiding the transition.
+        if ready == true and not (detail.ready == false and detail.notReadyOwn
+          and cooldown.gcdOnly and not cooldown.wandLockout) then
           local onGCD, since = Private.GetSpellCooldownGCDFlag(effectiveSpellId)
           -- ForeverAuras (dev.104): this frame's cached read of the spell, not a second client query
           local info = onGCD == true and since and now - since < SECRET_MIN_COOLDOWN and Private.GetCachedSpellCooldownInfo(effectiveSpellId)
-          if info and info.isActive == true then ready = false; gcdGuard = true end
+          if info and info.isActive == true then ready, gcdGuardSince = false, since end
         end
-        for _, handler in ipairs(self.cdHandlers) do
-          if handler.expirationTime[effectiveSpellId] then
-            handler.expirationTime[effectiveSpellId] = 0
-            handler.duration[effectiveSpellId] = 0
+        -- Numeric histories can only change on the public path. Clear them
+        -- once on entering restricted tracking, before notifying any listener.
+        if not detail.numericCooldownsCleared then
+          for _, handler in ipairs(self.cdHandlers) do
+            if handler.expirationTime[effectiveSpellId] then
+              handler.expirationTime[effectiveSpellId] = 0
+              handler.duration[effectiveSpellId] = 0
+            end
           end
+          detail.numericCooldownsCleared = true
         end
         local wandOnly = false
         if detail.notReadyWand then
@@ -2825,12 +2907,21 @@ do
           if detail.ready ~= false or not detail.notReadySince then
             detail.notReadySince = now
             detail.notReadyWand = Private.IsWandHeldSpell(effectiveSpellId) or nil
-            detail.notReadyGCD = gcdGuard or nil
-          elseif not gcdGuard then
+            detail.notReadyGCD = gcdGuardSince and true or nil
+            detail.notReadyOwn = nil
+          elseif detail.notReadyGCD and gcdGuardSince and gcdGuardSince > detail.notReadySince then
+            -- A new GCD began during a GCD-only stretch. Keep a real spell
+            -- cooldown's start intact once the tracker has observed one.
+            detail.notReadySince = gcdGuardSince
+          elseif not gcdGuardSince then
             -- A cooldown of its own was seen during this stretch.
             detail.notReadyGCD = nil
           end
+          if cooldown.conditionOnCooldown == true and not cooldown.paused and not cooldown.wandLockout then
+            detail.notReadyOwn = true
+          end
         else
+          detail.notReadyOwn = nil
           detail.notReadySince, detail.notReadyWand, detail.notReadyGCD = nil, nil, nil
           if ready == true then detail.lastReadyAt = now end
         end
@@ -2839,8 +2930,11 @@ do
             and (detail.charges ~= charges or detail.chargesMax ~= maxCharges or detail.count ~= count))
         detail.ready = ready
         if ready ~= true then
-          secretPolled[effectiveSpellId] = true
-          secretPoller:Show()
+          if not secretPolled[effectiveSpellId] then
+            local wasEmpty = not next(secretPolled)
+            secretPolled[effectiveSpellId] = true
+            if wasEmpty then secretPoller:Show() end
+          end
         else
           secretPolled[effectiveSpellId] = nil
         end
@@ -2856,21 +2950,30 @@ do
         -- which the client reports in a later event with no readable change
         -- (an instant such as Thunder Clap stayed drawn as ready until combat
         -- ended). Quiet checks (usability batches, the poller) stay quiet.
-        if (stateChanged or (ready ~= true and not self.quietSecretCheck)) and not WeakAuras.IsPaused() then
-          self:SendEventsForSpell(effectiveSpellId, "SPELL_COOLDOWN_CHANGED", effectiveSpellId)
+        local announceChange = stateChanged or (ready ~= true and not self.quietSecretCheck)
+        if (announceChange or detail.cooldownDataMissing) and not WeakAuras.IsPaused() then
+          if detail.cooldownDataMissing then detail.cooldownDataMissing = nil end
+          if announceChange then
+            self:SendEventsForSpell(effectiveSpellId, "SPELL_COOLDOWN_CHANGED", effectiveSpellId)
+          else
+            -- The same ready/count state can now supply a duration object again.
+            self:SendEventsForSpell(effectiveSpellId, "FA_SPELL_COOLDOWN_DATA_UPDATE", effectiveSpellId)
+          end
         end
         return
       end
       secretPolled[effectiveSpellId] = nil
+      local readCooldown = namedEvent and ReadNamedSpellCooldown or WeakAuras.GetSpellCooldownUnified
       local charges, maxCharges, startTime, duration, unifiedCooldownBecauseRune,
         startTimeCooldown, durationCooldown, cooldownBecauseRune, startTimeCharges, durationCharges,
         spellCount, unifiedModRate, modRate, modRateCharges, paused
-        = WeakAuras.GetSpellCooldownUnified(effectiveSpellId, runeDuration);
+        = readCooldown(effectiveSpellId, runeDuration);
 
       local time = GetTime();
 
       local spellDetail = self.data[effectiveSpellId]
       spellDetail.ready = nil
+      spellDetail.numericCooldownsCleared = nil
       if not hasanysecretvalues(startTime, duration) and (duration == 0 or startTime == 0) then
         spellDetail.lastReadyAt = time
       end
@@ -2895,16 +2998,19 @@ do
 
       local endedWandOnly = spellDetail.wandOnlyCooldown
       local changed = false
-      changed = self.spellCds:HandleSpell(effectiveSpellId, startTime, duration, unifiedModRate, paused) or changed
+      -- These numeric histories are updated together, before announcing any change.
+      -- Read the permission once after the public cooldown helper returns.
+      local restricted = C_Secrets.ShouldSpellCooldownBeSecret(effectiveSpellId)
+      changed = self.spellCds:HandleSpell(effectiveSpellId, restricted, startTime, duration, unifiedModRate, paused) or changed
       if not unifiedCooldownBecauseRune then
-        changed = self.spellCdsRune:HandleSpell(effectiveSpellId, startTime, duration, unifiedModRate, paused) or changed
+        changed = self.spellCdsRune:HandleSpell(effectiveSpellId, restricted, startTime, duration, unifiedModRate, paused) or changed
       end
-      local cdChanged, nowReady = self.spellCdsOnlyCooldown:HandleSpell(effectiveSpellId, startTimeCooldown, durationCooldown, modRate, paused)
+      local cdChanged, nowReady = self.spellCdsOnlyCooldown:HandleSpell(effectiveSpellId, restricted, startTimeCooldown, durationCooldown, modRate, paused)
       changed = cdChanged or changed
       if not cooldownBecauseRune then
-        changed = self.spellCdsOnlyCooldownRune:HandleSpell(effectiveSpellId, startTimeCooldown, durationCooldown, modRate, paused) or changed
+        changed = self.spellCdsOnlyCooldownRune:HandleSpell(effectiveSpellId, restricted, startTimeCooldown, durationCooldown, modRate, paused) or changed
       end
-      local chargeChanged = self.spellCdsCharges:HandleSpell(effectiveSpellId, startTimeCharges, durationCharges, modRateCharges)
+      local chargeChanged = self.spellCdsCharges:HandleSpell(effectiveSpellId, restricted, startTimeCharges, durationCharges, modRateCharges)
       changed = chargeChanged or changed
       local wandOnly = durationCooldown > 0 and IsWandOnlyTimer(effectiveSpellId, startTimeCooldown)
       spellDetail.wandOnlyCooldown = wandOnly or nil
@@ -2919,8 +3025,13 @@ do
           self:SendEventsForSpell(effectiveSpellId, "SPELL_COOLDOWN_READY", effectiveSpellId)
         end
 
+        local recovered = spellDetail.cooldownDataMissing
+        if recovered then spellDetail.cooldownDataMissing = nil end
         if changed or chargesChanged then
           self:SendEventsForSpell(effectiveSpellId, "SPELL_COOLDOWN_CHANGED", effectiveSpellId)
+        elseif recovered then
+          -- The first public observation may also restore the ordinary display.
+          self:SendEventsForSpell(effectiveSpellId, "FA_SPELL_COOLDOWN_DATA_UPDATE", effectiveSpellId)
         end
 
         if (chargesDifference ~= 0 ) then
@@ -2963,6 +3074,12 @@ do
     end,
 
     SendEventsForSpell = function(self, effectiveSpellId, event, ...)
+      if event == "SPELL_COOLDOWN_READY" and Private.testSpellCooldown and Private.testSpellCooldown.id == effectiveSpellId then
+        return
+      end
+      local timing = Private.cooldownHitchTiming
+      local started, accounted
+      if timing then started, accounted = timing.Begin() end
       local watchedSpells = self.data[effectiveSpellId] and self.data[effectiveSpellId].watched
       -- ForeverAuras (1.3.6-dev.18, Astra's allocation question): the triggers' reaction to a
       -- cooldown change, timed and measured apart from the checks themselves inside
@@ -2977,12 +3094,13 @@ do
         end
       end
       Private.StopProfileSystem("generictrigger cd tracking: trigger events")
+      if timing then timing.Finish("listeners", started, accounted) end
     end,
 
     GetSpellCharges = function(self, effectiveSpellId, ignoreSpellKnown)
       if C_Secrets.ShouldSpellCooldownBeSecret(effectiveSpellId) then
         if not ignoreSpellKnown and not WeakAuras.IsSpellKnownIncludingPet(effectiveSpellId) then return end
-        local cooldown = Private.GetSpellCooldownData(effectiveSpellId, nil, nil, nil, chargesScratch)
+        local cooldown = Private.GetSpellCooldownData(effectiveSpellId, nil, nil, nil, nil, true)
         if cooldown then return cooldown.charges, cooldown.maxCharges, cooldown.count end
         return
       end
@@ -2997,7 +3115,11 @@ do
       return spellDetail.charges, spellDetail.chargesMax, spellDetail.count, spellDetail.chargeGainTime, spellDetail.chargeLostTime
     end,
 
-    GetSpellCooldown = function(self, effectiveSpellId, ignoreRuneCD, showgcd, ignoreSpellKnown, track)
+    GetSpellCooldown = function(self, effectiveSpellId, ignoreRuneCD, showgcd, ignoreSpellKnown, track, freshGeneration)
+      local test = Private.testSpellCooldown
+      if test and test.id == effectiveSpellId and track ~= "charges" then
+        return test.start, test.seconds, false, nil, 1, false, true
+      end
       if C_Secrets.ShouldSpellCooldownBeSecret(effectiveSpellId) then return end
       if (not (self.data[effectiveSpellId] and self.data[effectiveSpellId].known) and not ignoreSpellKnown) then
         return;
@@ -3024,8 +3146,9 @@ do
       if (showgcd) then
         -- An explicitly requested GCD can use this spell's public timer when the
         -- shared GCD clock is unavailable. Do not replace a longer charge recharge.
-        if Private.IsSpellCooldownGCD(effectiveSpellId) == true then
-          local info = C_Spell.GetSpellCooldown(effectiveSpellId)
+        local onGCD, info = Private.IsSpellCooldownGCD(effectiveSpellId, freshGeneration)
+        if onGCD == true then
+          info = info or C_Spell.GetSpellCooldown(effectiveSpellId)
           if info and not hasanysecretvalues(info.startTime, info.duration, info.modRate)
              and info.startTime + info.duration > startTime + duration then
             gcdCooldown = startTime == 0
@@ -3047,6 +3170,88 @@ do
   }
   SpellDetails.cdHandlers = {SpellDetails.spellCds, SpellDetails.spellCdsRune, SpellDetails.spellCdsOnlyCooldown,
     SpellDetails.spellCdsOnlyCooldownRune, SpellDetails.spellCdsCharges}
+
+  local function NotifyTestCooldown(id, event)
+    SpellDetails:SendEventsForSpell(id, event, id)
+  end
+
+  local function SyncRealCooldown(id)
+    Private.InvalidateSpellCooldownCache()
+    -- Settle a watched real spell while its ready notification is still masked.
+    -- This also restores numeric histories if the game and test ended together.
+    if SpellDetails.data[id] then
+      SpellDetails:CheckSpellCooldown(id, GetRuneDuration())
+    end
+  end
+
+  local function ReadyAfterTest(id)
+    -- Custom listeners need not watch the ID. An uncached read also avoids
+    -- keeping a cache entry for every spell someone tries at the command line.
+    local info = C_Spell.GetSpellCooldown(id)
+    if info then
+      if issecretvalue(info.isEnabled) or info.isEnabled ~= true then return false end
+      if not issecretvalue(info.isActive) and info.isActive == false then return true end
+    elseif WeakAuras.IsSpellKnownIncludingPet(id) then
+      return false
+    end
+    local duration = C_Spell.GetSpellCooldownDuration(id, true)
+    if not duration then return info == nil end
+    local empty = duration:IsZero()
+    return not issecretvalue(empty) and empty == true
+  end
+
+  local function EndTestCooldown(test, expired)
+    if Private.testSpellCooldown ~= test then return end
+    if not expired then test.timer:Cancel() end
+    SyncRealCooldown(test.id)
+    if Private.testSpellCooldown ~= test then return end
+    Private.testSpellCooldown = nil
+    if expired then
+      print(("Cooldown test ended for spell %d."):format(test.id))
+      if ReadyAfterTest(test.id) then NotifyTestCooldown(test.id, "SPELL_COOLDOWN_READY") end
+    end
+    NotifyTestCooldown(test.id, "SPELL_COOLDOWN_CHANGED")
+    Private.ScanEvents("FA_CDM_SPELL_COOLDOWN_TEST", test.id)
+  end
+
+  function Private.StartTestSpellCooldown(id, seconds)
+    local start = GetTime()
+    if not (C_DurationUtil and C_DurationUtil.CreateDuration) then return false end
+    local ok, duration = pcall(C_DurationUtil.CreateDuration)
+    if not ok or not duration or not pcall(duration.SetTimeFromStart, duration, start, seconds, 1) then return false end
+    local test = {id = id, start = start, seconds = seconds, data = {
+      testCooldown = true, cooldown = duration, duration = duration, textDuration = duration,
+      conditionDuration = duration, conditionOnCooldown = true, onCooldown = true,
+      ready = false, paused = false, gcdOnly = false,
+    }}
+    local scheduled, handle = pcall(C_Timer.NewTimer, seconds, function() EndTestCooldown(test, true) end)
+    if not scheduled or not handle then return false end
+    test.timer = handle
+    local previous = Private.testSpellCooldown
+    if previous then
+      if previous.id ~= id then SyncRealCooldown(previous.id) end
+      if Private.testSpellCooldown ~= previous then
+        handle:Cancel()
+        return false
+      end
+      previous.timer:Cancel()
+    end
+    Private.testSpellCooldown = test
+    if previous and previous.id ~= id then NotifyTestCooldown(previous.id, "SPELL_COOLDOWN_CHANGED") end
+    if Private.testSpellCooldown == test then
+      NotifyTestCooldown(id, "SPELL_COOLDOWN_CHANGED")
+      Private.ScanEvents("FA_CDM_SPELL_COOLDOWN_TEST", id, previous and previous.id)
+    end
+    return true
+  end
+
+  function Private.ClearTestSpellCooldown()
+    local test = Private.testSpellCooldown
+    if not test then return false end
+    EndTestCooldown(test, false)
+    return true
+  end
+
   function SpellDetails:CheckSecretCooldownsOnGCD(except)
     for id in pairs(secretPolled) do
       if id ~= except and self.data[id] and Private.GetSpellCooldownGCDFlag(id) == true then
@@ -3112,15 +3317,29 @@ do
       -- Cooldown state reported by this event supersedes anything read earlier in the frame.
       if type(event) == "string" and Private.InvalidateSpellCooldownCache then Private.InvalidateSpellCooldownCache() end
       if event == "SPELL_UPDATE_USABLE" and C_Secrets.ShouldSpellCooldownBeSecret(61304) then return end
+      local eventSpellId
       if event == "SPELL_UPDATE_COOLDOWN" then
-        -- Several events in one frame read the same cooldowns: once is enough.
+        local timing = Private.cooldownHitchTiming
+        local started, accounted
+        if timing then started, accounted = timing.Begin() end
+        local spellId, baseSpellId = ...
+        if not issecretvalue(spellId) and type(spellId) == "number" then eventSpellId = spellId end
+        -- Read all watched spells once per frame. A later event for a particular
+        -- spell may carry newer GCD evidence, valid only during that event.
         local now = GetTime()
         if cdReadyFrame.gcdFlagsAt ~= now then
           cdReadyFrame.gcdFlagsAt = now
           for id in pairs(SpellDetails.data) do
             Private.UpdateSpellCooldownGCD(id)
           end
+        elseif eventSpellId then
+          if SpellDetails.data[eventSpellId] then Private.UpdateSpellCooldownGCD(eventSpellId) end
+          if not issecretvalue(baseSpellId) and type(baseSpellId) == "number"
+            and baseSpellId ~= eventSpellId and SpellDetails.data[baseSpellId] then
+            Private.UpdateSpellCooldownGCD(baseSpellId)
+          end
         end
+        if timing then timing.Finish("flags", started, accounted) end
       elseif event == "PLAYER_LEAVING_WORLD" then
         Private.ClearSpellCooldownGCD()
       end
@@ -3151,7 +3370,7 @@ do
         if mark_PLAYER_ENTERING_WORLD then
           SpellDetails:CheckSpellKnown()
           Private.CheckCooldownReady()
-          Private.CheckItemSlotCooldowns()
+          RunCooldownWork("items", Private.CheckItemSlotCooldowns)
           mark_PLAYER_ENTERING_WORLD = nil
           mark_ACTIONBAR_UPDATE_COOLDOWN = nil
           markQuiet = nil
@@ -3187,11 +3406,7 @@ do
       then
         local spellId = nil
         if event == "SPELL_UPDATE_COOLDOWN" then
-          local arg1 = ...
-          if arg1 and type(arg1) == "number" then
-            spellId = arg1
-
-          end
+          spellId = eventSpellId
           mark_ACTIONBAR_UPDATE_COOLDOWN = nil
         end
         if spellId and not SpellDetails.data[spellId] then spellId = nil end
@@ -3214,10 +3429,13 @@ do
           return
         end
         SpellDetails.quietSecretCheck = quiet or nil
-        Private.CheckCooldownReady(spellId)
+        -- Rune checks can publish an event before the named spell is checked. A listener
+        -- may then see newer data, so that path keeps its independent public read.
+        local namedEvent = spellId and not next(runes)
+        Private.CheckCooldownReady(spellId, nil, nil, nil, namedEvent)
         if spellId then
           SpellDetails.quietSecretCheck = true
-          SpellDetails:CheckSecretCooldownsOnGCD(spellId)
+          RunCooldownWork("spells", SpellDetails.CheckSecretCooldownsOnGCD, SpellDetails, spellId)
           -- Spells sharing its cooldown (Earth and Flame Shock) get no event of
           -- their own: check every spell once, on the next frame.
           mark_ACTIONBAR_UPDATE_COOLDOWN = true
@@ -3245,12 +3463,12 @@ do
             gcdSpellName = name;
             gcdSpellIcon = icon;
             if not WeakAuras.IsPaused() then
-              Private.ScanEvents("GCD_UPDATE")
+              RunCooldownWork("gcd", Private.ScanEvents, "GCD_UPDATE")
             end
           end
         end
       elseif(event == "UNIT_INVENTORY_CHANGED" or event == "BAG_UPDATE_DELAYED" or event == "PLAYER_EQUIPMENT_CHANGED") then
-        Private.CheckItemSlotCooldowns();
+        RunCooldownWork("items", Private.CheckItemSlotCooldowns)
       end
       Private.StopProfileSystem("generictrigger cd tracking");
       if mark_PLAYER_ENTERING_WORLD == nil and mark_ACTIONBAR_UPDATE_COOLDOWN == nil then
@@ -3403,8 +3621,11 @@ do
   ---@return number? readyTime
   ---@return number? modRate
   ---@return boolean? paused
-  function WeakAuras.GetSpellCooldown(id, ignoreRuneCD, showgcd, ignoreSpellKnown, track)
-    return SpellDetails:GetSpellCooldown(id, ignoreRuneCD, showgcd, ignoreSpellKnown, track)
+  function WeakAuras.GetSpellCooldown(id, ignoreRuneCD, showgcd, ignoreSpellKnown, track, marker, freshGeneration)
+    if type(marker) ~= "function" or issecretvalue(marker) or marker ~= Private.ExecEnv.spellCooldownReadMarker then
+      freshGeneration = nil
+    end
+    return SpellDetails:GetSpellCooldown(id, ignoreRuneCD, showgcd, ignoreSpellKnown, track, freshGeneration)
   end
 
   ---@param id string
@@ -3575,7 +3796,7 @@ do
 
   ---@param id string
   ---@param runeDuration? number
-  function WeakAuras.GetSpellCooldownUnified(id, runeDuration)
+  local function ReadSpellCooldownUnified(id, runeDuration, eventInfo)
     local startTimeCooldown, durationCooldown, enabled, modRate
     if GetSpellCooldown then
       startTimeCooldown, durationCooldown, enabled, modRate = GetSpellCooldown(id)
@@ -3583,7 +3804,7 @@ do
         enabled = enabled == 1 and true or false
       end
     else
-      local spellCooldownInfo = C_Spell.GetSpellCooldown(id);
+      local spellCooldownInfo = eventInfo or C_Spell.GetSpellCooldown(id)
       if spellCooldownInfo then
         startTimeCooldown = spellCooldownInfo.startTime
         durationCooldown = spellCooldownInfo.duration
@@ -3614,7 +3835,11 @@ do
       -- readable. Use Blizzard's public flag before caching the spell cooldown;
       -- otherwise Show GCD is effectively forced on when timer equality cannot work.
       -- Charge recharge times stay intact and continue through the normal selection.
-      if enabled and Private.IsSpellCooldownGCD(id) == true then
+      -- A public zero/zero timer is already in its GCD-free form. Protected
+      -- fields take the same filtered-duration branch as before.
+      local canClearTimer = hasanysecretvalues(startTimeCooldown, durationCooldown)
+        or startTimeCooldown ~= 0 or durationCooldown ~= 0
+      if enabled and canClearTimer and Private.IsSpellCooldownGCD(id) == true then
         startTimeCooldown, durationCooldown = 0, 0
         startTime, duration = 0, 0
       elseif enabled and durationCooldown > 0 and Private.IsWandHeldSpell and Private.IsWandHeldSpell(id) then
@@ -3694,24 +3919,37 @@ do
            count, unifiedModRate, modRate, modRateCharges, disabled
   end
 
+  function WeakAuras.GetSpellCooldownUnified(id, runeDuration)
+    return ReadSpellCooldownUnified(id, runeDuration)
+  end
+
+  local publicCooldownReader = WeakAuras.GetSpellCooldownUnified
+  function ReadNamedSpellCooldown(id, runeDuration)
+    -- Custom hooks and the legacy tuple API keep their public entry point.
+    if WeakAuras.GetSpellCooldownUnified ~= publicCooldownReader or GetSpellCooldown then
+      return WeakAuras.GetSpellCooldownUnified(id, runeDuration)
+    end
+    return ReadSpellCooldownUnified(id, runeDuration, Private.NamedEventCooldownInfo(id))
+  end
+
   ---@type fun(id): boolean|nil
-  local queryScratch = {}
   function WeakAuras.IsSpellReady(id)
-    local cooldown = Private.GetSpellCooldownData(id, "cooldown", nil, nil, queryScratch)
+    local cooldown = Private.GetSpellCooldownData(id, "cooldown")
     return cooldown and cooldown.ready
   end
 
   function WeakAuras.GetSpellCooldownDuration(id, track)
-    local cooldown = Private.GetSpellCooldownData(id, track, true, nil, queryScratch)
+    local cooldown = Private.GetSpellCooldownData(id, track, true)
     return cooldown and cooldown.duration
   end
 
   function WeakAuras.GetSpellCooldownDurationNoGCD(id, track)
-    local cooldown = Private.GetSpellCooldownData(id, track, false, nil, queryScratch)
+    local cooldown = Private.GetSpellCooldownData(id, track, false)
     return cooldown and cooldown.duration
   end
 
   function WeakAuras.IsSpellReadyFromDuration(id)
+    if Private.testSpellCooldown and Private.testSpellCooldown.id == id then return false end
     local durationObj = C_Spell.GetSpellCooldownDuration(id, true)
     if not durationObj then
       return nil
@@ -3798,10 +4036,6 @@ do
   ---@type fun()
   function Private.CheckItemSlotCooldowns()
     for id, itemId in pairs(itemSlots) do
-      if itemId == true then
-        itemId = GetInventoryItemID("player", id);
-        itemSlots[id] = itemId or true;
-      end
       local startTime, duration, enable = GetInventoryItemCooldown("player", id);
       itemSlotsEnable[id] = enable;
       startTime = startTime or 0;
@@ -3848,11 +4082,16 @@ do
       end
 
       local newItemId = GetInventoryItemID("player", id);
-      if (itemId ~= newItemId) then
-        if not WeakAuras.IsPaused() then
-          Private.ScanEventsByID("ITEM_SLOT_COOLDOWN_ITEM_CHANGED", id)
+      if not issecretvalue(newItemId) then
+        newItemId = newItemId or 0
+        if itemId ~= newItemId then
+          itemSlots[id] = newItemId
+          -- Initial registration can precede inventory availability. The first
+          -- observation establishes its baseline; later equipment changes notify.
+          if itemId ~= true and not WeakAuras.IsPaused() then
+            Private.ScanEventsByID("ITEM_SLOT_COOLDOWN_ITEM_CHANGED", id)
+          end
         end
-        itemSlots[id] = newItemId or 0;
       end
     end
   end
@@ -3860,26 +4099,39 @@ do
   -- A GCD event found by a budgeted pass that did not finish; sent when it does.
   local pendingGcdEvent
   ---@type fun(spell: number|string?, skipItems: boolean?, budget: number?): boolean
-  function Private.CheckCooldownReady(spell, skipItems, budget, maxSpells)
+  function Private.CheckCooldownReady(spell, skipItems, budget, maxSpells, namedEvent)
+    local timing = Private.cooldownHitchTiming
+    local readyStart, readyAccounted, started, accounted
+    if timing then readyStart, readyAccounted = timing.Begin() end
     -- Refresh the shared clock first, but do not let GCD listeners read the old
     -- per-spell cache and momentarily blank the swipe before this batch completes.
     local gcdEvent = CheckGCD(true);
     local runeDuration = Private.CheckRuneCooldown();
     if spell then
       if SpellDetails.data[spell] then
+        if timing then started, accounted = timing.Begin() end
         Private.HitchCount("cooldown single-check spell")   -- (dev.104) the hitch capture's counters
-        SpellDetails:CheckSpellCooldown(spell, runeDuration)
+        SpellDetails:CheckSpellCooldown(spell, runeDuration, namedEvent)
+        if timing then timing.Finish("spells", started, accounted) end
       end
     else
       -- budget: milliseconds for this frame's share of the spells; the pass
       -- continues on the next call and nothing below runs before it is done.
       if gcdEvent then pendingGcdEvent = gcdEvent end
-      if not SpellDetails:CheckSpellCooldowns(runeDuration, budget, maxSpells) then return false end
+      if timing then started, accounted = timing.Begin() end
+      local complete = SpellDetails:CheckSpellCooldowns(runeDuration, budget, maxSpells)
+      if timing then timing.Finish("spells", started, accounted) end
+      if not complete then
+        if timing then timing.Finish("other", readyStart, readyAccounted) end
+        return false
+      end
       gcdEvent, pendingGcdEvent = pendingGcdEvent, nil
       -- skipItems: the batch held only spell usability events (see HandleEvent).
       if not skipItems then
+        if timing then started, accounted = timing.Begin() end
         Private.CheckItemCooldowns();
         Private.CheckItemSlotCooldowns();
+        if timing then timing.Finish("items", started, accounted) end
       end
     end
     -- Refresh watched GCD timers even when the shared GCD clock emits no event
@@ -3887,7 +4139,12 @@ do
     -- batch of usability events (mana changes) starts no global cooldown, and
     -- waking every icon that shows the GCD for it cost several milliseconds
     -- many times per fight.
-    if not WeakAuras.IsPaused() and (gcdEvent or not skipItems) then Private.ScanEvents(gcdEvent or "GCD_UPDATE") end
+    if not WeakAuras.IsPaused() and (gcdEvent or not skipItems) then
+      if timing then started, accounted = timing.Begin() end
+      Private.ScanEvents(gcdEvent or "GCD_UPDATE")
+      if timing then timing.Finish("gcd", started, accounted) end
+    end
+    if timing then timing.Finish("other", readyStart, readyAccounted) end
     return true
   end
 
@@ -3920,7 +4177,7 @@ do
         if issecretvalue(active) or active ~= true then
           gcdEndPoll:Cancel()
           gcdEndPoll = nil
-          if not WeakAuras.IsPaused() then Private.ScanEvents("FA_GCD_RECHECK") end
+          if not WeakAuras.IsPaused() then RunCooldownWork("gcd", Private.ScanEvents, "FA_GCD_RECHECK") end
         end
       end)
     end
@@ -4029,7 +4286,8 @@ do
     if not id or id == 0 then return end
 
     if not(itemSlots[id]) then
-      itemSlots[id] = GetInventoryItemID("player", id) or true;
+      local itemId = GetInventoryItemID("player", id)
+      itemSlots[id] = issecretvalue(itemId) or itemId or true
       local startTime, duration, enable = GetInventoryItemCooldown("player", id);
       itemSlotsEnable[id] = enable;
       if(duration > 0 and duration > 1.5 and duration ~= WeakAuras.gcdDuration()) then
@@ -4108,6 +4366,8 @@ function WeakAuras.WatchUnitChange(unit)
     ---@class UnitChangeFrame: FrameScriptObject
     watchUnitChange = CreateFrame("Frame");
     watchUnitChange.trackedUnits = {}
+    -- Most displays watch only the player and target. A target is outside the group slot list.
+    watchUnitChange.rosterUnits = {player = true}
     watchUnitChange.unitIdToGUID = {}
     -- Units whose GUID is currently secret (see unitUpdate).
     watchUnitChange.secretGUID = {}
@@ -4182,8 +4442,8 @@ function WeakAuras.WatchUnitChange(unit)
           end
         end
       end
-      -- update data
-      if oldGUID and watchUnitChange.GUIDToUnitIds[oldGUID] then
+      -- A member still in the same slot already has an entry in the reverse lookup.
+      if oldGUID and oldGUID ~= newGUID and watchUnitChange.GUIDToUnitIds[oldGUID] then
         watchUnitChange.GUIDToUnitIds[oldGUID][unitA] = nil
         if next(watchUnitChange.GUIDToUnitIds[oldGUID]) == nil then
           watchUnitChange.GUIDToUnitIds[oldGUID] = nil
@@ -4291,21 +4551,21 @@ function WeakAuras.WatchUnitChange(unit)
         end
       end,
       PLAYER_ROLES_ASSIGNED = function(_, eventsToSend)
-        for unit in pairs(Private.multiUnitUnits.group) do
+        for unit in pairs(watchUnitChange.rosterUnits) do
           handleUnit(unit, eventsToSend, roleUpdate)
         end
       end,
       UNIT_TARGET = function(unit, eventsToSend)
-        handleUnit(unit .. "target", eventsToSend, unitUpdate, reactionInit)
+        handleUnit(unit, eventsToSend, unitUpdate, reactionInit)
       end,
       GROUP_ROSTER_UPDATE = function(_, eventsToSend)
-        for unit in pairs(Private.multiUnitUnits.group) do
+        for unit in pairs(watchUnitChange.rosterUnits) do
           handleUnit(unit, eventsToSend, unitUpdate, reactionInit)
         end
         local inRaid = IsInRaid()
         local inRaidChanged = inRaid ~= watchUnitChange.inRaid
         if inRaidChanged then
-          for unit in pairs(Private.multiUnitUnits.group) do
+          for unit in pairs(watchUnitChange.rosterUnits) do
             if watchUnitChange.trackedUnits[unit] and (watchUnitChange.unitIdToGUID[unit] or watchUnitChange.secretGUID[unit]) then
               eventsToSend["UNIT_CHANGED_" .. unit] = unit
             end
@@ -4316,6 +4576,13 @@ function WeakAuras.WatchUnitChange(unit)
     }
 
     watchUnitChange:SetScript("OnEvent", function(self, event, unit)
+      -- UNIT_TARGET names the unit whose target changed. Only its target token is watched here.
+      if event == "UNIT_TARGET" then
+        unit = unit .. "target"
+        if not self.trackedUnits[unit] then return end
+      end
+      if (event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" or event == "UNIT_FACTION")
+        and not self.trackedUnits[unit] then return end
       Private.StartProfileSystem("generictrigger unit change");
       local eventsToSend = {}
       handleEvent[event](unit, eventsToSend)
@@ -4332,6 +4599,9 @@ function WeakAuras.WatchUnitChange(unit)
   end
   local guid = UnitGUID(unit)
   watchUnitChange.trackedUnits[unit] = true
+  if unit ~= "player" and Private.multiUnitUnits.group[unit] then
+    watchUnitChange.rosterUnits = Private.multiUnitUnits.group
+  end
   -- A secret GUID is not kept: later comparisons with it would stop every
   -- change report for this unit (see unitUpdate).
   local knownGUID = WeakAuras.UnitExistsFixed(unit) and UnitGUID(unit)
@@ -4418,7 +4688,12 @@ function Private.WatchStagger()
 end
 
 function Private.ExecEnv.CheckTotemName(totemName, triggerTotemName, triggerTotemPattern, triggerTotemOperator)
-  if not totemName or totemName == "" then
+  if totemName == nil then
+    -- A slot may report its spell ID while its summoned name is unavailable.
+    -- A name filter needs the actual summoned name (e.g. "Hawk").
+    return (not triggerTotemName or triggerTotemName == "") and (not triggerTotemPattern or triggerTotemPattern == "")
+  end
+  if totemName == "" then
     return false
   end
 
@@ -4473,6 +4748,15 @@ end
 local totemSlots = {}
 local lastTotemCast = {time = -math.huge}
 local TOTEM_CAST_WINDOW = 0.5
+local CALL_OF_THE_ELEMENTS = 66842
+local callExpires = -math.huge
+local callScanPending = false
+local childSpellBySlot = {}
+
+local function RescanCallSlots()
+  callScanPending = false
+  Private.ScanEvents("FA_TOTEM_UPDATE")
+end
 
 local knownTotemSlots = {}
 for slot, families in pairs({
@@ -4508,6 +4792,13 @@ local function TotemSlotForSpell(spellId)
   return name and names[name]
 end
 
+local function ClearEmptyTotemSlot(slot)
+  totemSlots[slot], childSpellBySlot[slot] = nil, nil
+  if lastTotemCast.slot == slot then
+    lastTotemCast.spellId, lastTotemCast.slot = nil, nil
+  end
+end
+
 -- ForeverAuras (1.4.6-dev.16, "Totem trigger does not detect Hawks in combat" report): returns true when
 -- the slot was read in full, false when only its presence could be read, nil when nothing could.
 -- In combat the client hides a totem's times but can still say that the slot holds a totem and what it is
@@ -4515,18 +4806,27 @@ end
 -- times, and the slot was then guessed from the last cast, which knows one slot per spell: Summon Hawk
 -- fills slot 2 and then slot 3 with the same spell, so a Hawk in the other slot was cleared. A readable
 -- presence and name now decide; the timer comes from the slot's duration object (GetTotemSlotInfo).
--- An unreadable or empty name is not taken as a totem (a slot can report true with nothing in it, which is
--- why the full read also wants a start time); such a slot falls back to the last-cast guess as before.
+-- A hidden name can still have a public slot-reported spell ID. Keep the ID for unfiltered/ID triggers
+-- without substituting a spell name for the summoned name. A public zero start or absent slot wins.
 local function ReadTotemSlot(slot)
   local haveTotem, name, startTime, duration, icon, modRate, spellId = GetTotemInfo(slot)
   if hasanysecretvalues(haveTotem, name, startTime, duration, icon, modRate, spellId) then
-    if issecretvalue(haveTotem) then return end
-    if not haveTotem then
-      totemSlots[slot] = nil
+    if not issecretvalue(startTime) and startTime == 0 then
+      ClearEmptyTotemSlot(slot)
       return false
     end
-    if issecretvalue(name) or type(name) ~= "string" or name == "" then return end
+    if issecretvalue(haveTotem) then return end
+    if not haveTotem then
+      ClearEmptyTotemSlot(slot)
+      return false
+    end
     local publicSpell = not issecretvalue(spellId) and type(spellId) == "number" and spellId > 0 and spellId or nil
+    if issecretvalue(name) then
+      if not publicSpell then return end
+      name = nil
+    elseif type(name) ~= "string" or name == "" then
+      return
+    end
     local shownIcon = not issecretvalue(icon) and icon or nil
     if not shownIcon and publicSpell then shownIcon = Private.ExecEnv.GetSpellIcon(publicSpell) end
     totemSlots[slot] = {name = name, icon = shownIcon, spellId = publicSpell}
@@ -4549,15 +4849,17 @@ local function ReadTotemSlot(slot)
       local names = LearnedTotemNames()
       if names and spellName then names[spellName] = slot end
     end
+  elseif haveTotem == false or startTime == 0 then
+    ClearEmptyTotemSlot(slot)
   else
     totemSlots[slot] = nil
   end
   return true
 end
 
-local function UpdateSecretTotemSlot(slot)
-  local spellId = lastTotemCast.spellId
-  if spellId and TotemSlotForSpell(spellId) == slot and GetTime() - lastTotemCast.time <= TOTEM_CAST_WINDOW then
+local function UpdateSecretTotemSlot(slot, observedChild)
+  local spellId = observedChild or lastTotemCast.spellId
+  if observedChild or (spellId and lastTotemCast.slot == slot and GetTime() - lastTotemCast.time <= TOTEM_CAST_WINDOW) then
     totemSlots[slot] = {name = Private.ExecEnv.GetSpellName(spellId), icon = Private.ExecEnv.GetSpellIcon(spellId), spellId = spellId}
     return true
   end
@@ -4575,22 +4877,53 @@ totemFrame:SetScript("OnEvent", function(_, event, arg1, _, spellId)
   if event == "UNIT_SPELLCAST_SUCCEEDED" then
     local public = not issecretvalue(spellId) and type(spellId) == "number"
     lastTotemCast.time, lastTotemCast.spellId = GetTime(), public and spellId or nil
+    if public and spellId == CALL_OF_THE_ELEMENTS then
+      lastTotemCast.spellId, lastTotemCast.slot = nil, nil -- The launcher itself identifies no element.
+      wipe(childSpellBySlot)
+      callExpires = lastTotemCast.time + TOTEM_CAST_WINDOW
+      local listeners = loaded_events.FA_TOTEM_UPDATE
+      if not callScanPending and listeners and next(listeners) then
+        callScanPending = true
+        C_Timer.After(0.1, RescanCallSlots)
+      end
+      return
+    end
     local slot = public and TotemSlotForSpell(spellId)
+    lastTotemCast.slot = slot
     -- (dev.16) a slot whose presence can be read is not guessed from the cast
     if slot and C_Secrets.ShouldTotemSlotBeSecret(slot) then
+      if lastTotemCast.time <= callExpires then
+        childSpellBySlot[slot] = spellId
+      end
       local had = totemSlots[slot] ~= nil
       local read = ReadTotemSlot(slot)
       if (read == nil and UpdateSecretTotemSlot(slot)) or (read ~= nil and had ~= (totemSlots[slot] ~= nil)) then
         Private.ScanEvents("FA_TOTEM_UPDATE", slot)
       end
+    elseif not slot then
+      -- A recall or unidentifiable cast ends this compound-cast correlation.
+      callExpires = -math.huge
+      if next(childSpellBySlot) then
+        wipe(childSpellBySlot)
+      end
     end
   elseif event == "PLAYER_TOTEM_UPDATE" then
     -- (dev.16) only a slot that could not be read at all (nil) is guessed from the last cast
-    if type(arg1) == "number" and not issecretvalue(arg1) and ReadTotemSlot(arg1) == nil then
-      UpdateSecretTotemSlot(arg1)
+    if not issecretvalue(arg1) and type(arg1) == "number" then
+      local observedChild
+      local now = GetTime()
+      if now <= callExpires then
+        observedChild = childSpellBySlot[arg1]
+      end
+      childSpellBySlot[arg1] = nil
+      if ReadTotemSlot(arg1) == nil then
+        UpdateSecretTotemSlot(arg1, observedChild)
+      end
     end
     Private.ScanEvents("FA_TOTEM_UPDATE", not issecretvalue(arg1) and arg1 or nil)
   else
+    callExpires = -math.huge
+    wipe(childSpellBySlot)
     -- (dev.16) every slot is read; one that cannot be read keeps what was known
     for slot = 1, 5 do ReadTotemSlot(slot) end
     Private.ScanEvents("FA_TOTEM_UPDATE")
@@ -4671,6 +5004,12 @@ do
     if not(tenchFrame) then
       tenchFrame = CreateFrame("Frame");
       tenchFrame:RegisterEvent("PLAYER_ENTERING_WORLD");
+      -- Hearthstones and layer changes show a loading screen without PLAYER_ENTERING_WORLD.
+      tenchFrame:RegisterEvent("LOADING_SCREEN_DISABLED");
+      tenchFrame:RegisterEvent("PLAYER_ALIVE")
+      tenchFrame:RegisterEvent("PLAYER_UNGHOST")
+      tenchFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+      tenchFrame:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
       do
         tenchFrame:RegisterEvent("WEAPON_ENCHANT_CHANGED")
       end
@@ -4735,21 +5074,50 @@ do
         return duration
       end
 
-      local expiryTimer
-      local function tenchUpdate()
-        if expiryTimer then expiryTimer:Cancel(); expiryTimer = nil end
+      local expiryTimer, waitingForReadable
+      local tenchUpdate
+      local earlyPending, finalDeadline
+      local function EarlyRead()
+        earlyPending = nil
+        tenchUpdate(true)
+      end
+      local function FinalRead()
+        local remaining = finalDeadline - GetTime()
+        if remaining > 0.01 then
+          C_Timer.After(remaining, FinalRead)
+        else
+          finalDeadline = nil
+          tenchUpdate(true)
+        end
+      end
+      -- Loading events often overlap. Share the early read and keep a final read
+      -- after the latest transition, without allocating another timer per event.
+      local function RecoverAfter(first, last)
+        if not earlyPending then
+          earlyPending = true
+          C_Timer.After(first, EarlyRead)
+        end
+        local deadline = GetTime() + last
+        if not finalDeadline then C_Timer.After(last, FinalRead) end
+        finalDeadline = math.max(finalDeadline or deadline, deadline)
+      end
+
+      function tenchUpdate(recoverNames)
         Private.StartProfileSystem("generictrigger temporary enchant");
         local entries = Private.ExecEnv.GetWeaponEnchantEntries()
         -- Do not perform arithmetic or overwrite a readable snapshot with secrets.
         if not entries.readable then
+          waitingForReadable = true
           Private.StopProfileSystem("generictrigger temporary enchant")
           return
         end
+        waitingForReadable = nil
+        if expiryTimer then expiryTimer:Cancel(); expiryTimer = nil end
         local time = GetTime();
-        local nextExpiry
+        local nextExpiry, lost
         for hand, slot in pairs(slots) do
           weaponIcons[hand] = GetInventoryItemTexture("player", slot)
-          local lines, used = nil, {}
+          local lines, used, unresolved = nil, {}, false
           local records = hands[hand]
           -- Longer-lived enchants are named first: with one line left the
           -- pairing falls back to it, so the better-known entry picks first.
@@ -4761,6 +5129,9 @@ do
             local old = records[kind]
             local exp = entry and entry.timeLeft and (time + entry.timeLeft / 1000)
             if not entry then
+              -- An enchant seen before can read as gone for a moment (a loading
+              -- screen, a resurrection); no event follows when nothing changes.
+              if old then lost = true end
               records[kind] = nil
             elseif not old or old.enchantID ~= entry.enchantID or math.abs((old.exp or 0) - (exp or 0)) > 1 then
               lines = lines or TenchLines(slot)
@@ -4774,25 +5145,51 @@ do
             else
               -- Unchanged: keep the name, but its line is taken for the other kind.
               lines = lines or TenchLines(slot)
-              for index, line in ipairs(lines) do
-                if line.name == old.name then used[index] = true break end
+              if recoverNames == true and old.name == "None" then
+                unresolved = true
+              else
+                for index, line in ipairs(lines) do
+                  if line.name == old.name then used[index] = true break end
+                end
               end
             end
             if entry and entry.timeLeft and entry.timeLeft > 0 then
               nextExpiry = math.min(nextExpiry or math.huge, entry.timeLeft / 1000)
             end
           end
+          -- The API can return the ID before the tooltip supplies the name.
+          -- Match unresolved names after reserving the lines of the known kind.
+          if unresolved then
+            for _, kind in ipairs(kinds) do
+              local record = records[kind]
+              if record and record.name == "None" then
+                local name, short = NameFor(lines, used, entries[hand][kind].timeLeft)
+                if name then record.name, record.shortenedName = name, short end
+              end
+            end
+          end
           records.any = records.imbue or records.temporary
         end
         -- Re-read once at the earliest expiry, including when no inventory event fires.
         if nextExpiry then expiryTimer = C_Timer.NewTimer(nextExpiry + 0.1, tenchUpdate) end
+        -- Read again shortly after an enchant reads as gone, in case it was not reported yet.
+        if lost then RecoverAfter(1.5, 5) end
         Private.ScanEvents("TENCH_UPDATE");
         Private.StopProfileSystem("generictrigger temporary enchant");
       end
 
       -- Inventory and enchant events can arrive together; retain only one pending read.
       local updatePending
-      tenchFrame:SetScript("OnEvent", function()
+      tenchFrame:SetScript("OnEvent", function(_, event)
+        -- Right after a loading screen the weapon's enchant may not be reported
+        -- yet, and nothing reads again when nothing changes: read a little later.
+        if event == "PLAYER_REGEN_ENABLED" or event == "ADDON_RESTRICTION_STATE_CHANGED" then
+          if not waitingForReadable then return end
+          RecoverAfter(2, 6)
+        elseif event == "PLAYER_ENTERING_WORLD" or event == "LOADING_SCREEN_DISABLED"
+          or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+          RecoverAfter(2, 6)
+        end
         if updatePending then return end
         updatePending = true
         timer:ScheduleTimer(function()
@@ -4801,6 +5198,8 @@ do
         end, 0.1)
       end);
 
+      -- Trigger construction can follow both loading events during paced login.
+      RecoverAfter(2, 6)
       tenchUpdate();
     end
   end
@@ -4870,6 +5269,7 @@ do
     if not watchFrame then
       watchFrame = CreateFrame("Frame")
       watchFrame:RegisterEvent("COMBO_TARGET_CHANGED")
+      watchFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
       watchFrame:SetScript("OnEvent", function()
         Private.StartProfileSystem("generictrigger COMBO_TARGET_CHANGED")
         Private.ScanEvents("WA_COMBO_TARGET_CHANGED", "player")
@@ -5079,7 +5479,14 @@ do
 
   local function doScan(fireTime, event)
     scheduled_scans[event][fireTime] = nil;
-    Private.ScanEvents(event);
+    local timing = Private.cooldownHitchTiming
+    if timing and event == "FA_GCD_RECHECK" then
+      local started, accounted = timing.Begin()
+      Private.ScanEvents(event)
+      timing.Finish("gcd", started, accounted)
+    else
+      Private.ScanEvents(event)
+    end
   end
   function Private.ExecEnv.ScheduleScan(fireTime, event)
     event = event or "COOLDOWN_REMAINING_CHECK"

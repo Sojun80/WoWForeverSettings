@@ -6,6 +6,8 @@ local _, Private = ...
 local CreateFrame, hooksecurefunc, TimedHookScript, C_Timer = Private.TimedAPI("WandCooldown")
 local expiryTimer, refreshQueued
 local snapshots, castAfterShot = {}, {}
+local publishedSnapshots = {}
+local canAssignSnapshot = true
 local lastCast = {}
 local shotAt, lastShotUpdate = -math.huge, -math.huge
 local window = 3
@@ -26,6 +28,7 @@ end
 
 local function Clear()
   wipe(snapshots)
+  wipe(publishedSnapshots)
   wipe(castAfterShot)
   shotAt, lastShotUpdate = -math.huge, -math.huge
   if expiryTimer then expiryTimer:Cancel(); expiryTimer = nil end
@@ -33,6 +36,11 @@ end
 
 local function Holding()
   return GetTime() - shotAt < window
+end
+
+local function Expired()
+  expiryTimer = nil
+  Refresh()
 end
 
 local function NoteShot()
@@ -44,12 +52,13 @@ local function NoteShot()
     if next(castAfterShot) then changed = true end
     wipe(castAfterShot)
   end
-  lastShotUpdate = now
-  if expiryTimer then expiryTimer:Cancel() end
-  expiryTimer = C_Timer.NewTimer(window, function()
-    expiryTimer = nil
-    Refresh()
-  end)
+  -- Cast and cooldown notifications can report the same shot in the same frame.
+  -- Its expiry is already scheduled for exactly this time.
+  if lastShotUpdate ~= now then
+    lastShotUpdate = now
+    if expiryTimer then expiryTimer:Cancel() end
+    expiryTimer = C_Timer.NewTimer(window, Expired)
+  end
   if changed then Refresh() end
 end
 
@@ -124,24 +133,44 @@ end
 -- object that became garbage at once.
 local snapshotFrame = {}
 
+local function StoreSnapshot(key, duration)
+  local snapshot = snapshots[key]
+  -- A display may still hold a returned timer. Only refill private copies.
+  if canAssignSnapshot and snapshot and not publishedSnapshots[key] and snapshot.Assign then
+    if pcall(snapshot.Assign, snapshot, duration) then return end
+    canAssignSnapshot = false
+  end
+  snapshots[key] = duration:Copy()
+  publishedSnapshots[key] = nil
+end
+
 function Private.GetWandCooldownDuration(spellID, duration, source)
   if not PublicSpell(spellID) or spellID == 5019 then return duration end
-  -- Keep CDM and Spell trigger samples separate.
-  local key = Key(source, spellID)
   local now = GetTime()
   local holding = now - shotAt < window and not castAfterShot[spellID]
   if holding then
-    -- The second return identifies a copied timer without reading its contents.
-    return snapshots[key] or duration, snapshots[key] ~= nil
+    -- A hold also applies when it has no earlier snapshot. The spell reader
+    -- uses that third result to compare the live timer with Shoot.
+    local bySpell = keys[source or "spell"]
+    local key = bySpell and bySpell[spellID]
+    local snapshot = key and snapshots[key]
+    if snapshot then publishedSnapshots[key] = true end
+    return snapshot or duration, snapshot ~= nil, true
   end
   if duration and duration.Copy and WandEquipped() then
+    local key = Key(source, spellID)
     if snapshotFrame[key] ~= now then
-      snapshots[key] = duration:Copy()
+      StoreSnapshot(key, duration)
       snapshotFrame[key] = now
     end
   else
-    snapshots[key] = nil
-    snapshotFrame[key] = nil
+    local bySpell = keys[source or "spell"]
+    local key = bySpell and bySpell[spellID]
+    if key then
+      snapshots[key] = nil
+      publishedSnapshots[key] = nil
+      snapshotFrame[key] = nil
+    end
   end
   return duration
 end

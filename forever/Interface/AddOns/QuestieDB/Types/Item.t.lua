@@ -1,5 +1,7 @@
 ---@meta _
 
+---Item entity reads: `LibQuestieDB.Item` from `GetLibQuestieDB`. The global `ItemDB` is a
+---shorthand for `/dump` in chat; it skips the consumer's contract, so addon code doesn't use it.
 ---@class ItemDB
 ---@field name fun(id: ItemId): string? Item name.
 ---@field npcDrops fun(id: ItemId): NpcId[]? NPCs that drop this item.
@@ -8,7 +10,7 @@
 ---@field startQuest fun(id: ItemId): QuestId? Quest started by this item.
 ---@field questRewards fun(id: ItemId): QuestId[]? Quests that reward this item.
 ---@field flags fun(id: ItemId): number? Item flag bitmask.
----@field foodType fun(id: ItemId): number? Food type.
+---@field foodType fun(id: ItemId): number? Always 0 for an existing item; use `LibQuestieDB.Support.Get("PetFood")`.
 ---@field itemLevel fun(id: ItemId): number? Item level.
 ---@field requiredLevel fun(id: ItemId): number? Required player level.
 ---@field ammoType fun(id: ItemId): number? Ammo type.

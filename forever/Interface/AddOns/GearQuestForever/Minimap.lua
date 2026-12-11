@@ -355,14 +355,49 @@ function GQ.Minimap:ScheduleShowRetry()
             if not minimap or minimap:IsHidden() then
                 return
             end
+            minimap:RegisterCompartment()
             minimap:TryLibDBIcon()
             minimap:ApplyVisibility()
         end)
     end
 end
 
+function GQ.Minimap:RegisterCompartment()
+    local frame = AddonCompartmentFrame
+    if self.compartmentRegistered or not frame or not frame.RegisterAddon then
+        return
+    end
+    local ok = pcall(frame.RegisterAddon, frame, {
+        text = "GearQuest",
+        icon = MINIMAP_TEXTURE,
+        notCheckable = true,
+        registerForAnyClick = true,
+        func = function()
+            OnMinimapClick()
+        end,
+        funcOnEnter = function(button)
+            if not GameTooltip or not button then
+                return
+            end
+            GameTooltip:SetOwner(button, "ANCHOR_LEFT")
+            GameTooltip:SetText("GearQuest", 0.90, 0.75, 0.28)
+            GameTooltip:AddLine(L["Click to open GearQuest"], 1, 1, 1)
+            GameTooltip:Show()
+        end,
+        funcOnLeave = function()
+            if GameTooltip then
+                GameTooltip:Hide()
+            end
+        end,
+    })
+    if ok then
+        self.compartmentRegistered = true
+    end
+end
+
 function GQ.Minimap:Init()
     self:RegisterLauncher()
+    self:RegisterCompartment()
     self:ScheduleShowRetry()
     if self:TryLibDBIcon() then
         return

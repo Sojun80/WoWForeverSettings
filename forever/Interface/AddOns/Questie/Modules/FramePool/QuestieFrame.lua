@@ -30,6 +30,8 @@ local l10n = QuestieLoader:ImportModule("l10n")
 ---@type HBDPins
 local HBDPins = QuestieLoader:ImportModule("HBDPins")
 
+---@alias StarterType "itemFromMonster"|"itemFromObject"|"Object"
+
 ---@class IconData
 ---@field Id QuestId
 ---@field Type string
@@ -39,7 +41,7 @@ local HBDPins = QuestieLoader:ImportModule("HBDPins")
 ---@field QuestData Quest
 ---@field Name string
 ---@field IsObjectiveNote boolean
----@field StarterType string|nil
+---@field StarterType StarterType? What starts an available quest when it is not an NPC handing it out.
 ---@field waypointPaths WaypointPath[]? Patrol paths of the NPC, shared by all icons with this data.
 ---@field DropperRank number? The cmangos rank of a monster killed for the item starting the quest: 0 normal, 1 elite, 2 rare elite, 3 boss, 4 rare.
 ---@field StarterInDungeon true? The starter is inside a dungeon. On the world map, its icons stand at the dungeon's entrance.
@@ -49,6 +51,7 @@ local HBDPins = QuestieLoader:ImportModule("HBDPins")
 ---@field g number
 ---@field b number
 ---@field a number
+---@field overlay Texture? Drawn over this texture as part of the same picture, so it fades with it.
 ---@field OLDSetVertexColor function
 
 ---@param frameId number
@@ -77,7 +80,9 @@ function QuestieFrame.CreateIconFrame(frameId, OnEnter)
     --     .glowTexture behind the main one
     --   All these textures are always in the "OVERLAY" drawlayer and each texture has sublayer set to define ordering within the IconFrame.
     -- IconFrames itself are ordered behind/infront of each other by FrameLevel.
-    -- Frames having same FrameLevel (and Strata) show up inorder which is first :Show() (explicit or implicit).
+    -- Icons of one type share a FrameLevel (QuestieMap.utils.SetDrawOrder). The client draws the textures of frames on one
+    -- level sublayer by sublayer across all of them, so overlapping icons mix their layers. A quest starter draws as one
+    -- piece instead (UpdateTexture).
     --! Do not :SetDrawLayer() for these textures. Use parent frame FrameLevel for z-ordering as needed elsewhere in code.
 
     ---@type IconTexture
@@ -105,6 +110,7 @@ function QuestieFrame.CreateIconFrame(frameId, OnEnter)
     -- Replace SetVertexColor method
     texture.OLDSetVertexColor = texture.SetVertexColor
     texture.SetVertexColor = _QuestieFrame.SetVertexColor
+    texture.overlay = overlayTexture
     texture:SetVertexColor(1, 1, 1, 1)
 
     -- Replace SetVertexColor method
@@ -118,15 +124,18 @@ function QuestieFrame.CreateIconFrame(frameId, OnEnter)
 
     newFrame:SetScript("OnEnter", OnEnter); --Script Toolip
     newFrame:SetScript("OnLeave", _QuestieFrame.OnLeave) --Script Exit Tooltip
+    newFrame:SetScript("OnSizeChanged", _QuestieFrame.OnSizeChanged) --Keeps hover textures sized to the icon
     newFrame:RegisterForClicks("LeftButtonUp")
     QuestieFrame.EnsureRightClickPassThrough(newFrame)
     newFrame:SetScript("OnClick", _QuestieFrame.OnClick);
 
     newFrame.GlowUpdate = _QuestieFrame.GlowUpdate
+    newFrame.SetHoverHighlight = _QuestieFrame.SetHoverHighlight
     newFrame.BaseOnShow = _QuestieFrame.BaseOnShow
     newFrame.BaseOnHide = _QuestieFrame.BaseOnHide
 
     newFrame.UpdateTexture = _QuestieFrame.UpdateTexture
+    newFrame.SetQuestIcon = _QuestieFrame.SetQuestIcon
     newFrame.Unload = _QuestieFrame.Unload
 
     -- functions for fake hide/unhide
@@ -188,6 +197,10 @@ function _QuestieFrame.SetVertexColor(self, r, g, b, a)
     self.g = g or 1
     self.b = b or 1
     self.a = a or 1
+    -- Icons fade through the alpha set here, such as on the minimap by distance
+    if self.overlay then
+        self.overlay:SetAlpha(self.a)
+    end
 end
 
 -- Right clicks fall through to the map, so Blizzard zooms out/pings securely without causing taints.
@@ -228,7 +241,7 @@ function _QuestieFrame.OnClick(self, button)
                 ChatEdit_InsertLink(QuestieLink.GetQuestLinkStringById(frameData.Id))
             else
                 if frameData.Type == "available" and IsShiftKeyDown() then
-                    local questName = QuestieLib:GetColoredQuestName(frameData.Id, Questie.db.profile.enableTooltipsQuestLevel, false)
+                    local questName = QuestieLib:GetColoredQuestName(frameData.Id, Questie.db.profile.enableTooltipsQuestLevel, false, Questie.db.profile.showQuestIDs.tooltip)
                     local confirmText = l10n("Are you sure you want to hide the quest '%s'?\nIf this quest isn't actually available, please report it to us!", questName)
                     Popup.Show("QUESTIE_CONFIRMHIDE", confirmText, nil, frameData.Id)
                 elseif frameData.Type == "manual" and IsShiftKeyDown() and (not frameData.ManualTooltipData.disableShiftToRemove) then
@@ -257,8 +270,76 @@ function _QuestieFrame.OnClick(self, button)
     end
 end
 
+-- A quest log hover grows its map icons and shows a larger white glow than the always-glow one.
+local HOVER_ICON_SCALE = 1.2
+local HOVER_GLOW_SCALE = 1.5
+
+---Shows the glow an icon has when no quest log hover highlights it.
+---@param self IconFrame
+local function _ApplyBaseGlow(self)
+    local profile = Questie.db.profile
+    local data = self.data
+
+    if ((self.miniMapIcon and profile.alwaysGlowMinimap) or ((not self.miniMapIcon) and profile.alwaysGlowMap)) and
+        data and data.ObjectiveData and
+        data.ObjectiveData.Color and
+        (data.Type and (data.Type ~= "available" and data.Type ~= "complete")
+        ) then
+        self.glowTexture:SetSize(self:GetWidth() * 1.13, self:GetHeight() * 1.13)
+        local _, _, _, alpha = self.texture:GetVertexColor()
+        self.glowTexture:SetVertexColor(data.ObjectiveData.Color[1], data.ObjectiveData.Color[2], data.ObjectiveData.Color[3], alpha or 1)
+        self.glowTexture:Show()
+    else
+        self.glowTexture:Hide()
+    end
+end
+
+---Grows the icon's textures and shows a larger white glow.
+---
+---The frame itself keeps its size: an anchor's offset is scaled by the frame's scale, so scaling a
+---minimap icon would also push it away from the minimap's center.
+---@param self IconFrame
+local function _ShowHoverGlow(self)
+    local width, height = self:GetWidth(), self:GetHeight()
+
+    for _, iconTexture in ipairs({self.texture, self.overlayTexture}) do
+        iconTexture:ClearAllPoints()
+        iconTexture:SetPoint("CENTER", self, "CENTER")
+        iconTexture:SetSize(width * HOVER_ICON_SCALE, height * HOVER_ICON_SCALE)
+    end
+
+    self.glowTexture:SetSize(width * HOVER_ICON_SCALE * HOVER_GLOW_SCALE, height * HOVER_ICON_SCALE * HOVER_GLOW_SCALE)
+    local _, _, _, alpha = self.texture:GetVertexColor()
+    self.glowTexture:SetVertexColor(1, 1, 1, alpha or 1)
+    self.glowTexture:Show()
+end
+
+---Lets the icon textures fill the frame again after a quest log hover.
+---@param self IconFrame
+local function _RestoreIconTextures(self)
+    self.texture:ClearAllPoints()
+    self.texture:SetAllPoints(self)
+    self.overlayTexture:ClearAllPoints()
+    self.overlayTexture:SetAllPoints(self)
+end
+
+---Keeps the hover textures sized to the frame when it is resized, such as when a queued icon is drawn.
+---@param self IconFrame
+function _QuestieFrame.OnSizeChanged(self)
+    if self.questLogHovered then
+        _ShowHoverGlow(self)
+    end
+end
+
 ---@param self IconFrame
 function _QuestieFrame.GlowUpdate(self)
+    if self.questLogHovered then
+        -- The hover glow keeps its own size and color, but must follow the icon when it is rescaled.
+        if (self.glowTexture:GetWidth() ~= self:GetWidth() * HOVER_ICON_SCALE * HOVER_GLOW_SCALE) then
+            _ShowHoverGlow(self)
+        end
+        return
+    end
     if self.glowTexture:IsShown() then
         --Due to this always being 1:1 we can assume that if one isn't correct, the other isn't either
         --We can also assume that both change at the same time so we only check one.
@@ -278,17 +359,10 @@ end
 
 ---@param self IconFrame
 function _QuestieFrame.BaseOnShow(self)
-    local data = self.data
-
-    if ((self.miniMapIcon and Questie.db.profile.alwaysGlowMinimap) or ((not self.miniMapIcon) and Questie.db.profile.alwaysGlowMap)) and
-        data and data.ObjectiveData and
-        data.ObjectiveData.Color and
-        (data.Type and (data.Type ~= "available" and data.Type ~= "complete")
-        ) then
-        self.glowTexture:SetSize(self:GetWidth() * 1.13, self:GetHeight() * 1.13)
-        local _, _, _, alpha = self.texture:GetVertexColor()
-        self.glowTexture:SetVertexColor(data.ObjectiveData.Color[1], data.ObjectiveData.Color[2], data.ObjectiveData.Color[3], alpha or 1)
-        self.glowTexture:Show()
+    if self.questLogHovered then
+        _ShowHoverGlow(self)
+    else
+        _ApplyBaseGlow(self)
     end
 end
 
@@ -297,7 +371,71 @@ function _QuestieFrame.BaseOnHide(self)
     self.glowTexture:Hide()
 end
 
+---Highlights the icon while its quest is hovered in the map's quest log or the tracker, or restores it.
+---Both the world map icon and its minimap twin are highlighted.
 ---@param self IconFrame
+---@param highlighted boolean
+function _QuestieFrame.SetHoverHighlight(self, highlighted)
+    if highlighted then
+        if self.questLogHovered then
+            return
+        end
+        self.questLogHovered = true
+        _ShowHoverGlow(self)
+    elseif self.questLogHovered then
+        self.questLogHovered = nil
+        _RestoreIconTextures(self)
+        _ApplyBaseGlow(self)
+    end
+end
+
+-- A quest started by an item or an object shows what starts it, a loot bag or a cogwheel, with the quest's icon as
+-- a badge in the top-right corner.
+local STARTER_BADGE_SIZE = 0.62 -- of the icon
+
+---@param starterType StarterType
+---@return string picture The icon of what starts the quest. Questie's own art, as icon themes may make the objective
+---icons look alike, and the badge's inset is fitted to it.
+---@return number badgeInset How far the badge sits in from the corner, down and left, as a share of the icon.
+local function _GetStarterLook(starterType)
+    if starterType == "Object" then
+        return Questie.icons["object"], 0 -- the cogwheel fills its corner, so the badge sits in it
+    end
+    return Questie.icons["loot"], 0.07 -- the loot bag leaves its corner empty, about a pixel on the map
+end
+
+---Draws the quest's icon on the overlay as a badge in the icon's top-right corner. The texture coordinates shrink it
+---into place and the clamp mode leaves the rest of the overlay clear, so the badge follows the icon's size by itself.
+---Every supported client has the CLAMPTOBLACKADDITIVE wrap mode: Blizzard's own UI uses it in
+---Blizzard_Channels/VoiceActivityNotification.xml on classic_era, classic_anniversary, classic_titan, 4.4.2 and classic,
+---and in Blizzard_CommunitiesSecure/CommunitiesAddDialog.xml on forever.
+---@param overlay Texture
+---@param questIcon string
+---@param inset number
+local function _ShowStarterBadge(overlay, questIcon, inset)
+    local left = 1 - STARTER_BADGE_SIZE - inset -- the badge's edges, as shares of the icon
+    local top = inset
+    overlay:SetTexture(questIcon, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    overlay:SetTexCoord(-left / STARTER_BADGE_SIZE, (1 - left) / STARTER_BADGE_SIZE, -top / STARTER_BADGE_SIZE, (1 - top) / STARTER_BADGE_SIZE)
+    overlay:Show()
+end
+
+---Shows the quest's icon on the frame: as the picture, or as the badge of a starter whose picture is what starts the
+---quest. Only the image changes, so a drawn icon keeps its size and the alpha its fade code gave it, such as when its
+---quest turns from gray to yellow.
+---@param self IconFrame
+---@param questIcon string
+function _QuestieFrame.SetQuestIcon(self, questIcon)
+    if self.data.StarterType then
+        local _, badgeInset = _GetStarterLook(self.data.StarterType)
+        _ShowStarterBadge(self.overlayTexture, questIcon, badgeInset)
+    else
+        self.texture:SetTexture(questIcon)
+    end
+end
+
+---@param self IconFrame
+---@param texture string The quest's icon.
 function _QuestieFrame.UpdateTexture(self, texture)
     --Different settings depending on noteType
     local globalScale
@@ -314,31 +452,23 @@ function _QuestieFrame.UpdateTexture(self, texture)
         alpha = 1;
     end
 
-    self.texture:SetTexture(texture)
-    --self.data.Icon = texture;
     local colors = {1, 1, 1}
 
+    -- A quest starter's picture and badge are one icon: where starters overlap, the badge of the one below would otherwise
+    -- show on the picture above it, as frames on one level draw sublayer by sublayer across all of them. Other icons keep
+    -- drawing that way, so an objective's glow stays behind its neighbours' pictures.
+    -- Every supported client has SetFlattensRenderLayers: SimpleFrameAPIDocumentation.lua lists it on classic_era,
+    -- classic_anniversary, classic_titan, 4.4.2, classic and forever.
+    self:SetFlattensRenderLayers(self.data.StarterType ~= nil)
+
     if self.data.StarterType then
-        if self.data.StarterType == "itemFromMonster" or self.data.StarterType == "itemFromObject" then
-            self.overlayTexture:SetTexture("Interface/AddOns/Questie/Icons/loot_overlay.png")
-        elseif self.data.StarterType == "Object" then
-            self.overlayTexture:SetTexture("Interface/AddOns/Questie/Icons/object_overlay.png")
-        end
-        self.overlayTexture:Show()
+        local picture = _GetStarterLook(self.data.StarterType)
+        self.texture:SetTexture(picture)
     else
         self.overlayTexture:Hide()
         self.overlayTexture:SetTexture() -- clear the texture
     end
-
-    --[[if self.data.FinisherType then
-        if self.data.FinisherType == "Object" then
-            self.overlayTexture:SetTexture("Interface/AddOns/Questie/Icons/object_overlay.png")
-        end
-        self.overlayTexture:Show()
-    else
-        self.overlayTexture:Hide()
-        self.overlayTexture:SetTexture()
-    end]] -- need to see why followup quest from object has no cogwheel anymore
+    _QuestieFrame.SetQuestIcon(self, texture)
 
     if self.data.IconColor ~= nil and objectiveColor then
         colors = self.data.IconColor
@@ -394,6 +524,10 @@ function _QuestieFrame.Unload(self)
     self.shouldBeShowing = nil
     self.faded = nil
     self._hidden_by_flash = nil
+    if self.questLogHovered then
+        self.questLogHovered = nil
+        _RestoreIconTextures(self)
+    end
     HBDPins:RemoveMinimapIcon(Questie, self)
     HBDPins:RemoveWorldMapIcon(Questie, self)
     QuestieDBMIntegration:UnregisterHudQuestIcon(tostring(self))
@@ -409,6 +543,7 @@ function _QuestieFrame.Unload(self)
     self:Hide()
     self.glowTexture:Hide()
     self.overlayTexture:Hide()
+    self:SetFlattensRenderLayers(false) -- a starter draws as one piece; townsfolk icons drawn on it next keep the default
     self.data = nil -- Just to be safe
     self.x = nil
     self.y = nil
@@ -499,12 +634,19 @@ function _QuestieFrame.ShouldBeHidden(self)
     local itemStart = (data.StarterType ~= nil)
 
     if (not profile.enabled) -- all quest icons disabled
+        or Questie.db.char.hidden[questId] -- Hidden by the player, whether it is in the quest log or not
         or ((not profile.enableMapIcons) and (not self.miniMapIcon))
         or ((not profile.enableMiniMapIcons) and (self.miniMapIcon))
         or ((not profile.enableTurnins) and iconType == "complete")
         or ((not profile.enableObjectives) and (iconType == "monster" or iconType == "object" or iconType == "event" or iconType == "item"))
         or (profile.hideUnexploredMapIcons and not QuestieMap.utils.IsExplored(self.UiMapID, self.x, self.y)) -- Hides unexplored map icons
-        or (profile.hideUntrackedQuestsMapIcons and iconType ~= "available" and not QuestieQuest:ShouldShowQuestNotes(questId)) -- Hides untracked map icons
+        -- Untracked objective icons can be hidden. Available icons and, unless the player turns it off,
+        -- completed turn-in pins stay visible. Turn-in icons still follow enableTurnins above.
+        or (profile.hideUntrackedQuestsMapIcons and iconType ~= "available"
+            and not (iconType == "complete" and profile.showUntrackedTurnInIcons)
+            and not QuestieQuest:ShouldShowQuestNotes(questId))
+        or (profile.hideUnfocusedQuestObjectiveIcons and Questie.db.char.TrackerFocus and questId ~= Questie.db.char.TrackerFocus
+            and (iconType == "monster" or iconType == "object" or iconType == "event" or iconType == "item"))
         or (data.ObjectiveData and data.ObjectiveData.HideIcons)
         or (data.QuestData and data.QuestData.HideIcons and iconType ~= "complete")
         -- Hide only available quest icons of following quests. I.e. show objectives and complete icons always (when they are in questlog).

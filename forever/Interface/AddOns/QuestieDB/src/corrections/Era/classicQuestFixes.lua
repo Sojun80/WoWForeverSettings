@@ -64,6 +64,9 @@ function QuestieQuestFixes:LoadFactionFixes()
         [1953] = { -- Return to the Marsh
             [questKeys.startedBy] = {{3048, 4568, 5885}},
         },
+        [2278] = { -- The Platinum Discs
+            [questKeys.nextQuestInChain] = 2280,
+        },
         [2861] = { -- Tabetha's Task
             [questKeys.startedBy] = {{4568, 5885}},
         },
@@ -360,6 +363,9 @@ function QuestieQuestFixes:LoadFactionFixes()
         },
         [1953] = { -- Return to the Marsh
             [questKeys.startedBy] = {{5144, 5497}},
+        },
+        [2278] = { -- The Platinum Discs
+            [questKeys.nextQuestInChain] = 2279,
         },
         [2861] = { -- Tabetha's Task
             [questKeys.startedBy] = {{5144, 5497}},

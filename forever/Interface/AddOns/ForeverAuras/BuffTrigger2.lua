@@ -129,7 +129,6 @@ local matchDataByTrigger = {}
 
 local matchDataChanged = {}
 
-local nameplateExists = {}
 local unitVisible = {}
 
 -- Returns whether a unit id exists. If it exists, the GUID is returned
@@ -678,8 +677,8 @@ local function FindBestMatchData(time, id, triggernum, triggerInfo, matchedUnits
       if remCheck then
         matchCount = matchCount + 1
         stackCount = stackCount + (not issecretvalue(auraData.stacks) and auraData.stacks or 0)
-        matchedUnits[unit] = true
         if not unitCounted then
+          if matchedUnits then matchedUnits[unit] = true end
           unitCount = unitCount + 1
           unitCounted = true
         end
@@ -1614,10 +1613,8 @@ local function UpdateTriggerState(time, id, triggernum)
   ---@type number?
   local totalStacks = 0
   local unitCount = 0
-  local auraDatas = {}
   local maxUnitCount = MaxUnitCount(triggerInfo)
-  local matchedUnits = {}
-  local matchCountPerUnit = {}
+  local matchedUnits = triggerInfo.useAffected and {}
 
   if triggerInfo.combineMode == "showOne" then
     local bestMatch
@@ -1657,6 +1654,8 @@ local function UpdateTriggerState(time, id, triggernum)
       updated = RemoveState(triggerStates, cloneId)
     end
   elseif triggerInfo.combineMode == "showClones" then
+    local auraDatas = {}
+    local matchCountPerUnit = {}
     if matchDataByTrigger[id] and matchDataByTrigger[id][triggernum] then
       for unit, unitData in pairs(matchDataByTrigger[id][triggernum]) do
         local unitCounted = false
@@ -1677,9 +1676,9 @@ local function UpdateTriggerState(time, id, triggernum)
             tinsert(auraDatas, auraData)
             matchCount = matchCount + 1
             totalStacks = totalStacks + (auraData.stacks or 0)
-            matchedUnits[unit] = true
             matchCountPerUnit[unit] = (matchCountPerUnit[unit] or 0) + 1
             if not unitCounted then
+              if matchedUnits then matchedUnits[unit] = true end
               unitCount = unitCount + 1
               unitCounted = true
             end
@@ -1738,6 +1737,7 @@ local function UpdateTriggerState(time, id, triggernum)
       end
     end
   elseif triggerInfo.combineMode == "showPerUnit" then
+    local matchCountPerUnit = {}
     local matches = {}
     if matchDataByTrigger[id] and matchDataByTrigger[id][triggernum] then
       for unit, unitData in pairs(matchDataByTrigger[id][triggernum]) do
@@ -1748,7 +1748,7 @@ local function UpdateTriggerState(time, id, triggernum)
           totalStacks = totalStacks + (stacks or 0)
           if bestMatch then
             unitCount = unitCount + 1
-            matchedUnits[unit] = true
+            if matchedUnits then matchedUnits[unit] = true end
           end
 
           if not nextCheck then
@@ -2027,9 +2027,7 @@ do
           -- incremental
           if unitAuraUpdateInfo.addedAuras ~= nil then
             for _, aura in ipairs(unitAuraUpdateInfo.addedAuras) do
-              local isHelpful = not C_UnitAuras.IsAuraFilteredOutByInstanceID(unit, aura.auraInstanceID, "HELPFUL")
-              local isHarmful = not C_UnitAuras.IsAuraFilteredOutByInstanceID(unit, aura.auraInstanceID, "HARMFUL")
-              if (isHelpful and filter == "HELPFUL") or (isHarmful and filter == "HARMFUL") then
+              if not C_UnitAuras.IsAuraFilteredOutByInstanceID(unit, aura.auraInstanceID, filter) then
                 HandleAura(aura)
               end
             end
@@ -2037,9 +2035,7 @@ do
 
           if unitAuraUpdateInfo.updatedAuraInstanceIDs ~= nil then
             for _, auraInstanceID in ipairs(unitAuraUpdateInfo.updatedAuraInstanceIDs) do
-              local isHelpful = not C_UnitAuras.IsAuraFilteredOutByInstanceID(unit, auraInstanceID, "HELPFUL")
-              local isHarmful = not C_UnitAuras.IsAuraFilteredOutByInstanceID(unit, auraInstanceID, "HARMFUL")
-              if (isHelpful and filter == "HELPFUL") or (isHarmful and filter == "HARMFUL") then
+              if not C_UnitAuras.IsAuraFilteredOutByInstanceID(unit, auraInstanceID, filter) then
                 local aura = C_UnitAuras.GetAuraDataByAuraInstanceID(unit, auraInstanceID)
                 HandleAura(aura)
               end
@@ -2165,40 +2161,19 @@ local function ScanGroupUnit(time, matchDataChanged, unitType, unit, unitAuraUpd
     end
   end
 
-  scanFuncName[unit] = scanFuncName[unit] or {}
-  scanFuncSpellId[unit] = scanFuncSpellId[unit] or {}
-  scanFuncGeneral[unit] = scanFuncGeneral[unit] or {}
-  if unitType then
-    scanFuncNameGroup[unit] = scanFuncNameGroup[unit] or {}
-    scanFuncSpellIdGroup[unit] = scanFuncSpellIdGroup[unit] or {}
-    scanFuncGeneralGroup[unit] = scanFuncGeneralGroup[unit] or {}
+  local names, spells, general = scanFuncName[unit], scanFuncSpellId[unit], scanFuncGeneral[unit]
+  local groupNames = unitType and scanFuncNameGroup[unit]
+  local groupSpells = unitType and scanFuncSpellIdGroup[unit]
+  local groupGeneral = unitType and scanFuncGeneralGroup[unit]
+  if not (names or spells or general or groupNames or groupSpells or groupGeneral
+      or matchData[unit] or matchDataUpToDate[unit]) then return end
 
-    ScanUnitWithFilter(matchDataChanged, time, unit, "HELPFUL", unitAuraUpdateInfo,
-      scanFuncNameGroup[unit]["HELPFUL"],
-      scanFuncSpellIdGroup[unit]["HELPFUL"],
-      scanFuncGeneralGroup[unit]["HELPFUL"],
-      scanFuncName[unit]["HELPFUL"],
-      scanFuncSpellId[unit]["HELPFUL"],
-      scanFuncGeneral[unit]["HELPFUL"])
-
-    ScanUnitWithFilter(matchDataChanged, time, unit, "HARMFUL", unitAuraUpdateInfo,
-      scanFuncNameGroup[unit]["HARMFUL"],
-      scanFuncSpellIdGroup[unit]["HARMFUL"],
-      scanFuncGeneralGroup[unit]["HARMFUL"],
-      scanFuncName[unit]["HARMFUL"],
-      scanFuncSpellId[unit]["HARMFUL"],
-      scanFuncGeneral[unit]["HARMFUL"])
-  else
-    ScanUnitWithFilter(matchDataChanged, time, unit, "HELPFUL", unitAuraUpdateInfo, nil, nil, nil,
-      scanFuncName[unit]["HELPFUL"],
-      scanFuncSpellId[unit]["HELPFUL"],
-      scanFuncGeneral[unit]["HELPFUL"])
-
-    ScanUnitWithFilter(matchDataChanged, time, unit, "HARMFUL", unitAuraUpdateInfo, nil, nil, nil,
-      scanFuncName[unit]["HARMFUL"],
-      scanFuncSpellId[unit]["HARMFUL"],
-      scanFuncGeneral[unit]["HARMFUL"])
-  end
+  ScanUnitWithFilter(matchDataChanged, time, unit, "HELPFUL", unitAuraUpdateInfo,
+    groupNames and groupNames.HELPFUL, groupSpells and groupSpells.HELPFUL, groupGeneral and groupGeneral.HELPFUL,
+    names and names.HELPFUL, spells and spells.HELPFUL, general and general.HELPFUL)
+  ScanUnitWithFilter(matchDataChanged, time, unit, "HARMFUL", unitAuraUpdateInfo,
+    groupNames and groupNames.HARMFUL, groupSpells and groupSpells.HARMFUL, groupGeneral and groupGeneral.HARMFUL,
+    names and names.HARMFUL, spells and spells.HARMFUL, general and general.HARMFUL)
 end
 
 local function UnitToUnitType(unit)
@@ -2370,11 +2345,42 @@ local brokenUnitMap = {
 }
 
 local function EventHandler(frame, event, arg1, arg2, ...)
+  if event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
+    local group = groupScanFuncs.nameplate
+    if not (group and group[1]) then
+      if event == "NAME_PLATE_UNIT_REMOVED" then
+        -- Direct unit watchers and old matches still need cleanup after the last group unloads.
+        CleanUpMatchDataForUnit(arg1, "HELPFUL")
+        CleanUpMatchDataForUnit(arg1, "HARMFUL")
+        matchDataUpToDate[arg1] = nil
+      end
+      return
+    end
+  end
   Private.StartProfileSystem("bufftrigger2 - ".. event)
+  local time = GetTime()
+  if event == "UNIT_AURA" then
+    if brokenUnitMap[arg1] and not UnitExists(arg1) then
+      arg1 = brokenUnitMap[arg1]
+    end
+
+    if newAPI then
+      -- arg1: unit
+      -- arg2: unitAuraUpdateInfo
+      if arg2 == nil or issecretvalue(arg2) or issecretvalue(arg2.isFullUpdate) or arg2.isFullUpdate or issecretvalue(arg2.addedAuras) or issecretvalue(arg2.removedAuraInstanceIDs) or issecretvalue(arg2.updatedAuraInstanceIDs) then
+        ScanUnit(time, arg1)
+      else
+        ScanUnit(time, arg1, arg2)
+      end
+    else
+      ScanUnit(time, arg1)
+    end
+    Private.StopProfileSystem("bufftrigger2 - ".. event)
+    return
+  end
+
   local deactivatedTriggerInfos = {}
   local unitsToRemove = {}
-
-  local time = GetTime()
   local targetUnit = Private.player_target_events[event]
   if targetUnit then
     ScanGroupUnit(time, matchDataChanged, nil, targetUnit)
@@ -2391,10 +2397,8 @@ local function EventHandler(frame, event, arg1, arg2, ...)
       end
     end
   elseif event == "NAME_PLATE_UNIT_ADDED" then
-    nameplateExists[arg1] = UnitGUID(arg1)
     RecheckActiveForUnitType("nameplate", arg1, deactivatedTriggerInfos)
   elseif event == "NAME_PLATE_UNIT_REMOVED" then
-    nameplateExists[arg1] = false
     RecheckActiveForUnitType("nameplate", arg1, deactivatedTriggerInfos)
     tinsert(unitsToRemove, arg1)
   elseif event == "UNIT_FACTION" then
@@ -2445,22 +2449,6 @@ local function EventHandler(frame, event, arg1, arg2, ...)
   elseif event == "UNIT_ENTERED_VEHICLE" or event == "UNIT_EXITED_VEHICLE" then
     if arg1 == "player" then
       ScanGroupUnit(time, matchDataChanged, nil, "vehicle")
-    end
-  elseif event == "UNIT_AURA" then
-    if brokenUnitMap[arg1] and not UnitExists(arg1) then
-      arg1 = brokenUnitMap[arg1]
-    end
-
-    if newAPI then
-      -- arg1: unit
-      -- arg2: unitAuraUpdateInfo
-      if arg2 == nil or issecretvalue(arg2) or issecretvalue(arg2.isFullUpdate) or arg2.isFullUpdate or issecretvalue(arg2.addedAuras) or issecretvalue(arg2.removedAuraInstanceIDs) or issecretvalue(arg2.updatedAuraInstanceIDs) then
-        ScanUnit(time, arg1)
-      else
-        ScanUnit(time, arg1, arg2)
-      end
-    else
-      ScanUnit(time, arg1)
     end
   elseif event == "LOADING_SCREEN_ENABLED" then
     lastLoadingScreen = GetTime()
@@ -2540,7 +2528,6 @@ end
 Buff2Frame:RegisterEvent("UNIT_AURA")
 Buff2Frame:RegisterEvent("UNIT_FACTION")
 Buff2Frame:RegisterEvent("UNIT_NAME_UPDATE")
-Buff2Frame:RegisterEvent("UNIT_FLAGS")
 Buff2Frame:RegisterEvent("PLAYER_FLAGS_CHANGED")
 Buff2Frame:RegisterEvent("UNIT_PET")
 Buff2Frame:RegisterEvent("RAID_TARGET_UPDATE")
@@ -2763,6 +2750,7 @@ function BuffTrigger.UnloadAll()
   wipe(groupRoleScanFunc)
   -- ForeverAuras: nothing unloaded here is evaluated by EndSettle.
   wipe(settleDeferred)
+  if groupScanFuncs.group then Buff2Frame:UnregisterEvent("UNIT_FLAGS") end
   wipe(groupScanFuncs)
   wipe(rangeScanFuncs)
   wipe(raidMarkScanFuncs)
@@ -2823,6 +2811,11 @@ local function LoadAura(id, triggernum, triggerInfo)
   if triggerInfo.groupTrigger then
     groupScanFuncs[triggerInfo.unit] = groupScanFuncs[triggerInfo.unit] or {}
     tinsert(groupScanFuncs[triggerInfo.unit], triggerInfo)
+    -- Only group eligibility consumes UNIT_FLAGS. Single-unit and nameplate
+    -- Legacy triggers have their own updates.
+    if triggerInfo.unit == "group" and #groupScanFuncs.group == 1 then
+      Buff2Frame:RegisterEvent("UNIT_FLAGS")
+    end
   end
 
   -- if triggerInfo.inRange then
@@ -2854,9 +2847,11 @@ end
 function BuffTrigger.LoadDisplays(toLoad)
   for id in pairs(toLoad) do
     if triggerInfos[id] then
+      local trace = Private.exitTraceActive and Private.ExitTraceBegin("Legacy load", id)
       for triggernum, triggerInfo in pairs(triggerInfos[id]) do
         LoadAura(id, triggernum, triggerInfo)
       end
+      if trace then Private.ExitTraceEnd(trace) end
     end
   end
 end
@@ -2917,6 +2912,10 @@ function BuffTrigger.UnloadDisplays(toUnload)
       if toUnload[funcs[i].id] then
         tremove(funcs, i)
       end
+    end
+    if unitType == "group" and not funcs[1] then
+      Buff2Frame:UnregisterEvent("UNIT_FLAGS")
+      groupScanFuncs.group = nil
     end
   end
 
@@ -4643,7 +4642,6 @@ Private.memoryRootAccessors["BuffTrigger2: matchDataUpToDate"] = function() retu
 Private.memoryRootAccessors["BuffTrigger2: matchDataMulti"] = function() return matchDataMulti end
 Private.memoryRootAccessors["BuffTrigger2: matchDataByTrigger"] = function() return matchDataByTrigger end
 Private.memoryRootAccessors["BuffTrigger2: matchDataChanged"] = function() return matchDataChanged end
-Private.memoryRootAccessors["BuffTrigger2: nameplateExists"] = function() return nameplateExists end
 Private.memoryRootAccessors["BuffTrigger2: unitVisible"] = function() return unitVisible end
 Private.memoryRootAccessors["BuffTrigger2: settleDeferred"] = function() return settleDeferred end
 Private.memoryRootAccessors["BuffTrigger2: pendingTracks"] = function() return pendingTracks end

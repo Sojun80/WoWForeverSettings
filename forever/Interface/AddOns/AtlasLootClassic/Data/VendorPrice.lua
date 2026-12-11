@@ -38,7 +38,7 @@ local PRICE_INFO_LIST = {
 	["Brewfest"]             = { itemID = 37829 }, -- Brewfest Prize Token
 	["sunmote"]              = { itemID = 34664 }, -- Sunmote
 	-- PvP
-	["honor"]                = { currencyID = 1901 }, -- Honor
+	["honor"]                = { currencyID = 1792 }, -- Honor
 	["arena"]                = { currencyID = 1900 }, -- Arena
 	--["honorH"] = { currencyID = 1901 }, -- Honor / Horde
 	--["honorA"] = { currencyID = 1901 }, -- Honor / Alli

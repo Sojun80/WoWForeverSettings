@@ -26,6 +26,9 @@ profileData.systems = {}
 profileData.auras = {}
 
 local currentProfileState, ProfilingTimer
+function Private.ExitTraceProfilerBusy()
+  return currentProfileState ~= nil
+end
 
 local table_to_string
 table_to_string = function(tbl, depth)
@@ -134,6 +137,84 @@ end
 -- The buckets live beside the normal totals and are only touched in this mode.
 local hitch = {active = false, threshold = 30, touched = {}, events = {}, counts = {}}
 
+-- Capture-only timing on the same OnUpdate boundaries as the hitch report.
+-- Subtract completed nested scopes so immediate listeners aren't billed twice.
+local cooldownTiming = {}
+do
+  local fields = {"spells", "listeners", "items", "gcd", "flags", "other", "sum",
+    "readyCalls", "fullVisits", "singleVisits", "reads", "queries"}
+  local function NewRow()
+    local row = {}
+    for _, field in ipairs(fields) do row[field] = 0 end
+    return row
+  end
+
+  function cooldownTiming.Start()
+    local current = NewRow()
+    local capture = {current = current, total = NewRow(), worst = NewRow(), open = 0, interrupted = 0}
+    function capture.Begin()
+      capture.open = capture.open + 1
+      return debugprofilestop(), current.sum
+    end
+    function capture.Finish(kind, started, accounted)
+      if Private.cooldownHitchTiming ~= capture then return end
+      local ms = math.max(0, debugprofilestop() - started - (current.sum - accounted))
+      current[kind] = current[kind] + ms
+      current.sum = current.sum + ms
+      if kind == "other" then current.readyCalls = current.readyCalls + 1 end
+      capture.open = capture.open - 1
+    end
+    Private.cooldownHitchTiming = capture
+  end
+
+  function cooldownTiming.Sample(snap)
+    local capture = Private.cooldownHitchTiming
+    if not capture then return end
+    local row = capture.current
+    local counts = hitch.counts
+    row.fullVisits = counts["cooldown full-check spell"] or 0
+    row.singleVisits = counts["cooldown single-check spell"] or 0
+    row.reads = counts["cooldown spell read"] or 0
+    row.queries = counts["cooldown base query"] or 0
+    if row.sum == 0 and row.readyCalls == 0 and capture.open == 0
+      and row.fullVisits == 0 and row.singleVisits == 0 and row.reads == 0 and row.queries == 0 then return end
+    if capture.open ~= 0 then
+      -- A callback may have raised an error. Only complete intervals enter the report.
+      if snap then capture.interrupted = capture.interrupted + 1 end
+    elseif snap then
+      local isWorst = row.sum > capture.worst.sum
+      for _, field in ipairs(fields) do
+        capture.total[field] = capture.total[field] + row[field]
+        if isWorst then capture.worst[field] = row[field] end
+      end
+      if isWorst then capture.wall, capture.hitchId = snap.frameMs, snap.sampleId end
+    end
+    capture.open = 0
+    for _, field in ipairs(fields) do row[field] = 0 end
+  end
+
+  function cooldownTiming.Stop()
+    local capture = Private.cooldownHitchTiming
+    Private.cooldownHitchTiming = nil
+    return capture
+  end
+
+  function cooldownTiming.Print(capture)
+    if not capture then return end
+    local function PrintRow(label, row)
+      prettyPrint(("Cooldown %s: %.1fms | spell checks %.1f, spell listeners %.1f, GCD listeners %.1f, items/slots %.1f, GCD flags %.1f, other ready work %.1f | ready calls %d, spell visits %d full + %d single, fresh reads %d, base queries %d")
+        :format(label, row.sum, row.spells, row.listeners, row.gcd, row.items, row.flags, row.other,
+          row.readyCalls, row.fullVisits, row.singleVisits, row.reads, row.queries))
+    end
+    PrintRow("total (all complete frames)", capture.total)
+    if capture.wall then
+      local id = capture.hitchId and ("hitch #" .. capture.hitchId .. ", ") or ""
+      PrintRow(("slowest cooldown interval (%s%.1fms frame)"):format(id, capture.wall), capture.worst)
+    end
+    if capture.interrupted > 0 then prettyPrint(("Cooldown timing skipped %d interrupted intervals."):format(capture.interrupted)) end
+  end
+end
+
 -- Counts a widget call of note (container refreshes, reparenting, texture and
 -- font changes) in the current frame's bucket. These calls cost the client
 -- layout or loading time that no Lua profiler sees, so the counts are printed
@@ -231,7 +312,7 @@ local function ApiTargets()
   return {
     {WeakAuras, "WeakAuras", {"GetSpellCooldown", "GetSpellCharges", "IsSpellKnownIncludingPet",
       "GetSpellCooldownDurationNoGCD", "GetSpellCooldownDuration", "GetSpellLossOfControlCooldown"}},
-    {Private.ExecEnv, "ExecEnv", {"GetEffectiveSpellId", "GetSpellCooldownData", "GetSpellInfo", "GetSpellName"}},
+    {Private.ExecEnv, "ExecEnv", {"GetEffectiveSpellId", "GetSpellCooldownData", "GetSpellCooldownTriggerValues", "GetSpellInfo", "GetSpellName"}},
     {Private, "Private", {"GetWandCooldownDuration", "GetSpellCooldownData", "GCDTextAlpha"}},
   }
 end
@@ -393,6 +474,7 @@ end
 
 ---@diagnostic disable-next-line: duplicate-set-field
 function WeakAuras.StartProfile(startType)
+  if Private.exitTraceActive then prettyPrint("Stop /fa exittrace first."); return end
   if currentProfileState == "profiling" then
     prettyPrint(L["Profiling already started."])
     return
@@ -462,6 +544,7 @@ end
 -- built only for a slow interval and the one before it.
 local function SnapshotInterval(frameMs, memDelta)
   local snap = {frameMs = frameMs, memDelta = memDelta, systems = {}, auras = {}, events = {}, counts = {}, addons = {}}
+  local sweepMs
   if C_AddOnProfiler and C_AddOnProfiler.GetAddOnMetric and Enum.AddOnProfilerMetric then
     local metric = Enum.AddOnProfilerMetric.LastTime
     snap.addonMs = C_AddOnProfiler.GetAddOnMetric(AddonName, metric)
@@ -477,6 +560,7 @@ local function SnapshotInterval(frameMs, memDelta)
     end
     -- the other addons' samples, only for a slow interval (a loop over every addon)
     if frameMs >= hitch.threshold and C_AddOns and C_AddOns.GetNumAddOns then
+      local sweepStart = debugprofilestop()
       for i = 1, C_AddOns.GetNumAddOns() do
         local name = C_AddOns.GetAddOnInfo(i)
         if name and name ~= AddonName and C_AddOns.IsAddOnLoaded(i) then
@@ -484,6 +568,7 @@ local function SnapshotInterval(frameMs, memDelta)
           if ok and type(ms) == "number" and ms >= 1 then snap.addons[#snap.addons + 1] = {name = name, ms = ms} end
         end
       end
+      sweepMs = debugprofilestop() - sweepStart
     end
   end
   local waEntry = profileData.systems.wa
@@ -499,7 +584,7 @@ local function SnapshotInterval(frameMs, memDelta)
   if hitch.firstStart and hitch.stamp then
     snap.codeFrom, snap.codeTo = hitch.firstStart - hitch.stamp, hitch.lastStop - hitch.stamp
   end
-  return snap
+  return snap, sweepMs
 end
 
 -- The two report lines of a snapshot (built only when printed).
@@ -565,12 +650,58 @@ local function SummariseInterval(snap)
   for i, e in ipairs(snap.events) do events[i] = e.count > 1 and (e.name .. "x" .. e.count) or e.name end
   local reporter = ""
   if snap.reporterMs and snap.reporterMs > 0 then reporter = (" | reporter %.1fms %+.0fKB"):format(snap.reporterMs, snap.reporterKB or 0) end
+  if snap.observerMs then
+    reporter = reporter .. (" | capture observer %.1fms (addon sweep %.1fms)"):format(snap.observerMs, snap.sweepMs or 0)
+  end
+  if snap.sampleId then reporter = reporter .. (" | hitch #%d"):format(snap.sampleId) end
   local header = ("%.0fms | tracked %.1fms | heap %+.0fKB net%s%s%s%s%s"):format(snap.frameMs, snap.tracked, snap.memDelta,
     samples, unassigned, placement, reporter, #events > 0 and (" | " .. table.concat(events, " ")) or "")
   local details = #parts > 0 and ("   " .. table.concat(parts, ", ")) or nil
   -- (1.4.6-dev.9) what each Modern display did in this interval, on a line of its own
   if opsText then details = (details and (details .. "\n") or "") .. "   |cffffd200display operations (requests, not the client's layout passes):|r " .. opsText end
   return header, details
+end
+
+-- Keep just the next boundary's numeric samples. Printing them only on stop keeps
+-- a slow-frame follow-up from generating another live report if chat is expensive.
+local function KeepFollowingSample(snap)
+  local samples = hitch.followingSamples
+  if samples and samples[#samples] and not samples[#samples].wall then
+    local row = samples[#samples]
+    row.wall, row.tracked = snap.frameMs, snap.tracked
+    row.addon, row.all, row.application = snap.addonMs, snap.allMs, snap.clientMs
+    row.observer, row.sweep = snap.observerMs, snap.sweepMs
+    -- ForeverAuras (1.4.9-dev.26, capture only; Dan's quiet capture of 25 November on
+    -- dev.25): the client's LastTime counters describe the frame before the one they are
+    -- read in. On 18 of 19 slow frames the sample read on the slow frame itself said
+    -- "all addons 0.2ms" and this following sample said 27 to 42ms, of which ForeverAuras
+    -- was under 1ms. The per-addon names were only ever read on the slow frame, so they
+    -- named the wrong frame. They are read here as well, where the totals line up: every
+    -- loaded addon at 1ms or more, and the client's own aura container code by name.
+    -- One loop over the addon list on the frame after a slow one; nothing otherwise.
+    row.container = snap.containerMs
+    if C_AddOnProfiler and C_AddOnProfiler.GetAddOnMetric and Enum.AddOnProfilerMetric
+      and C_AddOns and C_AddOns.GetNumAddOns then
+      local metric = Enum.AddOnProfilerMetric.LastTime
+      local named = {}
+      for i = 1, C_AddOns.GetNumAddOns() do
+        local name = C_AddOns.GetAddOnInfo(i)
+        if name and name ~= AddonName and C_AddOns.IsAddOnLoaded(i) then
+          local ok, value = pcall(C_AddOnProfiler.GetAddOnMetric, name, metric)
+          if ok and type(value) == "number" and value >= 1 then named[#named + 1] = {name = name, ms = value} end
+        end
+      end
+      table.sort(named, function(a, b) return a.ms > b.ms end)
+      row.named = named
+    end
+  end
+  if snap.frameMs >= hitch.threshold then
+    if not samples then samples = {}; hitch.followingSamples = samples end
+    if #samples < 80 then
+      samples[#samples + 1] = {}
+      snap.sampleId = #samples
+    end
+  end
 end
 
 -- Runs at the start of every frame while hitch capture is active. Events are
@@ -584,9 +715,16 @@ hitchFrame:SetScript("OnUpdate", function()
   -- the interval boundary: one clock, the heap read at the same point
   local now = debugprofilestop()
   local mem = collectgarbage("count")
+  local sweepMs
   if hitch.stamp then
     local frameMs = now - hitch.stamp
-    local snap = SnapshotInterval(frameMs, mem - hitch.lastMem)
+    local snap
+    snap, sweepMs = SnapshotInterval(frameMs, mem - hitch.lastMem)
+    -- This callback draws time from the interval starting at 'now'. The
+    -- interval we just finished contains the preceding callback's work.
+    snap.observerMs, snap.sweepMs = hitch.observerMs, hitch.sweepMs
+    KeepFollowingSample(snap)
+    cooldownTiming.Sample(snap)
     -- ForeverAuras (1.4.0-dev.17, Astra's live review, item D): the reporter's own work
     -- (summarising and printing) ran after the interval's clock and heap were read, so it
     -- landed in the next interval unmeasured. It is timed and its heap growth measured
@@ -612,6 +750,8 @@ hitchFrame:SetScript("OnUpdate", function()
       hitch.reporterMs, hitch.reporterKB = debugprofilestop() - reportStart, collectgarbage("count") - reportMem
     end
     hitch.previous = snap
+  else
+    cooldownTiming.Sample(nil)
   end
   hitch.lastMem = mem
   hitch.stamp = now
@@ -627,6 +767,8 @@ hitchFrame:SetScript("OnUpdate", function()
   -- error does not hand its cause back (nothing here catches errors), so it is dropped at the
   -- frame's end instead of being filed against later, unrelated work.
   hitchCause, hitchCauseIsScan = nil, nil
+  hitch.sweepMs = sweepMs
+  hitch.observerMs = debugprofilestop() - now
 end)
 -- Combat and restriction changes are labelled in the report so transitions
 -- can be told apart from other slow frames; the other labels mark the common
@@ -635,12 +777,13 @@ end)
 local hitchEvents = {PLAYER_REGEN_DISABLED = "+combat", PLAYER_REGEN_ENABLED = "-combat",
   ADDON_RESTRICTION_STATE_CHANGED = "restriction", PLAYER_ENTERING_WORLD = "loading",
   PLAYER_TARGET_CHANGED = "target", PLAYER_FOCUS_CHANGED = "focus", UPDATE_MOUSEOVER_UNIT = "mouseover",
+  UNIT_FLAGS = "flags", UNIT_FACTION = "faction",
   UNIT_AURA = "aura", SPELL_UPDATE_COOLDOWN = "cooldown", SPELL_UPDATE_USABLE = "usable",
   NAME_PLATE_UNIT_ADDED = "+plate", NAME_PLATE_UNIT_REMOVED = "-plate", GROUP_ROSTER_UPDATE = "roster",
   UNIT_PET = "pet", PLAYER_EQUIPMENT_CHANGED = "equip", UNIT_SPELLCAST_SUCCEEDED = "cast",
   ZONE_CHANGED_NEW_AREA = "zone", UI_SCALE_CHANGED = "scale", COOLDOWN_VIEWER_DATA_LOADED = "cdm"}
 -- Unit events are only labelled for the player and its target.
-local hitchUnitEvents = {UNIT_AURA = true, UNIT_SPELLCAST_SUCCEEDED = true}
+local hitchUnitEvents = {UNIT_FLAGS = true, UNIT_FACTION = true, UNIT_AURA = true, UNIT_SPELLCAST_SUCCEEDED = true}
 hitchFrame:SetScript("OnEvent", function(_, event, unit)
   local label = hitchEvents[event]
   if hitchUnitEvents[event] then
@@ -673,13 +816,80 @@ local function PrintKeptHitches()
     if details then print(details) end
   end
 end
+local function PrintFollowingSamples()
+  local samples = hitch.followingSamples
+  hitch.followingSamples = nil
+  if not samples then return end
+  local function ms(value) return value and ("%.1f"):format(value) or "?" end
+  for id, row in ipairs(samples) do
+    if row.wall then
+      prettyPrint(("After hitch #%d (ms): wall %s, tracked %s, client samples FA %s / all addons %s / application %s, capture observer %s (addon sweep %s)")
+        :format(id, ms(row.wall), ms(row.tracked), ms(row.addon), ms(row.all), ms(row.application), ms(row.observer), ms(row.sweep or 0)))
+      -- (1.4.9-dev.26) who the client billed for the slow frame: the other addons by
+      -- name, the client's aura container code, and what no listed addon accounts for
+      if row.named then
+        local parts, sum = {}, row.addon or 0
+        for index, entry in ipairs(row.named) do
+          sum = sum + entry.ms
+          if index <= 8 then parts[#parts + 1] = ("%s %.1f"):format(entry.name, entry.ms) end
+        end
+        local rest = row.all and math.max(0, row.all - sum) or nil
+        print(("   hitch #%d billed to: %s | AuraContainer %s | not listed above %s"):format(id,
+          #parts > 0 and table.concat(parts, ", ") or "no other addon at 1ms or more", ms(row.container), ms(rest)))
+      end
+    else
+      prettyPrint(("After hitch #%d: capture ended before the next sample"):format(id))
+    end
+  end
+end
+local function PrintUnitFrameSearches()
+  if not LGF.GetScanProfile then
+    prettyPrint("The active unit-frame finder does not report search results.")
+    return
+  end
+  local report = LGF.GetScanProfile()
+  if not report then return end
+  local starts = report.started
+  local totalStarted = (starts.immediate or 0) + (starts.timer or 0) + (starts.followup or 0)
+  prettyPrint(("Unit-frame searches | %d completed, %d found changes, %d unchanged, %d failed, %d unfinished, %d already running at capture start.")
+    :format(report.completed, report.changed, report.unchanged, report.failed,
+      totalStarted - report.completed - report.failed, report.carryIn))
+  if report.mixed > 0 then
+    prettyPrint(("Searches with several sources appear in each source's row (%d shared)."):format(report.mixed))
+  end
+  local sources = {}
+  for source in pairs(report.bySource) do sources[#sources + 1] = source end
+  table.sort(sources)
+  if #sources > 0 then
+    prettyPrint("Source | changed / finished when requested alone | all finished | found new / reassigned / removed frames")
+  end
+  for _, source in ipairs(sources) do
+    local row = report.bySource[source]
+    prettyPrint(("%s | %d/%d | %d | %d/%d/%d")
+      :format(source, row.aloneChanged or 0, row.alone or 0, (row.changed or 0) + (row.unchanged or 0),
+        row.added or 0, row.rebound or 0, row.removed or 0))
+  end
+end
+
+local function FinishHitchCapture()
+  local counts = Private.hitchSpecializationCounts
+  Private.hitchSpecializationCounts = nil
+  hitch.active = false
+  hitchActive = false
+  hitchFrame:Hide()
+  hitchFrame:UnregisterAllEvents()
+  RunHitchStopHooks()
+  PrintKeptHitches()
+  PrintFollowingSamples()
+  prettyPrint(("Specialization change events during this capture | your character %d, confirmed other unit %d, unknown unit %d")
+    :format(counts.player, counts.other, counts.unknown))
+end
+
 function WeakAuras.ToggleHitchCapture(threshold, quiet)
+  if Private.exitTraceActive then prettyPrint("Stop /fa exittrace first."); return end
   if hitch.active then
-    hitch.active = false; hitchActive = false
-    hitchFrame:Hide()
-    hitchFrame:UnregisterAllEvents()
-    RunHitchStopHooks()
-    PrintKeptHitches()
+    local cooldownCapture = cooldownTiming.Stop()
+    FinishHitchCapture()
     hitch.quiet = nil
     -- ForeverAuras (1.4.6-dev.7, measurement only): the unit-frame finder over the WHOLE capture,
     -- slow frames or not (its scan is spread over many frames, a little in each). (dev.8, Astra's
@@ -700,11 +910,19 @@ function WeakAuras.ToggleHitchCapture(threshold, quiet)
     table.sort(asked)
     prettyPrint("Unit-frame finder over this whole capture: " .. (#parts > 0 and table.concat(parts, "; ") or "did not run"))
     if #asked > 0 then prettyPrint("  scan requests by event (several requests can share one scan): " .. table.concat(asked, ", ")) end
+    PrintUnitFrameSearches()
+    local hiddenSearch = LGF.SetHiddenSearchCapture and LGF.SetHiddenSearchCapture(false)
+    if hiddenSearch then
+      prettyPrint(("Unit-frame hidden branches | %d of %d child lists in branches found hidden, including %d hidden roots across %d complete searches.")
+        :format(hiddenSearch.hidden, hiddenSearch.lists, hiddenSearch.roots, hiddenSearch.completed))
+    end
     WeakAuras.StopProfile()
+    cooldownTiming.Print(cooldownCapture)
     return
   end
   hitch.quiet = quiet == true or nil
   hitch.kept = nil
+  hitch.followingSamples, hitch.observerMs, hitch.sweepMs = nil, nil, nil
   hitch.reporterMs, hitch.reporterKB = nil, nil
   if currentProfileState == "profiling" then
     WeakAuras.StopProfile()
@@ -713,6 +931,9 @@ function WeakAuras.ToggleHitchCapture(threshold, quiet)
   WeakAuras.StartProfile()
   if currentProfileState ~= "profiling" then return end
   hitch.active = true; hitchActive = true
+  Private.hitchSpecializationCounts = {player = 0, other = 0, unknown = 0}
+  cooldownTiming.Start()
+  if LGF.SetHiddenSearchCapture then LGF.SetHiddenSearchCapture(true) end
   -- ForeverAuras (1.4.0-dev.11): capture-scoped diagnostics elsewhere reset on a new generation
   -- and print their ordered observations when the capture stops (Private.hitchStopHooks).
   Private.hitchCaptureGeneration = (Private.hitchCaptureGeneration or 0) + 1
@@ -785,12 +1006,11 @@ function WeakAuras.StopProfile()
   prettyPrint(L["Profiling stopped."])
 
   -- Stopping profiling by any route also ends hitch capture.
+  local cooldownCapture
   if hitch.active then
-    hitch.active = false; hitchActive = false
-    hitchFrame:Hide()
-    hitchFrame:UnregisterAllEvents()
-    RunHitchStopHooks()
-    PrintKeptHitches()
+    cooldownCapture = cooldownTiming.Stop()
+    FinishHitchCapture()
+    PrintUnitFrameSearches()
     hitch.quiet = nil
   end
 
@@ -818,6 +1038,7 @@ function WeakAuras.StopProfile()
     WeakAuras.timer:CancelTimer(ProfilingTimer)
     ProfilingTimer = nil
   end
+  cooldownTiming.Print(cooldownCapture)
 end
 
 function WeakAuras.ToggleProfile()

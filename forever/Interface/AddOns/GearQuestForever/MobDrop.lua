@@ -1700,6 +1700,36 @@ local function ClearUnitGearWatch(tooltip)
     tooltip.gqUnitWatch = nil
 end
 
+local function TooltipDataIsSecret(tip)
+    if not tip or not tip.GetTooltipData then
+        return false
+    end
+    local ok, data = pcall(tip.GetTooltipData, tip)
+    if not ok or IsSecret(data) then
+        return true
+    end
+    if type(data) ~= "table" then
+        return false
+    end
+    local lines = data.lines
+    if IsSecret(lines) or type(lines) ~= "table" then
+        return IsSecret(lines)
+    end
+    for i = 1, #lines do
+        local line = lines[i]
+        if IsSecret(line) then
+            return true
+        end
+        if type(line) == "table" then
+            if IsSecret(line.leftColor) or IsSecret(line.rightColor)
+                or IsSecret(line.leftText) or IsSecret(line.rightText) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 -- Shift down or up while a unit tooltip waits on it draws that tooltip again.
 -- The hint flag is wiped whenever the tooltip clears, including the refresh
 -- that Shift itself starts. The watched unit stays until the tooltip hides.
@@ -1717,7 +1747,12 @@ function RefreshShiftTip(tip, force)
     end
     tip.gqUnitGear = nil
     if tip.RefreshData then
-        pcall(tip.RefreshData, tip)
+        -- Rebuilding from tainted code indexes a secret color on some
+        -- tooltips (a Questie pin, a secret unit) and throws. Skip those.
+        -- A public tooltip still redraws, so Shift can add the gear lines.
+        if not TooltipDataIsSecret(tip) then
+            pcall(tip.RefreshData, tip)
+        end
         return
     end
     if tip.SetUnit and UnitExists then

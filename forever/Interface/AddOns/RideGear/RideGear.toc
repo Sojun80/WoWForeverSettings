@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: RideGear
+## Notes: Switches Equipment Manager sets when you mount and get off ("riding" and "normal" by default). /rg for options.
+## SavedVariablesPerCharacter: RideGearDB
+
+RideGear.lua

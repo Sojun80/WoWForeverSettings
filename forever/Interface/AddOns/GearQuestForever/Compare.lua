@@ -64,8 +64,9 @@ local LOWER_ARMOR_ILVL_MARGIN = 8
 local LOWER_ARMOR_SCORE_PENALTY = 500
 
 -- Stat-based BiS reordering applies to generated sub-60 picks only.
--- Level 60 Wowhead guide rows (origin="guide") and hand-curated Data.lua rows
--- (generated=false, curatedRank) keep their professional list order untouched.
+-- Hand-curated Data.lua rows (generated=false, curatedRank) keep their
+-- professional list order. A Wowhead page piece is still the scored rank.
+-- Only Guide Gear chooses which rows show. It does not move one ahead.
 -- Weights come from GearQuest/_generated/*.weights.json (TBC stat priorities) via
 -- StatWeights.generated.lua — spec-aware at every level when the player has
 -- picked (or defaulted) a spec. levelling_1_9 is only the no-spec fallback.
@@ -81,6 +82,7 @@ local STAT_NAME_TO_KEY = {
     ["Attack Power"] = "ap",
     ["Ranged Attack Power"] = "rap",
     ["Feral Attack Power"] = "feralAp",
+    ["Feral Combat"] = "feralCombat",
     Healing = "heal",
     ["Spell Damage"] = "sp",
     ["Spell Power"] = "sp",
@@ -101,6 +103,9 @@ local STAT_NAME_TO_KEY = {
     ["Arcane Spell Power"] = "spArcane",
     ["Holy Spell Power"] = "spHoly",
     Armor = "armor",
+    Parry = "parry",
+    Dodge = "dodge",
+    Block = "blockRating",
 }
 
 local DEFAULT_STAT_WEIGHT = {
@@ -139,6 +144,9 @@ local function ResolveStatWeightKey(statName)
 
     if statName:find("forms only", 1, true) then
         return "feralAp"
+    end
+    if statName:lower():find("feral combat", 1, true) then
+        return "feralCombat"
     end
 
     local lower = statName:lower()
@@ -245,6 +253,16 @@ function GQ.Compare:GetStatWeight(statName)
 
     local profile = GetStatWeightProfile(classFile, playerLevel, specId)
     local key = ResolveStatWeightKey(statName)
+    -- Spell hit, spell crit, and spell haste are the same three stats as
+    -- hit, crit, and haste, whatever the tooltip calls the line.
+    local unified = {
+        spellHit = "hit", hitRanged = "hit",
+        spellCrit = "crit", critRanged = "crit",
+        spellHaste = "haste",
+    }
+    if key and unified[key] then
+        key = unified[key]
+    end
     -- School spell power and armor are on the scoring row. The shorter
     -- stat table does not carry them, and the 0.5 fallback would turn
     -- +9 shadow spell power, or 21 armor, into a nonsense score.
@@ -258,12 +276,14 @@ function GQ.Compare:GetStatWeight(statName)
     end
     if profile then
         if key and profile[key] ~= nil then
-            -- Gear "+N Attack Power" is ranged DPS for hunters (1 AP ≈ 1 RAP).
-            if classFile == "HUNTER" and key == "ap" then
-                return math.max(profile.ap or 0, profile.rap or 0)
-            end
             return profile[key]
         end
+    end
+    -- A ranged attack power line uses the rap weight. Hunters store the same
+    -- number as attack power. A spec that does not price it scores 0, not
+    -- the attack power weight and not the generic 0.5 fallback.
+    if key == "rap" or key == "feralCombat" then
+        return 0
     end
 
     return LEGACY_STAT_WEIGHT[statName] or DEFAULT_STAT_WEIGHT[STAT_NAME_TO_KEY[statName]] or 0.5
@@ -477,6 +497,9 @@ local function ScoreNormalizedStats(statTable, leveled)
         end
     end
 
+    -- Ranged attack power stays on its own weight. Hunters price it the same
+    -- as attack power. Every other class leaves that weight at 0.
+
     -- Classic spell power is damage and healing. Healers score the healing
     -- half, and casters still score the damage half.
     if spellPower > 0 then
@@ -552,6 +575,7 @@ local function ParseTooltipStatLine(text, byName)
         { "[Ii]mproves critical strike rating by (%d+)", "Critical Strike Rating" },
         { "[Ii]ncreases damage done by magical spells and effects by up to (%d+)", "Spell Damage" },
         { "[Ii]ncreases healing done by spells and effects by up to (%d+)", "Healing" },
+        { "[Ii]ncreas[a-z]* [Ff]eral [Cc]ombat %+(%d+)", "Feral Combat" },
     }
 
     for _, pattern in ipairs(patterns) do
@@ -589,13 +613,31 @@ local function ScoreItemStatsFromTooltip(itemId, itemLink, leveled)
 
     local byName = {}
     local dps
+    local penalty = 0
     local scannerName = scanner:GetName()
     local weightOf = leveled and LeveledStatWeight or SuffixStatWeight
+    local chancePenalty = {
+        { "^equip: decreases your chance to parry an attack by ([%d%.]+)%%", "Parry" },
+        { "^equip: decreases your chance to dodge an attack by ([%d%.]+)%%", "Dodge" },
+        { "^equip: decreases your chance to hit with ranged weapons by ([%d%.]+)%%", "Hit Rating" },
+        { "^equip: decreases your chance to hit by ([%d%.]+)%%", "Hit Rating" },
+        { "^equip: decreases your chance to get a critical strike by ([%d%.]+)%%", "Critical Strike" },
+        { "^equip: decreases your chance to block attacks with a shield by ([%d%.]+)%%", "Block" },
+    }
     for i = 1, scanner:NumLines() do
         local line = _G[scannerName .. "TextLeft" .. i]
         local text = line and GQ.PublicText(line:GetText())
         if text then
             ParseTooltipStatLine(text, byName)
+            local lower = text:lower()
+            for _, pattern in ipairs(chancePenalty) do
+                local amount = lower:match(pattern[1])
+                if amount then
+                    -- A minus chance retracts that stat. It is not a benefit.
+                    penalty = penalty - tonumber(amount) * weightOf(pattern[2])
+                    break
+                end
+            end
             if not dps then
                 local found = text:match("%(([%d%.]+) damage per second%)")
                     or text:match("([%d%.]+) damage per second")
@@ -609,7 +651,7 @@ local function ScoreItemStatsFromTooltip(itemId, itemLink, leveled)
         total = total + amount * weightOf(statName)
     end
 
-    return total, dps
+    return total, dps, penalty
 end
 
 local function WeaponDpsWeight(slotName)
@@ -669,15 +711,18 @@ function GQ.Compare:ScoreItemLinkStats(itemLink, slotName)
     local statTable = CollectItemStats(link, itemId)
     local apiScore = next(statTable) and ScoreNormalizedStats(statTable, true) or 0
     local dpsWeight = WeaponDpsWeight(slotName)
-    local tooltipScore, dps
+    local tooltipScore, dps, penalty
     -- A healer's weapon weight is 0. Item stats are enough once healing or
     -- spell power was actually read. Otherwise the tooltip still has the line.
     if apiScore <= 0 or dpsWeight > 0 or not StatTableHasSpell(statTable) then
-        tooltipScore, dps = ScoreItemStatsFromTooltip(itemId, link, true)
+        tooltipScore, dps, penalty = ScoreItemStatsFromTooltip(itemId, link, true)
     end
     local statScore = apiScore or 0
     if tooltipScore and tooltipScore > statScore then
         statScore = tooltipScore
+    end
+    if penalty then
+        statScore = statScore + penalty
     end
     if dps and dps > 0 and dpsWeight > 0 then
         statScore = statScore + dps * dpsWeight
@@ -713,8 +758,11 @@ function GQ.Compare:ScoreItemStats(entry)
         return apiScore * GetArmorClassMultiplier(entry.itemId)
     end
 
-    local tooltipScore = ScoreItemStatsFromTooltip(entry.itemId, itemLink)
+    local tooltipScore, _, penalty = ScoreItemStatsFromTooltip(entry.itemId, itemLink)
     local statScore = math.max(apiScore, tooltipScore)
+    if penalty then
+        statScore = statScore + penalty
+    end
 
     if statScore <= 0 then
         return 0
@@ -777,10 +825,6 @@ end
 function GQ.Compare:UsesCuratedOrder(entry)
     if not entry or not entry.curatedRank then
         return false
-    end
-
-    if entry.origin == "guide" then
-        return true
     end
 
     local playerLevel = GQ.GetEffectiveLevel and GQ:GetEffectiveLevel() or 1

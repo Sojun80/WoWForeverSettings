@@ -1799,6 +1799,10 @@ GQ.Data.RUNE_BROKER_HORDE = {
     [206381] = true, [206382] = true, [206386] = true, [206387] = true,
     [206388] = true, [225838] = true,
 }
+GQ.Data.RUNE_BROKER_BOTH = {
+    [206954] = true, [208414] = true, [208689] = true,
+    [210534] = true, [220915] = true, [227444] = true,
+}
 GQ.Data.RUNE_BROKER_INSTRUCTIONS = {
     Alliance = "Bought from Rune Broker in Stormwind, Ironforge, Darnassus, Elwynn Forest, Dun Morogh, and Teldrassil.",
     Horde = "Bought from Rune Broker in Orgrimmar, Thunder Bluff, Undercity, Durotar, Mulgore, and Tirisfal Glades.",
@@ -1916,10 +1920,11 @@ function GQ.Data:EntryMatchesPlayerFaction(entry)
     end
 
     local itemId = entry.itemId
-    if faction == "Horde" and itemId and self.RUNE_BROKER_ALLIANCE[itemId] then
+    -- Rune Broker relics are not hunts. Wowhead still marks them unconfirmed.
+    if itemId and (self.RUNE_BROKER_ALLIANCE[itemId] or self.RUNE_BROKER_HORDE[itemId] or self.RUNE_BROKER_BOTH[itemId]) then
         return false
     end
-    if faction == "Alliance" and itemId and self.RUNE_BROKER_HORDE[itemId] then
+    if entry.npc == "Rune Broker" then
         return false
     end
 
@@ -1958,6 +1963,14 @@ function GQ.Data:GetEntryInstructions(entry)
 
     local text = entry.instructions
     local itemId = entry.itemId
+    -- Tremors of the Earth and Broken Alliances reward the same four pieces.
+    -- The stored paragraph is Garek. Horde starts with Gorn.
+    if itemId and (itemId == 11193 or itemId == 11194 or itemId == 11195 or itemId == 11196) then
+        local faction = GQ.GetEffectiveFaction and GQ:GetEffectiveFaction()
+        if faction == "Horde" then
+            text = "Reward from the quest 'Broken Alliances'. Pick it over the other reward choices. Starts with Gorn in the Badlands. Objective: Use the Sign of the Earth to activate the Pillars of Diamond, Opal, and Amethyst and obtain the Runestones. Place the runestones in the Seal of the Earth to free Blacklash and Hematus. Slay them and return Blacklash's Bindings, the Chains of Hematus, and the Sign of the Earth to Gorn."
+        end
+    end
     if itemId and (self.RUNE_BROKER_ALLIANCE[itemId] or self.RUNE_BROKER_HORDE[itemId]) then
         local faction = GQ:GetEffectiveFaction()
         if self.RUNE_BROKER_ALLIANCE[itemId] and self.RUNE_BROKER_HORDE[itemId] then
@@ -2049,7 +2062,13 @@ function GQ.Data:StripGenericVendorCost(text)
 end
 
 -- copper is the in-game money price. honor is honor points. tokens are
--- {count, icon} pairs, icon without the Interface\\Icons\\ prefix.
+-- {count, icon} or {count, icon, id}. The icon has no Interface\\Icons\\
+-- prefix. Honor, a mark, and Tarnished Undermine Real (3469) are buttons
+-- so the tooltip can open. Honor uses the faction honor icon. The id on
+-- a mark is the item. Honor Points are currency 1792.
+local UNDERMINE_REAL = 3469
+local HONOR_CURRENCY = 1792
+
 function GQ.Data:VendorCostLine(entry)
     local row = self.vendorCost and entry and entry.itemId and self.vendorCost[entry.itemId]
     if type(row) ~= "table" then
@@ -2063,10 +2082,28 @@ function GQ.Data:VendorCostLine(entry)
             copper = row.sellers[npc]
         end
     end
-    local parts = {}
+    local segments = {}
+    local hover = false
+    local function addText(text)
+        if not text or text == "" then
+            return
+        end
+        local last = segments[#segments]
+        if last and last.text then
+            last.text = last.text .. text
+        else
+            segments[#segments + 1] = { text = text }
+        end
+    end
+    local function addIcon(icon)
+        segments[#segments + 1] = icon
+        hover = true
+    end
+    addText("Costs ")
     local coins = self:CoinIcons(copper)
     if coins then
-        parts[#parts + 1] = coins
+        addText(coins)
+        addText(" ")
     end
     local honor = tonumber(row.honor)
     if honor and honor > 0 then
@@ -2074,22 +2111,55 @@ function GQ.Data:VendorCostLine(entry)
         local texture = faction == "Horde"
             and "Interface\\PVPFrame\\PVP-Currency-Horde"
             or "Interface\\PVPFrame\\PVP-Currency-Alliance"
-        parts[#parts + 1] = self:HuntIconCount(math.floor(honor), texture)
+        addText(tostring(math.floor(honor)))
+        addIcon({ currencyId = HONOR_CURRENCY, icon = texture })
+        addText(" ")
     end
     if type(row.tokens) == "table" then
         for i = 1, #row.tokens do
             local token = row.tokens[i]
             local count = token and tonumber(token[1])
             local icon = token and token[2]
+            local currencyId = token and tonumber(token[3])
             if count and count > 0 and type(icon) == "string" and icon ~= "" then
-                parts[#parts + 1] = self:HuntIconCount(math.floor(count), "Interface\\Icons\\" .. icon)
+                count = math.floor(count)
+                addText(tostring(count))
+                if currencyId == UNDERMINE_REAL then
+                    addIcon({
+                        currencyId = currencyId,
+                        icon = "Interface\\Icons\\" .. icon,
+                    })
+                elseif currencyId then
+                    addIcon({
+                        itemId = currencyId,
+                        icon = "Interface\\Icons\\" .. icon,
+                    })
+                else
+                    addIcon({ icon = "Interface\\Icons\\" .. icon })
+                end
+                addText(" ")
             end
         end
     end
-    if #parts == 0 then
+    local last = segments[#segments]
+    if last and last.text then
+        last.text = last.text:gsub("%s+$", "")
+        if last.text == "" then
+            segments[#segments] = nil
+        end
+    end
+    if #segments == 0 or (not hover and not coins) then
         return nil
     end
-    return "Costs " .. table.concat(parts, " ") .. "."
+    addText(".")
+    if not hover then
+        local text = ""
+        for i = 1, #segments do
+            text = text .. (segments[i].text or "")
+        end
+        return text
+    end
+    return nil, { segments = segments }
 end
 
 local PVP_RANK_TITLES = {
@@ -2121,6 +2191,32 @@ local PVP_RANK_TITLES = {
     { "Scout's", "Scout (Rank 1)" },
     { "Grunt's", "Grunt (Rank 2)" },
 }
+
+-- Season 1 rare sets keep these titles and are bought with Honor.
+-- The Forever tooltip has no rank line. Premier epics are not in this list.
+local RARE_SET_HONOR_ONLY = {
+    "Lieutenant Commander's",
+    "Knight-Lieutenant's",
+    "Knight-Captain's",
+    "Knight-Champion's",
+    "Blood Guard's",
+    "Legionnaire's",
+    "Centurion's",
+    "Champion's",
+}
+
+function GQ.Data:RarePvpSetBoughtWithHonor(name)
+    if type(name) ~= "string" or name == "" or name:sub(1, 8) == "Premier " then
+        return false
+    end
+    for i = 1, #RARE_SET_HONOR_ONLY do
+        local prefix = RARE_SET_HONOR_ONLY[i]
+        if name:sub(1, #prefix) == prefix then
+            return true
+        end
+    end
+    return false
+end
 
 function GQ.Data:PvpRankLabel(name)
     if type(name) ~= "string" or name == "" then
@@ -2331,6 +2427,12 @@ function GQ.Data:RewardQuestTitle(entry)
                     return self:QuestStepTitle(tonumber(step[1]), name)
                 end
             end
+            -- Horde Broken Alliances rewards the same pieces as Alliance
+            -- Tremors of the Earth. The stored name is the Alliance quest.
+            local last = steps[#steps]
+            if type(last) == "table" and type(last[2]) == "string" and last[2] ~= "" then
+                return self:QuestStepTitle(tonumber(last[1]), last[2])
+            end
         end
     end
     if GQ.TN then
@@ -2495,6 +2597,15 @@ function GQ.Data:QuestTitleDone(name, titles)
     end
     return false
 end
+
+-- A Better Ingredient gives Forest's Embrace, Grizzled Pelt, and Moonshadow
+-- Stave together. Forever still prints a choice header. Finishing the quest
+-- means the character received all three.
+GQ.Data.QuestGaveAllRewards = {
+    [22272] = true,
+    [22274] = true,
+    [22458] = true,
+}
 
 function GQ.Data:QuestRewardClosed(entry)
     if not entry or entry.sourceType ~= "quest_reward" then
@@ -3738,7 +3849,6 @@ function GQ.Data:RefreshPendingTooltip(tooltip, entry, forceFallback)
     if entry.itemId then
         self:ApplyImbueTooltipLines(tooltip, entry.itemId)
     end
-    self:AppendAuctionatorTooltip(tooltip, entry)
     self:AppendGearScoreLine(tooltip, entry)
     self:AppendOtherSpecRanksForEntry(tooltip, entry)
     if tooltip.Show then
@@ -4126,31 +4236,6 @@ function GQ.Data:PopulateEntryItemTooltip(tooltip, entry)
     return true
 end
 
-function GQ.Data:AuctionatorTooltipEnabled()
-    local auctionator = Auctionator
-    if not auctionator or not auctionator.Tooltip or not auctionator.Tooltip.ShowTipWithPricing then
-        return false
-    end
-    if C_AddOns and C_AddOns.IsAddOnLoaded then
-        return C_AddOns.IsAddOnLoaded("Auctionator") and true or false
-    end
-    if IsAddOnLoaded then
-        return IsAddOnLoaded("Auctionator") and true or false
-    end
-    return false
-end
-
-function GQ.Data:AppendAuctionatorTooltip(tooltip, entry)
-    if not tooltip or not entry or not entry.itemId or not self:AuctionatorTooltipEnabled() then
-        return
-    end
-    local link = self:GetEntryItemHyperlink(entry)
-    if not link then
-        return
-    end
-    pcall(Auctionator.Tooltip.ShowTipWithPricing, tooltip, link, 1)
-end
-
 function GQ.Data:ShowEntryItemTooltip(tooltip, owner, entry, anchor, ...)
     if not tooltip or not entry or not entry.itemId then
         return
@@ -4162,7 +4247,6 @@ function GQ.Data:ShowEntryItemTooltip(tooltip, owner, entry, anchor, ...)
     tooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT", ...)
     self:PopulateEntryItemTooltip(tooltip, entry)
     self:ApplyImbueTooltipLines(tooltip, entry.itemId)
-    self:AppendAuctionatorTooltip(tooltip, entry)
     self:AppendGearScoreLine(tooltip, entry)
     self:AppendOtherSpecRanksForEntry(tooltip, entry)
     tooltip:Show()
@@ -4857,7 +4941,14 @@ function GQ.Data:PreviousLevelShownKeys()
     end
     local function addSlot(slotName)
         return withProbe(function()
-            local top = self:GetTopUpgradesForSlot(slotName)
+            -- The hunt list shows Hunts per gear slot, which can be more than
+            -- the three the score bar uses. A rank that was already on that
+            -- longer list is not new this level.
+            local limit = 3
+            if GQ.Log and GQ.Log.HuntsPerSlot then
+                limit = GQ.Log:HuntsPerSlot()
+            end
+            local top = self:GetTopUpgradesForSlot(slotName, limit)
             for j = 1, #top do
                 local key = self:EntryListKey(top[j])
                 if key then
@@ -4915,21 +5006,19 @@ function GQ.Data:IsEntryNewForPlayer(entry)
         return false
     end
 
-    local key = self:EntryListKey(entry)
-    if not key then
-        return false
-    end
-
     local level = GQ:GetEffectiveLevel() or 1
     if level <= 1 then
         return false
     end
 
-    local previous = self:PreviousLevelShownKeys()
-    if not previous then
+    -- The shown-hunt run is the same test in simulation. The viewed level
+    -- is the simulated level. New means that run starts at the level on
+    -- screen. An empty previous-level cache used to mark every row new.
+    local since = self:EntryListSinceLevel(entry)
+    if not since then
         return false
     end
-    return not previous[key]
+    return since >= level
 end
 
 -- First level of the current run on the hunt list. A row counts when its
@@ -5263,9 +5352,10 @@ end
 
 -- Tooltip display only. pipelineScore and curatedRank stay the hunt order.
 -- This maps the slot's raw scores onto 0..100 so the best piece in the
--- slot reads 100 and the worst reads 0.
+-- slot reads 100 and the worst reads 0. Finger and Trinket are worn in
+-- pairs, so the best and the second best both read 100.
 function GQ.Data:SlotScoreSpan(slotName, handKind)
-    local minScore, maxScore
+    local minScore, maxScore, secondScore
     local function push(score)
         if type(score) ~= "number" then
             return
@@ -5274,17 +5364,26 @@ function GQ.Data:SlotScoreSpan(slotName, handKind)
             minScore = score
         end
         if not maxScore or score > maxScore then
+            secondScore = maxScore
             maxScore = score
+        elseif score < maxScore and (not secondScore or score > secondScore) then
+            secondScore = score
         end
     end
     if GQ.Log and GQ.Log.GetSlotRankList and slotName then
-        for _, entry in ipairs(GQ.Log:GetSlotRankList(slotName, handKind) or {}) do
+        -- The bar's 0-100 span is the scored list. Only Guide Gear and the
+        -- other filters change which hunts show. They do not change this span.
+        for _, entry in ipairs(GQ.Log:GetSlotRankList(slotName, handKind, true) or {}) do
             local score = entry.pipelineScore
             if handKind == "both" then
                 score = self:DisplayedWeaponScore(entry)
             end
             push(score)
         end
+    end
+    if (slotName == "Finger" or slotName == "Trinket")
+        and secondScore and maxScore and secondScore < maxScore and (not minScore or secondScore > minScore) then
+        maxScore = secondScore
     end
     return minScore, maxScore
 end
@@ -5307,14 +5406,17 @@ function GQ.Data:WornSlotIndex(slotName, itemId, handKind, itemLink)
     -- Another suffix of the same item must not stand in for this roll.
     if itemLink and self.EntryForItemLink then
         local entry = self:EntryForItemLink(itemLink)
-        if entry then
-            local guideIndex = self:GuideRankIndex(entry)
-            if guideIndex then
-                return guideIndex
-            end
-        end
         if entry and type(entry.pipelineScore) == "number" then
             local indexScore = entry.pipelineScore
+            -- A ranged suffix is stored at the top of the range. The index
+            -- on the worn piece is the roll in the link.
+            if entry.suffixRange and string.find(entry.suffixRange, "%d+%-%d+")
+                and GQ.Compare and GQ.Compare.ScoreItemLinkStats then
+                local actual = GQ.Compare:ScoreItemLinkStats(itemLink, slotName)
+                if type(actual) == "number" and actual > 0 and actual < indexScore then
+                    indexScore = actual
+                end
+            end
             if self.EntryIsDamagingWeapon and self:EntryIsDamagingWeapon(entry) then
                 local shown = self:DisplayedWeaponScore(entry)
                 if type(shown) == "number" and shown > 0 then
@@ -5402,7 +5504,7 @@ function GQ.Data:WornHandScore(invSlot, slotName)
         return 0
     end
     local itemId = tonumber(string.match(link, "item:(%d+)"))
-    local score = itemId and self:EquippedPipelineScore(itemId, slotName)
+    local score = itemId and self:WornRollScore(itemId, slotName, link)
     if type(score) == "number" then
         return score
     end
@@ -5777,9 +5879,8 @@ function GQ.Data:DisplayedWeaponScore(entry)
     return entry and entry.pipelineScore
 end
 
--- A level-60 Wowhead Forever list is already in guide order. Rank 1 reads
--- 100. Each later place keeps a share of that list, so the last place stays
--- above 0. The stored pipeline score stays the model's number.
+-- The page place is a label. The 0-100 index stays the scored list, including
+-- while Only Guide Gear is showing only that page.
 function GQ.Data:GuideList(slotName)
     if self._guideListBusy or not (GQ.Log and GQ.Log.GetSlotRankList) or not slotName then
         return nil
@@ -5806,43 +5907,9 @@ function GQ.Data:GuideList(slotName)
 end
 
 function GQ.Data:GuideRankIndex(entry)
-    if not entry or entry.origin ~= "guide" then
-        return nil
-    end
-    local slot = entry.slot
-    if self.NormalizeSlotName then
-        slot = self:NormalizeSlotName(slot) or slot
-    end
-    local list = self:GuideList(slot)
-    if not list then
-        return nil
-    end
-    local n = #list
-    local rank
-    for i = 1, n do
-        local row = list[i]
-        if row == entry or (row.itemId == entry.itemId and row.curatedRank == entry.curatedRank
-            and (row.suffix or "") == (entry.suffix or "")) then
-            rank = i
-            break
-        end
-    end
-    if not rank then
-        rank = entry.curatedRank
-    end
-    if type(rank) ~= "number" or rank < 1 then
-        return nil
-    end
-    if rank > n then
-        rank = n
-    end
-    local index = math.floor(((n - rank + 1) / n) * 100 + 0.5)
-    if index < 1 then
-        index = 1
-    elseif index > 100 then
-        index = 100
-    end
-    return index
+    -- Page place must not become the 0-100 score. First on the Wowhead page
+    -- is not rank 1 of this slot unless the scorer put it there.
+    return nil
 end
 
 function GQ.Data:WornGuideBaseline(entry)
@@ -5932,9 +5999,45 @@ function GQ.Data:GearScoreEquipKey(slotName)
     local slots = slotName and self:GetInventorySlots(slotName) or {}
     local parts = {}
     for i = 1, #slots do
-        parts[i] = tostring(self:EquippedItemId(slots[i]) or 0)
+        local link = GetInventoryItemLink and GetInventoryItemLink("player", slots[i])
+        parts[i] = link or tostring(self:EquippedItemId(slots[i]) or 0)
     end
     return table.concat(parts, ",")
+end
+
+-- The hunt row for a random suffix is the top of the range. Infiltrator
+-- Bracers of Agility are stored as +7, and the +6 she is wearing is a
+-- worse piece. The arrow uses the roll on the link.
+function GQ.Data:WornRollScore(itemId, slotName, itemLink)
+    -- The worn piece is compared to the jackpot the hunt shows for this
+    -- exact suffix. A lower number in that range is not the piece on the
+    -- list, and a different "of" is a different enchant.
+    if itemLink and self.EntryForItemLink then
+        local entry = self:EntryForItemLink(itemLink)
+        if entry and entry.suffix and entry.suffix ~= ""
+            and self:EntrySuffixMatchesLink(entry, itemLink)
+            and type(entry.pipelineScore) == "number" then
+            return entry.pipelineScore
+        end
+        if entry and (not entry.suffix or entry.suffix == "")
+            and type(entry.pipelineScore) == "number" then
+            return entry.pipelineScore
+        end
+    end
+    local stored = self:EquippedPipelineScore(itemId, slotName)
+    if itemLink and self.ItemLinkFullName then
+        local fullName = self:ItemLinkFullName(itemLink)
+        if fullName and string.find(fullName, " of ", 1, true) then
+            if GQ.Compare and GQ.Compare.ScoreItemLinkStats then
+                local actual = GQ.Compare:ScoreItemLinkStats(itemLink, slotName)
+                if type(actual) == "number" and actual > 0 then
+                    return actual
+                end
+            end
+            return nil
+        end
+    end
+    return stored
 end
 
 -- The row of this item on the list in front of the player. Another spec's
@@ -5987,7 +6090,7 @@ function GQ.Data:GearScoreContext(slotName, handKind)
     end
 
     if GQ.Log and GQ.Log.GetSlotRankList and slotName then
-        for _, entry in ipairs(GQ.Log:GetSlotRankList(slotName, handKind) or {}) do
+        for _, entry in ipairs(GQ.Log:GetSlotRankList(slotName, handKind, true) or {}) do
             -- Shields stay in the off-hand slot. A shield score is several
             -- times a weapon score, and putting it on this scale turned the
             -- rank #1 weapon into a 9.
@@ -6014,7 +6117,8 @@ function GQ.Data:GearScoreContext(slotName, handKind)
             empty = true
         else
             equippedIds[itemId] = true
-            local score = self:EquippedPipelineScore(itemId, dataSlot)
+            local wornLink = GetInventoryItemLink and GetInventoryItemLink("player", invSlot)
+            local score = self:WornRollScore(itemId, dataSlot, wornLink)
             if handKind == "both" then
                 local shown = self:WornListScore(itemId, dataSlot)
                 if type(shown) == "number" then
@@ -6277,22 +6381,6 @@ end
 -- what is worn. Negative is a downgrade. Nil means the worn piece could
 -- not be compared. Zero means the same piece, or a tie.
 function GQ.Data:GearScoreArrowDelta(entry, ctx)
-    local guideIndex = self:GuideRankIndex(entry)
-    if guideIndex then
-        if not ctx then
-            return nil
-        end
-        if entry.itemId and ctx.equippedIds and ctx.equippedIds[entry.itemId] then
-            if not entry.suffix or entry.suffix == "" then
-                return 0
-            end
-        end
-        local baseline = self:WornGuideBaseline(entry)
-        if baseline == nil then
-            return nil
-        end
-        return guideIndex - baseline
-    end
     if not ctx or not entry or type(entry.pipelineScore) ~= "number" then
         return nil
     end
@@ -6376,17 +6464,6 @@ function GQ.Data:GearScoreArrowDelta(entry, ctx)
 end
 
 function GQ.Data:GearScoreTrail(entry, ctx)
-    local guideIndex = self:GuideRankIndex(entry)
-    if guideIndex then
-        local delta = ""
-        if ctx and not (entry.itemId and ctx.equippedIds and ctx.equippedIds[entry.itemId]) then
-            local arrow = self:GearScoreArrowDelta(entry, ctx)
-            if arrow and arrow ~= 0 then
-                delta = self:GearScoreDeltaText(arrow, 0)
-            end
-        end
-        return string.format("|cffffffff%d|r%s", guideIndex, delta)
-    end
     if not ctx or not entry or type(entry.pipelineScore) ~= "number" then
         return ""
     end
@@ -6412,12 +6489,12 @@ function GQ.Data:GearScoreTrail(entry, ctx)
 end
 
 function GQ.Data:GearScoreTooltipLine(entry)
-    if not GQ._tooltipsPanelPreview and GQ.IsPreviewEnabled and GQ:IsPreviewEnabled() then
-        return L["|cffb0b0b0Turn off simulation mode to see your GearQuest Score for this item|r"]
-    end
     if not entry then
         return nil
     end
+    -- The 0-100 score stays off while simulating. The rank is the simulated
+    -- level, and the line says so.
+    local simulating = not GQ._tooltipsPanelPreview and GQ.IsPreviewEnabled and GQ:IsPreviewEnabled()
     local slotName, handKind
     if GQ.Log and GQ.Log.RankListContext then
         slotName, handKind = GQ.Log:RankListContext(entry)
@@ -6426,6 +6503,9 @@ function GQ.Data:GearScoreTooltipLine(entry)
     end
     local ctx = self:GearScoreContext(slotName, handKind)
     local lineKey = entry.id or entry.itemId
+    if simulating and lineKey then
+        lineKey = tostring(lineKey) .. ":sim"
+    end
     if ctx and ctx.lines and lineKey and ctx.lines[lineKey] ~= nil then
         local cached = ctx.lines[lineKey]
         if cached == false then
@@ -6444,22 +6524,44 @@ function GQ.Data:GearScoreTooltipLine(entry)
     else
         rankText = nil
     end
+    local specName
+    if GQ.Spec and GQ.GetEffectiveClass and GQ.GetEffectiveSpec then
+        local classFile = GQ:GetEffectiveClass()
+        local spec = GQ:GetEffectiveSpec()
+        if classFile and GQ.Spec.GetOptions then
+            for _, opt in ipairs(GQ.Spec:GetOptions(classFile) or {}) do
+                if opt.id == spec then
+                    specName = L[opt.label] or opt.label
+                    break
+                end
+            end
+        end
+    end
+    if rankText and specName and specName ~= "" then
+        rankText = string.format(L["%s (your selected spec): %s"], specName, rankText)
+    end
     if rankText and GQ.Log and GQ.Log.OffHandPairNote then
         local pairNote = GQ.Log:OffHandPairNote(entry)
         if pairNote then
             rankText = rankText .. " " .. pairNote
         end
     end
-    local trail = ctx and self:GearScoreTrail(entry, ctx) or ""
+    if simulating and rankText then
+        rankText = rankText .. " " .. L["(Simulated)"]
+    end
+    local trail = (not simulating and ctx) and self:GearScoreTrail(entry, ctx) or ""
     local note
     if entry.setPiece and entry.curatedRank == 1 and ctx and ctx.bestListScore
         and type(entry.pipelineScore) == "number"
         and entry.pipelineScore < ctx.bestListScore - 0.01 then
         note = "|cffd9bf73Rank 1 when you wear multiple pieces of this set.|r"
     end
+    if simulating and rankText and not note then
+        note = L["|cffb0b0b0Turn off simulation mode to see your GearQuest Score for this item|r"]
+    end
     local line
     if not rankText then
-        line = nil
+        line = simulating and L["|cffb0b0b0Turn off simulation mode to see your GearQuest Score for this item|r"] or nil
     elseif trail == "" then
         line = "|cffffd100" .. rankText .. "|r"
     else
@@ -6486,19 +6588,37 @@ end
 
 -- Simulation still gets these lines. A rank does not depend on worn gear.
 function GQ.Data:AppendOtherSpecRanks(tooltip, link, entry)
-    if not (link or entry) or not self:OtherSpecRanksEnabled() or not (GQ.Log and GQ.Log.OtherSpecRankLines) then
+    if not (link or entry) or not (GQ.Log and GQ.Log.OtherSpecRankLines) then
         return
     end
-    local ok, lines = pcall(GQ.Log.OtherSpecRankLines, GQ.Log, link, entry)
-    if not ok or not lines then
+    -- The spec on screen stays, including "Enhancement: Not ranked for your
+    -- level". The Tooltips page hides the specs that are not selected.
+    local currentLine = GQ.Log.CurrentSpecRankLine and GQ.Log:CurrentSpecRankLine(link, entry)
+    local lines
+    if self:OtherSpecRanksEnabled() then
+        local ok, result = pcall(GQ.Log.OtherSpecRankLines, GQ.Log, link, entry)
+        if ok then
+            lines = result
+        end
+    end
+    if not currentLine and (not lines or #lines == 0) then
         return
     end
     if not tooltip.gqScoreLineAdded then
         tooltip.gqScoreLineAdded = true
         tooltip:AddLine(" ")
     end
-    for i = 1, #lines do
-        tooltip:AddLine("|cffd9bf73" .. lines[i] .. "|r", 1, 1, 1)
+    if not tooltip.gqGearQuestHeader then
+        tooltip.gqGearQuestHeader = true
+        tooltip:AddLine("|cffffd100" .. L["GearQuest"] .. "|r")
+    end
+    if currentLine then
+        tooltip:AddLine(currentLine, 1, 1, 1)
+    end
+    if lines then
+        for i = 1, #lines do
+            tooltip:AddLine("|cffd9bf73" .. lines[i] .. "|r", 1, 1, 1)
+        end
     end
 end
 
@@ -6535,6 +6655,10 @@ function GQ.Data:AppendGearScoreLine(tooltip, entry)
     end
     tooltip.gqScoreLineAdded = true
     tooltip:AddLine(" ")
+    if not tooltip.gqGearQuestHeader then
+        tooltip.gqGearQuestHeader = true
+        tooltip:AddLine("|cffffd100" .. L["GearQuest"] .. "|r")
+    end
     if enchant then
         tooltip.gqEnchantAdded = true
         GQ.Enchant:AddLines(tooltip, enchant)
@@ -6614,18 +6738,152 @@ function GQ.Data:EntryForItemLink(link)
     return best
 end
 
-function GQ.Data:AddGearScoreToItemTooltip(tooltip)
+function GQ.Data:TooltipItemLink(tooltip)
+    if not tooltip then
+        return nil
+    end
+    if tooltip.GetItem then
+        local _, link = tooltip:GetItem()
+        if type(link) == "string" and link ~= "" then
+            return link
+        end
+    end
+    if TooltipUtil and TooltipUtil.GetDisplayedItem then
+        local ok, link = pcall(TooltipUtil.GetDisplayedItem, tooltip)
+        if ok and type(link) == "string" and link ~= "" then
+            return link
+        end
+    end
+    if tooltip.GetTooltipData then
+        local ok, data = pcall(tooltip.GetTooltipData, tooltip)
+        if ok and type(data) == "table" then
+            if type(data.hyperlink) == "string" and data.hyperlink ~= "" then
+                return data.hyperlink
+            end
+            if data.guid and C_Item and C_Item.GetItemLinkByGUID then
+                local okGuid, byGuid = pcall(C_Item.GetItemLinkByGUID, data.guid)
+                if okGuid and type(byGuid) == "string" and byGuid ~= "" then
+                    return byGuid
+                end
+            end
+            local id = tonumber(data.id)
+            if id and id > 0 then
+                return "item:" .. id
+            end
+            local first = data.lines and data.lines[1]
+            local named = first and (first.leftText or (first.args and first.args[2]))
+            local worn = self:WornLinkForItemName(named)
+            if worn then
+                return worn
+            end
+        end
+    end
+    local frameName = tooltip.GetName and tooltip:GetName()
+    local line = frameName and _G[frameName .. "TextLeft1"]
+    local shown = line and line.GetText and line:GetText()
+    return self:WornLinkForItemName(shown)
+end
+
+function GQ.Data:LinkFromTooltipData(data)
+    if type(data) ~= "table" then
+        return nil
+    end
+    if type(data.hyperlink) == "string" and data.hyperlink ~= "" then
+        return data.hyperlink
+    end
+    if data.guid and C_Item and C_Item.GetItemLinkByGUID then
+        local ok, link = pcall(C_Item.GetItemLinkByGUID, data.guid)
+        if ok and type(link) == "string" and link ~= "" then
+            return link
+        end
+    end
+    local id = tonumber(data.id)
+    if id and id > 0 then
+        return "item:" .. id
+    end
+    return nil
+end
+
+function GQ.Data:WornLinkForItemName(text)
+    text = GQ.PublicText and GQ.PublicText(text) or nil
+    if not text or not GetInventoryItemLink then
+        return nil
+    end
+    local plain = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    local bracket = plain:match("%[(.-)%]")
+    if bracket then
+        plain = bracket
+    end
+    if plain == "" then
+        return nil
+    end
+    for slot = 1, 19 do
+        local link = GetInventoryItemLink("player", slot)
+        local worn = link and link:match("%[(.-)%]")
+        if worn and worn == plain then
+            return link
+        end
+    end
+    return nil
+end
+
+function GQ.Data:IsShoppingTooltip(tooltip)
+    if not tooltip then
+        return false
+    end
+    if tooltip == _G.ShoppingTooltip1 or tooltip == _G.ShoppingTooltip2 then
+        return true
+    end
+    local tips = GameTooltip and GameTooltip.shoppingTooltips
+    if type(tips) == "table" then
+        for i = 1, #tips do
+            if tips[i] == tooltip then
+                return true
+            end
+        end
+    end
+    local frameName = tooltip.GetName and tooltip:GetName()
+    if type(frameName) == "string" and frameName:find("ShoppingTooltip", 1, true) then
+        return true
+    end
+    return false
+end
+
+function GQ.Data:TooltipShowsGearQuest(tooltip)
+    local name = tooltip and tooltip.GetName and tooltip:GetName()
+    if not name or not tooltip.NumLines then
+        return false
+    end
+    -- AutoBiographer and other addons taint the equipped compare tooltip.
+    -- A secret line still reports as a string, and calling :find on it throws.
+    name = GQ.PublicText and GQ.PublicText(name) or nil
+    if not name then
+        return false
+    end
+    local okCount, count = pcall(tooltip.NumLines, tooltip)
+    if not okCount or type(count) ~= "number" or count < 1 then
+        return false
+    end
+    local needle = L["GearQuest"] or "GearQuest"
+    for i = count, 1, -1 do
+        local line = _G[name .. "TextLeft" .. i]
+        local raw = line and line.GetText and line:GetText()
+        local text = GQ.PublicText and GQ.PublicText(raw) or nil
+        if text and text:find(needle, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+function GQ.Data:AddGearScoreToItemTooltip(tooltip, explicitLink)
     if not tooltip or tooltip.gqSkipScoreHook or tooltip.gqScoreLineAdded or tooltip.gqScoreBusy then
         return
     end
-    local name = tooltip.GetName and tooltip:GetName()
-    if name and string.find(name, "ShoppingTooltip", 1, true) then
+    local link = (type(explicitLink) == "string" and explicitLink ~= "") and explicitLink or self:TooltipItemLink(tooltip)
+    if not link or link == "" then
         return
     end
-    if not tooltip.GetItem then
-        return
-    end
-    local _, link = tooltip:GetItem()
     local scoreOn = self:GearScoreTooltipEnabled()
     if not scoreOn then
         if GQ.Enchant and GQ.Enchant.Text and not tooltip.gqEnchantAdded then
@@ -6643,7 +6901,8 @@ function GQ.Data:AddGearScoreToItemTooltip(tooltip)
     tooltip.gqScoreBusy = true
     local entry = self:EntryForItemLink(link)
     if not entry then
-        local miss = self:GearScoreMissText(link)
+        local currentLine = GQ.Log and GQ.Log.CurrentSpecRankLine and GQ.Log:CurrentSpecRankLine(link, nil)
+        local miss = not currentLine and self:GearScoreMissText(link)
         local enchant = GQ.Enchant and GQ.Enchant.Text and not tooltip.gqEnchantAdded and GQ.Enchant:Text(link, nil)
         if not miss and not enchant then
             self:AppendOtherSpecRanks(tooltip, link)
@@ -6665,7 +6924,8 @@ function GQ.Data:AddGearScoreToItemTooltip(tooltip)
     end
     self:AppendGearScoreLine(tooltip, entry)
     if not tooltip.gqScoreLineAdded then
-        local miss = self:GearScoreMissText(link)
+        local currentLine = GQ.Log and GQ.Log.CurrentSpecRankLine and GQ.Log:CurrentSpecRankLine(link, entry)
+        local miss = not currentLine and self:GearScoreMissText(link)
         local enchant = GQ.Enchant and GQ.Enchant.Text and not tooltip.gqEnchantAdded and GQ.Enchant:Text(link, entry)
         if miss or enchant then
             tooltip.gqScoreLineAdded = true
@@ -6834,6 +7094,342 @@ function GQ.Data:GearScoreMissText(link)
     return remember(L["Not ranked for your level."])
 end
 
+function GQ.Data:CompareSlotLabel(invSlot)
+    if invSlot == 11 then
+        return L["Ring 1"]
+    end
+    if invSlot == 12 then
+        return L["Ring 2"]
+    end
+    if invSlot == 13 then
+        return L["Trinket 1"]
+    end
+    if invSlot == 14 then
+        return L["Trinket 2"]
+    end
+    return nil
+end
+
+function GQ.Data:MatchEquippedSlot(link, used)
+    if not link or link == "" or not GetInventoryItemLink then
+        return nil
+    end
+    used = used or {}
+    local wantId = self:ItemLinkToId(link)
+    local byId
+    for slot = 1, 19 do
+        if not used[slot] then
+            local worn = GetInventoryItemLink("player", slot)
+            if worn and worn ~= "" then
+                if worn == link then
+                    return slot
+                end
+                if not byId and wantId and self:ItemLinkToId(worn) == wantId then
+                    byId = slot
+                end
+            end
+        end
+    end
+    return byId
+end
+
+-- Bag comparison uses ShoppingTooltip. The worn piece gets the same rank
+-- line as a hunt hover, and a ring or trinket says which one is replaced.
+function GQ.Data:NoteEquippedCompareTips(rows)
+    if not rows or #rows == 0 then
+        return
+    end
+    local function indexOf(row)
+        if not row or not row.link or not row.slot then
+            return nil
+        end
+        local slotName
+        if row.slot == 11 or row.slot == 12 then
+            slotName = "Finger"
+        elseif row.slot == 13 or row.slot == 14 then
+            slotName = "Trinket"
+        end
+        if not slotName then
+            return nil
+        end
+        local itemId = self:ItemLinkToId(row.link)
+        if not itemId or not self.WornSlotIndex then
+            return nil
+        end
+        local index = self:WornSlotIndex(slotName, itemId, nil, row.link)
+        if type(index) ~= "number" or index <= 0 then
+            return nil
+        end
+        return index
+    end
+    local function weakerSlot(a, b)
+        if not a or not b then
+            return nil
+        end
+        local ia, ib = indexOf(a), indexOf(b)
+        if not ia or not ib or ia == ib then
+            return nil
+        end
+        if ia < ib then
+            return a.slot
+        end
+        return b.slot
+    end
+    local ringA, ringB, trinkA, trinkB
+    for i = 1, #rows do
+        local slot = rows[i].slot
+        if slot == 11 or slot == 12 then
+            if not ringA then
+                ringA = rows[i]
+            else
+                ringB = rows[i]
+            end
+        elseif slot == 13 or slot == 14 then
+            if not trinkA then
+                trinkA = rows[i]
+            else
+                trinkB = rows[i]
+            end
+        end
+    end
+    local weakRing = weakerSlot(ringA, ringB)
+    local weakTrinket = weakerSlot(trinkA, trinkB)
+    for i = 1, #rows do
+        local row = rows[i]
+        local tip = row.tip
+        if tip then
+            local linesBefore = tip.NumLines and tip:NumLines() or 0
+            -- The compare tooltip is rebuilt after the item hook. A flag
+            -- from that pass would skip the score even though the lines
+            -- are gone. Paint again when the GearQuest header is missing.
+            if not self:TooltipShowsGearQuest(tip) then
+                tip.gqScoreLineAdded = nil
+                tip.gqGearQuestHeader = nil
+                tip.gqEnchantAdded = nil
+                tip.gqScoreBusy = nil
+                if self.AddGearScoreToItemTooltip then
+                    self:AddGearScoreToItemTooltip(tip, row.link)
+                end
+            end
+            if not tip.gqCompareNoted then
+                local label = self:CompareSlotLabel(row.slot)
+                local weak = (row.slot == 11 or row.slot == 12) and weakRing
+                    or ((row.slot == 13 or row.slot == 14) and weakTrinket or nil)
+                local line
+                if label and weak and row.slot == weak then
+                    line = label .. ". " .. L["This is the weaker one. A new piece replaces it."]
+                elseif label and weak then
+                    line = label .. ". " .. L["Your other equipped piece."]
+                elseif label then
+                    line = label .. ". " .. L["Currently equipped"]
+                else
+                    line = L["Currently equipped"]
+                end
+                tip:AddLine(line, 1, 0.82, 0)
+                tip.gqCompareNoted = true
+            end
+            -- A second Show rebuilds the comparison tooltip and drops the
+            -- lines this pass just added. The item processor paints them
+            -- while the tooltip is built, so they stay on screen.
+            local modern = TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
+            if not modern and tip.Show and tip.NumLines and tip:NumLines() > linesBefore then
+                tip.gqComparePainting = true
+                tip:Show()
+                tip.gqComparePainting = false
+            end
+        end
+    end
+end
+
+function GQ.Data:HookOneShoppingTip(tip)
+    if not tip or tip.gqShoppingShowHooked or not tip.HookScript then
+        return
+    end
+    tip.gqShoppingShowHooked = true
+    tip:HookScript("OnShow", function(self)
+        if self.gqComparePainting then
+            return
+        end
+        GQ.Data:ScheduleEquippedCompareScore()
+    end)
+    tip:HookScript("OnTooltipCleared", function(self)
+        self.gqScoreLineAdded = nil
+        self.gqEnchantAdded = nil
+        self.gqGearQuestHeader = nil
+        self.gqCompareNoted = nil
+    end)
+end
+
+function GQ.Data:ShownShoppingTips()
+    local tips = {}
+    local seen = {}
+    local function add(tip)
+        if not tip or seen[tip] then
+            return
+        end
+        seen[tip] = true
+        self:HookOneShoppingTip(tip)
+        if tip.IsShown and tip:IsShown() then
+            tips[#tips + 1] = tip
+        end
+    end
+    add(_G.ShoppingTooltip1)
+    add(_G.ShoppingTooltip2)
+    local extra = GameTooltip and GameTooltip.shoppingTooltips
+    if type(extra) == "table" then
+        for i = 1, #extra do
+            add(extra[i])
+        end
+    end
+    return tips
+end
+
+function GQ.Data:ShoppingTipIndex(tooltip)
+    if tooltip == _G.ShoppingTooltip2 then
+        return 2
+    end
+    local tips = GameTooltip and GameTooltip.shoppingTooltips
+    if type(tips) == "table" then
+        for i = 1, #tips do
+            if tips[i] == tooltip then
+                return i
+            end
+        end
+    end
+    return 1
+end
+
+-- The comparison tooltip does not expose its item. The hovered item does.
+-- A bow compares with the ranged slot, so the worn gun is that inventory link.
+function GQ.Data:LinkForShoppingTip(tooltip)
+    local direct = self:TooltipItemLink(tooltip)
+    if direct and direct ~= "" then
+        return direct, self:MatchEquippedSlot(direct)
+    end
+    local hovered
+    if GameTooltip and GameTooltip.GetItem then
+        local _, link = GameTooltip:GetItem()
+        hovered = link
+    end
+    if not hovered or hovered == "" then
+        hovered = self:TooltipItemLink(GameTooltip)
+    end
+    if not hovered or hovered == "" or not GetItemInfoInstant or not GetInventoryItemLink then
+        return nil
+    end
+    local _, _, _, equipLoc = GetItemInfoInstant(hovered)
+    local slots = {
+        INVTYPE_HEAD = { 1 },
+        INVTYPE_NECK = { 2 },
+        INVTYPE_SHOULDER = { 3 },
+        INVTYPE_BODY = { 4 },
+        INVTYPE_CHEST = { 5 },
+        INVTYPE_ROBE = { 5 },
+        INVTYPE_WAIST = { 6 },
+        INVTYPE_LEGS = { 7 },
+        INVTYPE_FEET = { 8 },
+        INVTYPE_WRIST = { 9 },
+        INVTYPE_HAND = { 10 },
+        INVTYPE_FINGER = { 11, 12 },
+        INVTYPE_TRINKET = { 13, 14 },
+        INVTYPE_CLOAK = { 15 },
+        INVTYPE_WEAPON = { 16, 17 },
+        INVTYPE_WEAPONMAINHAND = { 16 },
+        INVTYPE_2HWEAPON = { 16 },
+        INVTYPE_SHIELD = { 17 },
+        INVTYPE_WEAPONOFFHAND = { 17 },
+        INVTYPE_HOLDABLE = { 17 },
+        INVTYPE_RANGED = { 18 },
+        INVTYPE_RANGEDRIGHT = { 18 },
+        INVTYPE_THROWN = { 18 },
+        INVTYPE_RELIC = { 18 },
+        INVTYPE_TABARD = { 19 },
+    }
+    local candidates = equipLoc and slots[equipLoc]
+    if not candidates then
+        return nil
+    end
+    local filled = {}
+    for i = 1, #candidates do
+        local worn = GetInventoryItemLink("player", candidates[i])
+        if worn and worn ~= "" then
+            filled[#filled + 1] = { link = worn, slot = candidates[i] }
+        end
+    end
+    local row = filled[self:ShoppingTipIndex(tooltip)] or filled[1]
+    if not row then
+        return nil
+    end
+    return row.link, row.slot
+end
+
+function GQ.Data:AnnotateShoppingCompares()
+    local rows = {}
+    local used = {}
+    local tips = self:ShownShoppingTips()
+    for i = 1, #tips do
+        local tip = tips[i]
+        local link, slot = self:LinkForShoppingTip(tip)
+        if link and link ~= "" then
+            if not slot then
+                slot = self:MatchEquippedSlot(link, used)
+            end
+            if slot then
+                used[slot] = true
+            end
+            rows[#rows + 1] = { tip = tip, link = link, slot = slot }
+        end
+    end
+    self:NoteEquippedCompareTips(rows)
+end
+
+function GQ.Data:ScheduleEquippedCompareScore()
+    local function run(again)
+        local tips = self:ShownShoppingTips()
+        local waiting = false
+        for i = 1, #tips do
+            if not self:TooltipItemLink(tips[i]) then
+                waiting = true
+            end
+        end
+        if #tips > 0 then
+            self:AnnotateShoppingCompares()
+        end
+        if waiting and again and C_Timer and C_Timer.After then
+            C_Timer.After(0, function()
+                run(false)
+            end)
+        end
+    end
+    if C_Timer and C_Timer.After then
+        C_Timer.After(0, function()
+            run(true)
+        end)
+    else
+        run(false)
+    end
+end
+
+function GQ.Data:HookShoppingCompare()
+    if self._shoppingCompareHooked then
+        return
+    end
+    self._shoppingCompareHooked = true
+    self:HookOneShoppingTip(_G.ShoppingTooltip1)
+    self:HookOneShoppingTip(_G.ShoppingTooltip2)
+    local extra = GameTooltip and GameTooltip.shoppingTooltips
+    if type(extra) == "table" then
+        for i = 1, #extra do
+            self:HookOneShoppingTip(extra[i])
+        end
+    end
+    if hooksecurefunc and GameTooltip_ShowCompareItem then
+        hooksecurefunc("GameTooltip_ShowCompareItem", function()
+            GQ.Data:ScheduleEquippedCompareScore()
+        end)
+    end
+end
+
 function GQ.Data:HookItemScoreTooltips()
     local function hookClear(tip)
         if not tip or tip.gqScoreClearHooked or not tip.HookScript then
@@ -6843,6 +7439,8 @@ function GQ.Data:HookItemScoreTooltips()
         tip:HookScript("OnTooltipCleared", function(self)
             self.gqScoreLineAdded = nil
             self.gqEnchantAdded = nil
+            self.gqGearQuestHeader = nil
+            self.gqCompareNoted = nil
         end)
     end
 
@@ -6853,13 +7451,30 @@ function GQ.Data:HookItemScoreTooltips()
     -- a right-click sell at a vendor is then blocked. The tooltip processor
     -- adds the score line without that. Showing the tooltip from the hook
     -- redraws it during the click and swallows the sell.
+    self:HookShoppingCompare()
+
     if hasProcessor then
         hookClear(GameTooltip)
         hookClear(ItemRefTooltip)
         if not self._scoreTooltipProcessor then
             self._scoreTooltipProcessor = true
-            TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip)
-                GQ.Data:AddGearScoreToItemTooltip(tooltip)
+            TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
+                -- Forever's compare frame and the character sheet leave
+                -- GetItem empty. The post-call data has the id, and sometimes
+                -- only a guid. Do not Show() here. The processor sizes the tip.
+                local link = GQ.Data:LinkFromTooltipData(data)
+                if GQ.Data:IsShoppingTooltip(tooltip) then
+                    local slot
+                    if not link or link == "" then
+                        link, slot = GQ.Data:LinkForShoppingTip(tooltip)
+                    end
+                    if link and not slot then
+                        slot = GQ.Data:MatchEquippedSlot(link)
+                    end
+                    GQ.Data:NoteEquippedCompareTips({ { tip = tooltip, link = link, slot = slot } })
+                    return
+                end
+                GQ.Data:AddGearScoreToItemTooltip(tooltip, link)
             end)
         end
         return
@@ -6872,6 +7487,9 @@ function GQ.Data:HookItemScoreTooltips()
         tip.gqScoreHooked = true
         hookClear(tip)
         pcall(tip.HookScript, tip, "OnTooltipSetItem", function(self)
+            if GQ.Data:IsShoppingTooltip(self) then
+                return
+            end
             GQ.Data:AddGearScoreToItemTooltip(self)
         end)
     end

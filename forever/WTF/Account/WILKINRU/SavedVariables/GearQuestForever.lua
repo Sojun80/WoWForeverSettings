@@ -28,25 +28,16 @@ GearQuestForeverDB = {
 ["hide"] = false,
 },
 ["settings"] = {
-["completedClaimedBy"] = "Player-6925-013B4340",
 ["minimapAngle"] = 173.6964949936862,
+["completedItemBackup"] = {
+},
+["completedClaimedBy"] = "Player-6925-013B4340",
 ["milestones"] = {
 ["ringSlot1"] = true,
 ["specSwitch"] = true,
 ["ringSlot2"] = true,
 },
-["completedItemBackup"] = {
-},
-["preview"] = {
-["enabled"] = false,
-["faction"] = "Alliance",
-["level"] = 33,
-["class"] = "ROGUE",
-["loginCharacterKey"] = "Player-6925-013B4231",
-},
-["weaponFilter"] = {
-["play:WARRIOR:arms"] = {
-},
+["statFilter"] = {
 ["play:PALADIN:retribution"] = {
 },
 ["play:ROGUE:combat"] = {
@@ -54,8 +45,33 @@ GearQuestForeverDB = {
 ["play:MAGE:frost"] = {
 },
 },
-["armorFilter"] = {
+["preview"] = {
+["enabled"] = false,
+["faction"] = "Alliance",
+["level"] = 50,
+["class"] = "ROGUE",
+["loginCharacterKey"] = "Player-6925-013B4231",
+},
+["weaponFilter"] = {
+["play:PALADIN:retribution"] = {
+},
 ["play:ROGUE:combat"] = {
+},
+["play:MAGE:frost"] = {
+},
+["play:DRUID:feral"] = {
+},
+["play:WARRIOR:arms"] = {
+},
+},
+["armorFilter"] = {
+["play:DRUID:feral"] = {
+},
+["play:PALADIN:retribution"] = {
+},
+["play:ROGUE:combat"] = {
+},
+["play:MAGE:frost"] = {
 },
 },
 },

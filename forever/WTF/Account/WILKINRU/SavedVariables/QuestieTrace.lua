@@ -1,6 +1,6 @@
 
 QuestieTrace = {
-["schemaVersion"] = 21,
+["schemaVersion"] = 22,
 ["settings"] = {
 ["debug"] = false,
 ["dataCollectionConsent"] = false,
@@ -2985,7 +2985,7 @@ QuestieTraceDumps = {
 1417,
 1424,
 },
-["capturedAt"] = "2026-11-25_07-56-29",
+["capturedAt"] = "2026-12-10_21-01-07",
 ["schemaVersion"] = 1,
 ["topUiMapIDs"] = {
 947,

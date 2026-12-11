@@ -33,10 +33,9 @@ local function NativeSource(state, anyProgress)
   if not CustomAuraContainerAuraProcessingPolicy or not state or not state.cdmBuff
       or not state.show or state.cdmTextPreview or state.cdmAuraTotem
       or state.auraActive == false or (not anyProgress and state.progressType ~= "static") then return end
-  -- The player's own buffs and target debuffs (either filter) pass the
-  -- container's identity gate whatever their secrecy; other units do not.
+  -- Helpful spell filters are also allowed on the player's pet.
   local unit = state.cdmAuraRenderUnit
-  if unit ~= "target" and unit ~= "player" then return end
+  if unit ~= "target" and unit ~= "player" and not (unit == "pet" and state.cdmMappedAuraUnit == "pet") then return end
   local ids = state.cdmAuraRenderSpellIDs
   if type(ids) ~= "table" or not next(ids) then return end
   return unit, state.cdmAuraFilter or "HELPFUL", ids
@@ -48,6 +47,11 @@ local function TargetDebuffTrigger(data)
     local trigger = type(entry) == "table" and entry.trigger
     if trigger and trigger.type == "cdm" and trigger.event == "Blizzard CDM Buff" then return index end
   end
+end
+
+local function BuffTriggerIndex(region)
+  if region.cdmBuffTriggerIndex == nil then return TargetDebuffTrigger(region.cdmProgressData) end
+  return region.cdmBuffTriggerIndex
 end
 
 -- In combat the viewer's unit and aura are secret, so NativeSource has no
@@ -95,7 +99,9 @@ local function TargetDebuffFallback(region, index, allowActive)
   -- used to force a player buff onto the target here. The source is decided
   -- from what was seen and from the spells alone.
   local unit, filter
-  if state.cdmAuraSourceSeen and (state.cdmAuraUnit == "target" or state.cdmAuraUnit == "player") then
+  if state.cdmMappedAuraUnit == "pet" then
+    unit, filter = "pet", "HELPFUL"
+  elseif state.cdmAuraSourceSeen and (state.cdmAuraUnit == "target" or state.cdmAuraUnit == "player") then
     unit = state.cdmAuraUnit
     filter = unit == "target" and ((state.cdmAuraFilter or ""):find("HELPFUL") and "HELPFUL|PLAYER" or "HARMFUL|PLAYER") or "HELPFUL"
   else
@@ -272,7 +278,19 @@ local function DisableNative(native)
   end
 end
 
-local function BindNative(native, unit, filter, ids)
+local targetRevision = 0
+function Display.TargetSettled()
+  targetRevision = targetRevision + 1
+end
+
+local function RefreshTargetSlot(native)
+  if native.targetRevision and native.targetRevision ~= targetRevision then
+    native.container:UpdateAllAuras()
+    native.targetRevision = targetRevision
+  end
+end
+
+local function BindNative(native, unit, filter, ids, state)
   -- Cache public configuration, not aura data. FrameTick must not rebuild the
   -- native aura query or reset its timer on every text update.
   local ordered, include = {}, {}
@@ -284,6 +302,13 @@ local function BindNative(native, unit, filter, ids)
   end
   table.sort(ordered)
   local key = unit .. ":" .. filter .. ":" .. table.concat(ordered, ",")
+  local sort = state and state.cdmTargetSort
+  if native.targetSort ~= sort then
+    native.container:SetAuraSlotSortMethod("Timer",
+      sort and AuraContainerSortMethod.ExpirationOnly or AuraContainerSortMethod.Default,
+      sort == "showHighest" and AuraContainerSortDirection.Reverse or AuraContainerSortDirection.Normal)
+    native.targetSort = sort
+  end
   if native.key ~= key then
     native.container:SetEnabled(false)
     native.container:SetUnit(unit)
@@ -296,6 +321,9 @@ local function BindNative(native, unit, filter, ids)
     native.enabledKey = native.key
     native.container:Show()
     native.container:SetEnabled(native.owner:IsVisible())
+    native.targetRevision = unit == "target" and filter == "HARMFUL|PLAYER" and targetRevision or nil
+  else
+    RefreshTargetSlot(native)
   end
   PlaceNative(native)
   ApplyNativeAlpha(native)
@@ -455,8 +483,7 @@ end
 -- The filters of the display's CDM Buff trigger that are drawn natively:
 -- {remaining = window, elapsed = window, stacks = {kind, n}}, or nil when
 -- none is set. (Total Duration stays a readable-only filter.)
-local function RemainingFilterWindow(data)
-  local index = TargetDebuffTrigger(data)
+local function RemainingFilterWindow(data, index)
   local entry = index and data.triggers[index]
   local trigger = entry and entry.trigger
   if not trigger then return end
@@ -851,18 +878,86 @@ function Private.CDMElementLookKey(data, looks)
   return table.concat(parts, "|")
 end
 
+-- A spell cooldown with one independent positive proc glow. The spell owns
+-- the picture and progress; only the glow needs a native aura slot.
+local function SecondaryProcGlow(data, looks)
+  local progress = data.progressSource and data.triggers and data.triggers[data.progressSource[1]]
+  if not (looks and progress and progress.trigger and progress.trigger.event == "Cooldown Progress (Spell)"
+      and Private.BlizzardAuraDisplay and Private.BlizzardAuraDisplay.StyleElementGlow) then return end
+  local index, values = next(looks.elements)
+  local config = index and data.subRegions and data.subRegions[index]
+  if not config or config.type ~= "subglow" or config.glow
+      or next(looks.elements, index) or next(looks.present) or next(looks.missing)
+      or not values.present or values.missing ~= nil then return end
+  local buffIndex = looks.index
+  local entry = data.triggers[buffIndex].trigger
+  if entry.cdmAutoClone or entry.unit ~= "player" or entry.debuffType ~= "HELPFUL"
+      or entry.cdmUseRemaining or entry.cdmUseStacks or entry.cdmUseTotal or entry.cdmUseElapsed then return end
+  for i, other in ipairs(data.triggers) do
+    if i ~= buffIndex and other.trigger and other.trigger.event == "Blizzard CDM Buff" then return end
+  end
+  local prop = "sub." .. index .. "."
+  local procRule, cooldownRule
+  for i, condition in ipairs(data.conditions or {}) do
+    for _, change in ipairs(condition.changes or {}) do
+      if type(change.property) == "string" and change.property:sub(1, #prop) == prop then
+        local check = condition.check
+        local following = data.conditions[i + 1]
+        if condition.linked or (following and following.linked) or not check or change.property ~= prop .. "glow" then return end
+        if not procRule and check.trigger == buffIndex and check.variable == "auraActive"
+            and (check.value == 1 or check.value == true) and change.value == true then
+          procRule = i
+        elseif procRule and not cooldownRule and check.trigger == data.progressSource[1] and check.variable == "onCooldown"
+            and check.value == 1 and change.value == false then
+          cooldownRule = i
+        else
+          return
+        end
+      end
+    end
+  end
+  if procRule then return index, procRule, cooldownRule end
+end
+
+function Display.ProcGlowCooldownRules(data)
+  local source = data.progressSource and data.triggers and data.triggers[data.progressSource[1]]
+  if data.regionType ~= "icon" or not source or not source.trigger or source.trigger.event ~= "Cooldown Progress (Spell)" then return end
+  local index, procRule, cooldownRule = SecondaryProcGlow(data, AuraActiveLooks(data))
+  if cooldownRule then return index, procRule, cooldownRule end
+end
+
+local function SetProcGlowCooldownAlpha(region, alpha)
+  local sub = region.subRegions and region.subRegions[region.cdmProcGlow]
+  if sub then sub:SetAlpha(alpha) end
+  local native = region.cdmAuraTimer
+  if native and native.gateKey == region.cdmProcGlowKey then native.container:SetAlpha(alpha) end
+end
+
 function Display.Modify(region, data)
+  if region.SetProcGlowCooldownAlpha then region:SetProcGlowCooldownAlpha(1) end
+  region.SetProcGlowCooldownAlpha = nil
   DisableNative(region.cdmAuraTimer)
   DisableNative(region.cdmAuraSaturate)
   if region.nativeShowGate and Private.SetRegionNativeShow then Private.SetRegionNativeShow(region, nil) end
   ApplyElementGates(region, nil, false)
   region.cdmProgressData = data
+  -- Trigger order changes when the display is configured. Reuse its buff trigger
+  -- index for progress and countdown text while the display is running.
+  region.cdmBuffTriggerIndex = TargetDebuffTrigger(data) or false
+  region.cdmTextFallbackState, region.cdmTextFallbackIDs = nil, nil
   region.cdmNativeProgress = nil
   region.cdmInactiveDesaturate = region.regionType == "icon" and InactiveDesaturateTrigger(data) or nil
   region.cdmAuraLooks = region.regionType == "icon" and AuraActiveLooks(data) or nil
-  if region.cdmAuraLooks then region.cdmInactiveDesaturate = region.cdmAuraLooks.index end
   region.cdmGlowGates = RemainingGlowGates(data)
-  region.cdmRemainingWindow = RemainingFilterWindow(data)
+  region.cdmRemainingWindow = RemainingFilterWindow(data, region.cdmBuffTriggerIndex)
+  region.cdmProcGlow = nil
+  if not region.cdmGlowGates and not region.cdmRemainingWindow and region.cdmAuraLooks then
+    local index, _, cooldownRule = SecondaryProcGlow(data, region.cdmAuraLooks)
+    region.cdmProcGlow = index
+    if cooldownRule then region.SetProcGlowCooldownAlpha = SetProcGlowCooldownAlpha end
+  end
+  region.cdmProcGlowKey = region.cdmProcGlow and GlowGateKey(data, {{subs = {region.cdmProcGlow}}}, nil, "proc") or nil
+  if region.cdmAuraLooks and not region.cdmProcGlow then region.cdmInactiveDesaturate = region.cdmAuraLooks.index end
   Display.ForceDesaturation(region, false)
 end
 
@@ -959,7 +1054,7 @@ function Display.UpdateSaturation(region)
   -- The base icon greys only for a desaturate condition; a live icon copy
   -- alone (cdmLiveIcon) leaves it as it is.
   Display.ForceDesaturation(region, not present and region.cdmInactiveDesaturate ~= nil)
-  BindNative(native, unit, filter, ids)
+  BindNative(native, unit, filter, ids, state)
 end
 
 -- Displays whose visibility the native slot decides (cdmNativeShow): their
@@ -1066,6 +1161,18 @@ local function SetShowGate(region, native, mode)
   gated[region] = true
 end
 
+local function CountdownLabelEmpty(label)
+  if label.IsForbidden and label:IsForbidden() then return false end
+  if label.IsShown then
+    local shown = label:IsShown()
+    if issecretvalue and issecretvalue(shown) then return false end
+    if shown == false then return true end
+  end
+  local text = label:GetText()
+  if issecretvalue and issecretvalue(text) then return false end
+  return text == nil or text == ""
+end
+
 function Display.Update(region)
   local source = SourceState(region)
   -- A trigger standing for several auras: while the aura is secret the icon
@@ -1089,7 +1196,22 @@ function Display.Update(region)
     -- and stacks are secret still needs the slot: its filters and gates are
     -- drawn natively (cdmNativeRemaining).
     local allowActive = source ~= nil and source.auraActive == true and (source.cdmNativeRemaining == true or (source.durationObject == nil and source.duration == nil))
-    unit, filter, ids, fallbackState = TargetDebuffFallback(region, TargetDebuffTrigger(data), allowActive)
+    unit, filter, ids, fallbackState = TargetDebuffFallback(region, BuffTriggerIndex(region), allowActive)
+  end
+  region.cdmTextFallbackState, region.cdmTextFallbackIDs = nil, nil
+  if fallbackState and source == fallbackState and source.show and source.auraActive == true
+      and source.progressType == "static"
+      and unit == "target" and filter == "HARMFUL|PLAYER" then
+    local entry = data.triggers[source.triggernum or BuffTriggerIndex(region)]
+    local trigger = entry and entry.trigger
+    if trigger and not trigger.cdmUseExactIDs and (not trigger.cdmUseNames or #(trigger.cdmNames or {}) == 1) then
+      local label = source.cdmCountdownSource
+      local ok, empty = true, true
+      if label then ok, empty = pcall(CountdownLabelEmpty, label) end
+      if ok and empty then
+        region.cdmTextFallbackState, region.cdmTextFallbackIDs = source, ids
+      end
+    end
   end
   -- Show On: Aura(s) Found / Missing with a secret aura: the slot decides
   -- the display's visibility (cdmNativeShow).
@@ -1097,8 +1219,9 @@ function Display.Update(region)
   -- another trigger active, the display is shown for that trigger's sake.
   local showMode = source and source.cdmNativeShow or nil
   if showMode and (data.triggers.disjunctive or "all") ~= "all" and OtherTriggersActive(region, source.triggernum) then showMode = nil end
-  local wantsSwipe = region.regionType == "icon" and data and data.cooldown
-  if not data or not unit or not (wantsSwipe or showMode or region.cdmGlowGates or region.cdmRemainingWindow) then
+  local procGlow = region.cdmProcGlow
+  local wantsSwipe = region.regionType == "icon" and data and data.cooldown and not procGlow
+  if not data or not unit or not (wantsSwipe or showMode or procGlow or region.cdmGlowGates or region.cdmRemainingWindow) then
     DisableNative(region.cdmAuraTimer)
     SetShowGate(region, nil, nil)
     -- The icon copy may still be wanted on its own (a live icon, or the
@@ -1137,7 +1260,7 @@ function Display.Update(region)
     Display.ForceDesaturation(region, false)
   elseif region.cdmInactiveDesaturate or region.cdmLiveIcon then Display.UpdateSaturation(region)
   elseif region.cdmAuraSaturate then DisableNative(region.cdmAuraSaturate) end
-  local gateKey = GlowGateKey(data, region.cdmGlowGates, region.cdmRemainingWindow, lookKey)
+  local gateKey = region.cdmProcGlowKey or GlowGateKey(data, region.cdmGlowGates, region.cdmRemainingWindow, lookKey)
   if region.cdmAuraTimer and region.cdmAuraTimer.gateKey ~= gateKey then
     DisableNative(region.cdmAuraTimer)
     region.cdmAuraTimer.container:Hide()
@@ -1148,6 +1271,11 @@ function Display.Update(region)
     local gates, withLook, liveIcon = region.cdmGlowGates, lookKey ~= nil, region.cdmLiveIcon ~= nil
     local slotGates, filterCount = SlotGates(data, region.cdmRemainingWindow, gates)
     region.cdmAuraTimer = CreateNative(region, function(native, button)
+      if procGlow then
+        local element = setmetatable({glow = true}, {__index = data.subRegions[procGlow]})
+        Private.BlizzardAuraDisplay.StyleElementGlow({}, button, button, button, element, data.width or 64, data.height or 64)
+        return
+      end
       -- The filters' gates first (they take the button's bindings first);
       -- the swipe lives inside the innermost clip.
       local used = {}
@@ -1185,12 +1313,12 @@ function Display.Update(region)
     region.cooldown:Hide()
     Display.Style(region)
   end
-  BindNative(region.cdmAuraTimer, unit, filter, ids)
+  BindNative(region.cdmAuraTimer, unit, filter, ids, fallbackState or source)
   SetShowGate(region, region.cdmAuraTimer, showMode)
   SyncNativeAlphas(region)
   -- Aura Active conditions on sub elements, while the aura is secret.
   local lookState = source and source.cdmBuff and source or fallbackState
-  ApplyElementGates(region, region.cdmAuraTimer, lookState ~= nil and lookState.auraActive == nil)
+  ApplyElementGates(region, region.cdmAuraTimer, not procGlow and lookState ~= nil and lookState.auraActive == nil)
   if region.cdmElementGated then gated[region] = true end
 end
 
@@ -1268,7 +1396,7 @@ end
 
 function Display.HideText(sub)
   DisableNative(sub.cdmAuraTimer)
-  sub.cdmNativeText = nil
+  sub.cdmNativeText, sub.cdmActiveTextIDs = nil, nil
 end
 
 function Display.UpdateText(parent, sub, config, kind, explicitTrigger)
@@ -1282,9 +1410,27 @@ function Display.UpdateText(parent, sub, config, kind, explicitTrigger)
   -- duration text or application count, which Blizzard keeps right while
   -- the values are secret.
   local nativeKind = kind == "p" or kind == "bp" or kind == "s" or kind == "bs"
-  if not unit and nativeKind then
+  -- The parent already resolved its live enemy debuff on this state update.
+  -- Reuse its public spell list for a countdown with no viewer timer.
+  local activeIDs
+  if not unit and state and state == parent.cdmTextFallbackState and (kind == "p" or kind == "bp")
+      and CustomAuraContainerAuraProcessingPolicy then
+    activeIDs = parent.cdmTextFallbackIDs
+    unit, filter, ids = "target", "HARMFUL|PLAYER", activeIDs
+    local native = sub.cdmAuraTimer
+    if native and native.wanted and sub.cdmActiveTextIDs == activeIDs and native.targetSort == state.cdmTargetSort then
+      RefreshTargetSlot(native)
+      if native.stylePending or (native.text and native.text.faAnchorTarget ~= Display.NativeTextAnchor(sub)) then
+        Display.StyleText(sub)
+      end
+      PlaceNative(native)
+      ApplyNativeAlpha(native)
+      return true
+    end
+  end
+  if not unit and nativeKind and (explicitTrigger or not parent.cdmProcGlow or kind == "bp" or kind == "bs") then
     local fallbackState
-    unit, filter, ids, fallbackState = TargetDebuffFallback(parent, explicitTrigger or TargetDebuffTrigger(parent.cdmProgressData))
+    unit, filter, ids, fallbackState = TargetDebuffFallback(parent, explicitTrigger or BuffTriggerIndex(parent))
     if unit then state = fallbackState end
   end
   -- The options window's sample is formatted by the text element itself.
@@ -1376,9 +1522,9 @@ function Display.UpdateText(parent, sub, config, kind, explicitTrigger)
     -- Texts sit a level above the icon's slot over a stand-in too.
     native.levelOffset = 1
     if not (native.anchoredTo and native.anchoredTo ~= native.owner) then native.container:SetFrameLevel(sub:GetFrameLevel()) end
-    sub.cdmNativeText = true
+    sub.cdmNativeText, sub.cdmActiveTextIDs = true, activeIDs
     sub.text:SetText("")
-    BindNative(native, unit, filter, ids)
+    BindNative(native, unit, filter, ids, state)
     return true
   end
   Display.HideText(sub)

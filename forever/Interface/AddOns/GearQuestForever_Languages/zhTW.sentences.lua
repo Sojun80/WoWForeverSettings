@@ -527,4 +527,10 @@ for k, v in pairs({
     ["The creature is not named yet."] = "還沒有寫明是哪隻生物。",
     ["The chain starts with Word of the Woods, from Mithera in Shen'dralas."] = "任務鏈從 Shen'dralas 的 Mithera 處的 Word of the Woods 開始。",
     ["This step sends you into Maraudon."] = "這一步要進入瑪拉頓。",
+    ["Reward from the quest 'Broken Alliances'."] = "「破碎的聯盟」的獎勵。",
+    ["Starts with Gorn in the Badlands."] = "從荒蕪之地的戈恩處開始。",
+    ["Use the Sign of the Earth to activate the Pillars of Diamond, Opal, and Amethyst and obtain the Runestones."] = "使用大地符印啟動鑽石、蛋白石和紫水晶之柱，取得符石。",
+    ["Place the runestones in the Seal of the Earth to free Blacklash and Hematus."] = "將符石放入大地封印，釋放布萊克拉什和赫瑪圖斯。",
+    ["Slay them and return Blacklash's Bindings, the Chains of Hematus, and the Sign of the Earth to Gorn."] = "殺死他們，並把布萊克拉什的鐐銬、赫瑪圖斯的鎖鏈和大地符印交還給戈恩。",
+    ["Requires Elemental Leatherworking."] = "需要元素製皮。",
 }) do sentences[k] = v end

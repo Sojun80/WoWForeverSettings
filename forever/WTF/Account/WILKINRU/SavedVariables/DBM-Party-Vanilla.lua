@@ -1,6 +1,6 @@
 
 DBMPartyVanilla_AllSavedVars = {
-["Revolver Sojun"] = {
+["Tenergy Gushnush"] = {
 ["LordValthalak"] = {
 [0] = {
 ["Enabled"] = true,
@@ -506,12 +506,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["405"] = {
+["384"] = {
 [0] = {
 ["Enabled"] = true,
 },
 },
-["749"] = {
+["405"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -566,17 +566,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["TwilightLordKelris"] = {
-[0] = {
-["Enabled"] = true,
-},
-},
 ["472"] = {
 [0] = {
 ["Enabled"] = true,
 },
 },
 ["BruegalIronknuckle"] = {
+[0] = {
+["Enabled"] = true,
+},
+},
+["TwilightLordKelris"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -621,7 +621,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["458"] = {
+["371"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -641,7 +641,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["371"] = {
+["475"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -681,7 +681,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["BlindHunter"] = {
+["471"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -696,7 +696,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["475"] = {
+["458"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -711,7 +711,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["471"] = {
+["375"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -746,7 +746,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["375"] = {
+["BlindHunter"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -831,7 +831,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["384"] = {
+["749"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -877,7 +877,7 @@ DBMPartyVanilla_AllSavedVars = {
 },
 },
 },
-["Tenergy Gushnush"] = {
+["Revolver Sojun"] = {
 ["LordValthalak"] = {
 [0] = {
 ["Enabled"] = true,
@@ -1383,12 +1383,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["384"] = {
+["405"] = {
 [0] = {
 ["Enabled"] = true,
 },
 },
-["405"] = {
+["749"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -1453,7 +1453,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["BruegalIronknuckle"] = {
+["472"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -1518,7 +1518,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["374"] = {
+["Weaver"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -1543,7 +1543,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["Weaver"] = {
+["374"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -1558,7 +1558,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["471"] = {
+["BlindHunter"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -1573,7 +1573,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["475"] = {
+["371"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -1588,7 +1588,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["375"] = {
+["471"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -1623,12 +1623,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["BlindHunter"] = {
+["375"] = {
 [0] = {
 ["Enabled"] = true,
 },
 },
-["371"] = {
+["458"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -1643,7 +1643,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["458"] = {
+["475"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -1668,12 +1668,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["472"] = {
+["TwilightLordKelris"] = {
 [0] = {
 ["Enabled"] = true,
 },
 },
-["TwilightLordKelris"] = {
+["BruegalIronknuckle"] = {
 [0] = {
 ["Enabled"] = true,
 },
@@ -1708,7 +1708,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["749"] = {
+["384"] = {
 [0] = {
 ["Enabled"] = true,
 },

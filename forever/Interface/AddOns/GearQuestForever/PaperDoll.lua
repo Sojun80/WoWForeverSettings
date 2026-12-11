@@ -84,6 +84,10 @@ function GQ.PaperDoll:SlotAllowsUpgrade(slotName)
 end
 
 function GQ.PaperDoll:OpenSlot(slotName, button)
+    local settings = GearQuestForeverDB and GearQuestForeverDB.settings
+    if settings and settings.hidePaperDollList then
+        return
+    end
     if not slotName or not KnownSlot(slotName) then
         return
     end

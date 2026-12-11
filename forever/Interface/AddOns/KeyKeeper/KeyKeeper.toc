@@ -1,0 +1,5 @@
+## Interface: 16001
+## Title: KeyKeeper
+## Notes: Keeps Numlock on autorun, E on nearest enemy and Q on bags, on every character.
+
+KeyKeeper.lua

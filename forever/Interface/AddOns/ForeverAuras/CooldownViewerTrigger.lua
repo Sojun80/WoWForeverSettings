@@ -318,21 +318,21 @@ local function BuffNameIndex(entries)
       local info = EntryInfoOf(entries, entryID)
       if info then
         local displayed = entry.displayed == true
-        -- ForeverAuras (Astra's dev.5 review, item 7): EntryAuraSpellIDs can
-        -- hand back the remembered array itself; it is copied before the
-        -- frame's spell is added, without duplicates, so repeated lookups
-        -- under partly unreadable data do not grow the remembered list.
         local known = EntryAuraSpellIDs(entryID, info)
-        local ids, seen = {}, {}
-        for _, id in ipairs(known) do if not seen[id] then seen[id] = true; ids[#ids + 1] = id end end
         local frame = frames[entryID]
         local frameSpell = frame and frame.GetSpellID and frame:GetSpellID()
+        local extraSpell
         if IsReadable(frameSpell) and type(frameSpell) == "number" then
-          if not seen[frameSpell] then seen[frameSpell] = true; ids[#ids + 1] = frameSpell end
+          extraSpell = frameSpell
         elseif frameSpell ~= nil then
           NoteSecretField(entryID, "frame")
         end
-        for _, spellID in ipairs(ids) do
+        -- CDMAuraSpellIDs already returns unique IDs. Visit the optional viewer spell
+        -- last if it was absent, leaving the remembered array untouched.
+        for index = 1, #known + 1 do
+          local spellID = known[index] or extraSpell
+          if not spellID then break end
+          if spellID == extraSpell then extraSpell = nil end
           local spell = spells[spellID]
           if spell == nil then
             local info = C_Spell.GetSpellInfo(spellID)
@@ -582,7 +582,10 @@ function Private.CDMAuraSpellIDs(info)
     end
   end
   Add(info.spellID); Add(info.overrideSpellID); Add(info.overrideTooltipSpellID); Add(info.linkedSpellID)
-  for _, id in ipairs(info.linkedSpellIDs or {}) do Add(id) end
+  local linked = info.linkedSpellIDs
+  if IsReadable(linked) and type(linked) == "table" then
+    for _, id in ipairs(linked) do Add(id) end
+  end
   table.sort(ids)
   return ids
 end
@@ -625,6 +628,29 @@ local function PickerInfoReadable(info)
   end
   return true
 end
+-- CDM entries that list just the passive talent. Each row pairs the public
+-- catalog identity with the applied aura. Live additional links win.
+local appliedAuras = {
+  [199822] = {talents = {[440870] = true}, buffs = {440873}, confirmed = true},
+}
+if GetBuildInfo and tostring(select(2, GetBuildInfo())) == "71139" then
+  appliedAuras[200174] = {talents = {[1259918] = true}, buffs = {1299038}}
+  appliedAuras[200320] = {talents = {[1223031] = true}, buffs = {1238931}}
+  appliedAuras[200321] = {talents = {[16256] = true}, buffs = {16257}}
+  appliedAuras[200356] = {talents = {[19621] = true}, buffs = {19615}, unit = "pet"}
+end
+local function ListsOnlyTalentRanks(mapping, info, ids)
+  if #ids == 0 or not PickerInfoReadable(info) then return false end
+  if not mapping.confirmed and not mapping.talents[info.spellID] then return false end
+  for _, id in ipairs(ids) do
+    if not mapping.talents[id] then return false end
+  end
+  return true
+end
+local function ReadProcViewerUnit(viewer)
+  return viewer.auraDataUnit
+end
+
 function Private.GetCDMPickerSelections(trigger, event)
   local entries = GetCatalog(CatalogRefresh(event), event)
   local keep = event ~= nil and event ~= "OPTIONS"
@@ -645,7 +671,14 @@ function Private.GetCDMPickerSelections(trigger, event)
     if info and readable and not PickerInfoReadable(info) then readable = false end
     if enabled and info and Private.CDMEntryMatches(trigger, entry, info, event == "OPTIONS") then
       selected[#selected + 1] = id
-      selected.buffSpellIDsByEntry[id] = Private.CDMAuraSpellIDs(info)
+      local ids = Private.CDMAuraSpellIDs(info)
+      local mapping = appliedAuras[id]
+      if mapping and trigger.event == "Blizzard CDM Buff" and ListsOnlyTalentRanks(mapping, info, ids) then
+        ids = mapping.buffs
+        selected.useAppliedBuff = selected.useAppliedBuff or {}
+        selected.useAppliedBuff[id] = mapping
+      end
+      selected.buffSpellIDsByEntry[id] = ids
     end
   end
   table.sort(selected)
@@ -848,6 +881,9 @@ local function BuildCooldownViewerStates(allstates, selected, event, showGCD, tr
         end
         state.cdmAuraSpellIDs = state.cdmBuff and (bindingIDs or (exactID and {exactID}) or selected.buffSpellIDs or entryIDs or {identity.spellID}) or nil
         do
+        local applied = selected.useAppliedBuff and selected.useAppliedBuff[cooldownID]
+        local testCooldown
+        state.cdmMappedAuraUnit = applied and applied.unit
         state.cdmTextPreview = event == "OPTIONS"
         -- Clear native fallback identity before selecting a fresh buff clone;
         -- an absent/changed viewer must not retain the previous aura's slot.
@@ -916,7 +952,17 @@ local function BuildCooldownViewerStates(allstates, selected, event, showGCD, tr
             end
             if state.progressType ~= "static" then state.value, state.total = nil, nil end
           else
-          Private.CDMApplyAura(state, identity, info, frames[cooldownID], exactID, bindingIDs or selected.buffSpellIDs)
+            local viewer = frames[cooldownID]
+            if applied and viewer then
+              -- Keep Blizzard's viewer for other units. With a hidden unit,
+              -- only the independently confirmed player binding takes priority.
+              local ok, unit = pcall(ReadProcViewerUnit, viewer)
+              if applied.unit == "pet" then
+                if not ok or event == "UNIT_PET" or (IsReadable(unit) and unit ~= "pet") then viewer = nil end
+              elseif not ok or (IsReadable(unit) and (unit == nil or unit == "player"))
+                  or (not IsReadable(unit) and applied.confirmed) then viewer = nil end
+            end
+            Private.CDMApplyAura(state, identity, info, viewer, exactID, bindingIDs or selected.buffSpellIDs)
           end
         elseif identity.slot or identity.itemID then
           Private.CDMApplyItem(state, identity)
@@ -940,6 +986,8 @@ local function BuildCooldownViewerStates(allstates, selected, event, showGCD, tr
           FeedGCDFlag(spellID, event)
           local readerTrack = track == "charges" and "charges" or track == "cooldown" and "cooldown" or nil
           local cooldown = Private.GetSpellCooldownData(spellID, readerTrack, showGCD, false, cdmCooldownScratch)
+          testCooldown = cooldown and cooldown.testCooldown
+          if testCooldown then state.cdmHideGCDText = false end
           if cooldown then
             state.spellCount = IsReadable(cooldown.count) and type(cooldown.count) == "number" and cooldown.count or nil
           else
@@ -954,8 +1002,8 @@ local function BuildCooldownViewerStates(allstates, selected, event, showGCD, tr
           local native = Private.CDMGetNativeCooldown(frames[cooldownID], identity.spellID)
           state.cdmNativeRevision = native and native.revision
           state.cdmNativePaused = native and native.paused == true or false
-          if native then
-            state.inRange = native.inRange
+          if native then state.inRange = native.inRange end
+          if native and not testCooldown then
             state.stacks = native.charges
             if native.charges ~= nil then state.isReady = native.charges > 0 end
             if native.onGCD ~= nil then state.cdmGCDOnly = native.onGCD end
@@ -1038,7 +1086,7 @@ local function BuildCooldownViewerStates(allstates, selected, event, showGCD, tr
             state.progressType, state.duration, state.expirationTime = "timed", 0, 0
             state.value, state.total = nil, nil
           end
-          if hideGCDText then
+          if state.cdmHideGCDText then
             -- Always use the independently filtered source, including when the
             -- native GCD flag cannot be read. Do not fall back to the swipe timer.
             state.cdmTextDurationObject = textDuration
@@ -1061,7 +1109,7 @@ local function BuildCooldownViewerStates(allstates, selected, event, showGCD, tr
           -- These opt-in modes leave existing show modes and preview behavior unchanged.
           if showMode == "usable" then state.show = state.isUsable == true
           elseif showMode == "unusable" then state.show = state.isUsable == false end
-          if not ignoreSpellKnown and not state.cdmBuff and not Private.CDMEntryMatches({event = "Blizzard CDM Item"}, entry, info) then
+          if not ignoreSpellKnown and not testCooldown and not state.cdmBuff and not Private.CDMEntryMatches({event = "Blizzard CDM Item"}, entry, info) then
             local known = false
             for _, id in pairs({identity.spellID, info.spellID, info.overrideSpellID, info.linkedSpellID}) do
               if IsReadable(id) and type(id) == "number" and id > 0 and id < 2147483647
@@ -1215,11 +1263,15 @@ local function SettleTarget()
   if targetSettle then return end
   targetSettle = C_Timer.NewTimer(0, function()
     targetSettle = nil
+    if Private.CDMAuraProgress then Private.CDMAuraProgress.TargetSettled() end
     if Private.ScanEvents then Private.ScanEvents("FA_CDM_TARGET_SETTLED") end
   end)
 end
 function Private.UpdateCooldownViewerStates(allstates, selected, event, ...)
   if event == "PLAYER_TARGET_CHANGED" then SettleTarget(); return false end
+  -- The test requests a complete picker read once. Reuse its usual output
+  -- store and avoid queuing a second refresh of the other viewer triggers.
+  if event == "FA_CDM_SPELL_COOLDOWN_TEST" then event = "FA_CDM_REFRESH" end
   return CommitStates(allstates, GetOutputs(selected, event, ...))
 end
 
@@ -1385,7 +1437,8 @@ local function BuildStandardSpellState(state, configured, exact, config, event, 
     return
   end
   -- Known: as the Spell trigger, unless the trigger ignores it.
-  if not config.ignoreSpellKnown and not WeakAuras.IsSpellKnownIncludingPet(spellID) then
+  if not config.ignoreSpellKnown and not WeakAuras.IsSpellKnownIncludingPet(spellID)
+    and not (Private.testSpellCooldown and Private.testSpellCooldown.id == spellID and config.track ~= "charges") then
     state.show = false
     return
   end
@@ -1404,6 +1457,7 @@ local function BuildStandardSpellState(state, configured, exact, config, event, 
   FeedGCDFlag(spellID, event)
   local readerTrack = config.track == "charges" and "charges" or config.track == "cooldown" and "cooldown" or nil
   local cooldown = Private.GetSpellCooldownData(spellID, readerTrack, config.showGCD, false, standardScratch)
+  if cooldown and cooldown.testCooldown then state.cdmHideGCDText = false end
   local duration, textDuration
   if cooldown then
     state.spellCount = IsReadable(cooldown.count) and type(cooldown.count) == "number" and cooldown.count or nil
@@ -1436,7 +1490,7 @@ local function BuildStandardSpellState(state, configured, exact, config, event, 
   else
     state.progressType, state.duration, state.expirationTime = "timed", 0, 0
   end
-  if config.hideGCDText then
+  if state.cdmHideGCDText then
     state.cdmTextDurationObject, state.cdmTextDurationRequired = textDuration, true
   end
   local showMode = config.showMode or "always"
@@ -1458,6 +1512,15 @@ function Private.ExecEnv.UpdateCDMStandardSpells(allstates, config, event)
   local queries = config.queries
   for index, query in ipairs(queries) do
     local configured = ConfiguredStandardSpell(query)
+    -- A name the player has never learned may have no spellbook answer.
+    -- Resolve it only for this draw so future watches still follow the game.
+    if not configured and Private.testSpellCooldown and config.track ~= "charges" then
+      local id = Private.testSpellCooldown.id
+      local spell = C_Spell.GetSpellInfo(id)
+      if tonumber(query.query) == id or (spell and IsReadable(spell.name) and spell.name and spell.name:lower() == query.query:lower()) then
+        configured = id
+      end
+    end
     if configured then
       -- ForeverAuras (Astra's dev.9 review, item 1): one state per query, not
       -- per configured ID: a name and an exact ID can share a configured ID
@@ -1515,6 +1578,7 @@ end
 -- the player's debuff on the target). Unit and aura kind (helpful/harmful)
 -- make the source; clones of different sources cannot share one native gate.
 local function CloneSource(state)
+  if state.cdmMappedAuraUnit == "pet" then return "pet:HELPFUL" end
   local unit, filter = state.cdmAuraRenderUnit, state.cdmAuraFilter
   if unit ~= "target" and unit ~= "player" then
     if state.cdmAuraSourceSeen and (state.cdmAuraUnit == "target" or state.cdmAuraUnit == "player") then
@@ -1528,20 +1592,26 @@ local function CloneSource(state)
   local kind = type(filter) == "string" and filter:find("HARMFUL") and "HARMFUL" or "HELPFUL"
   return unit .. ":" .. kind
 end
-local function MergeClones(outputs, mode, showMode)
+local function MergeClones(outputs, mode, showMode, picker)
   -- ForeverAuras (Astra's dev.6 review): one display can watch one native
   -- source. A list mixing a player buff and a target debuff, or a helpful
   -- and a harmful target aura, is left as its clones (no merge) rather than
   -- silently watching one source for both; one Missing reminder across mixed
   -- sources is not supported.
-  local source
+  local source, mixed
   for key, state in pairs(outputs) do
     if key ~= "" then
       local u = CloneSource(state)
-      if source == nil then source = u elseif source ~= u then return end
+      if source == nil then
+        source = u
+      elseif source ~= u then
+        if not picker or showMode ~= "active" then return end
+        mixed = true
+      end
     end
   end
   local best, unknown, any, active = nil, {}, false, nil
+  local unconfirmedTarget
   for key, state in pairs(outputs) do
     if key ~= "" then
       any = true
@@ -1550,10 +1620,11 @@ local function MergeClones(outputs, mode, showMode)
         if state.show then best = best and PreferredClone(best, state, mode) or state end
       elseif state.auraActive == nil then
         unknown[#unknown + 1] = state
+        if state.cdmTargetInstanceUnconfirmed then unconfirmedTarget = true end
       end
     end
   end
-  if not any then return end
+  if not any or (mixed and not best) then return end
   local merged = {}
   if showMode == "missing" and active then
     -- An aura is up: nothing is missing. The active aura's clone, hidden.
@@ -1562,13 +1633,43 @@ local function MergeClones(outputs, mode, showMode)
   elseif best then
     for field, value in pairs(best) do merged[field] = value end
   elseif #unknown > 0 then
-    for field, value in pairs(unknown[1]) do merged[field] = value end
+    local representative = unknown[1]
+    if picker then
+      for _, state in ipairs(unknown) do
+        if state.cdmAuraRenderUnit and type(state.cdmAuraRenderSpellIDs) == "table" and next(state.cdmAuraRenderSpellIDs) then
+          representative = state
+          break
+        end
+      end
+    end
+    for field, value in pairs(representative) do merged[field] = value end
     local ids, renderIDs, seen, seenRender = {}, {}, {}, {}
+    local renderCandidates = unknown
+    if picker and unconfirmedTarget and showMode == "active" and source == "target:HARMFUL"
+        and (mode == "showLowest" or mode == "showHighest") then
+      -- The viewer may have refreshed every entry against the old enemy.
+      -- Let this slot match any configured entry on the current target.
+      renderCandidates = {}
+      for _, state in pairs(outputs) do renderCandidates[#renderCandidates + 1] = state end
+      merged.cdmTargetSort = mode
+    end
     for _, state in ipairs(unknown) do
       for _, id in ipairs(type(state.cdmAuraSpellIDs) == "table" and state.cdmAuraSpellIDs or {}) do
         if not seen[id] then seen[id] = true; ids[#ids + 1] = id end
       end
-      if state.cdmAuraRenderUnit == merged.cdmAuraRenderUnit then
+    end
+    for _, state in ipairs(renderCandidates) do
+      if picker and merged.cdmAuraRenderUnit and
+          (state.auraActive == false or state.cdmAuraRenderUnit ~= merged.cdmAuraRenderUnit or type(state.cdmAuraRenderSpellIDs) ~= "table" or not next(state.cdmAuraRenderSpellIDs)) then
+        for _, id in ipairs(state.cdmAuraSpellIDs or {}) do
+          for _, rankID in ipairs(Private.GetAuraSpellRanks and Private.GetAuraSpellRanks(id) or {id}) do
+            if type(rankID) == "number" and not seenRender[rankID] then
+              seenRender[rankID] = true
+              renderIDs[#renderIDs + 1] = rankID
+            end
+          end
+        end
+      elseif state.cdmAuraRenderUnit == merged.cdmAuraRenderUnit then
         for _, id in ipairs(type(state.cdmAuraRenderSpellIDs) == "table" and state.cdmAuraRenderSpellIDs or {}) do
           if not seenRender[id] then seenRender[id] = true; renderIDs[#renderIDs + 1] = id end
         end
@@ -1590,7 +1691,23 @@ local function MergeClones(outputs, mode, showMode)
   outputs[""] = merged
 end
 
+function Private.ExecEnv.UpdateSingleCDMPickerBuff(allstates, config, event)
+  if event == "PLAYER_TARGET_CHANGED" then SettleTarget(); return false end
+  local selected = Private.GetCDMPickerSelections(config, event)
+  local raw = GetOutputs(selected, event, config.showGCD, config.track, config.hideGCDText,
+    config.showMode, nil, config.requireTarget, config.use_ignoreSpellKnown)
+  local outputs = listOutputs[allstates]
+  if outputs then wipe(outputs) else outputs = {}; listOutputs[allstates] = outputs end
+  for key, state in pairs(raw) do outputs[key] = state end
+  MergeClones(outputs, config.combineMode, config.showMode, true)
+  return CommitStates(allstates, outputs)
+end
+
 function Private.ExecEnv.UpdateCDMSelectionList(allstates, queries, event, autoClone, combineMode)
+  if event == "PLAYER_TARGET_CHANGED" and queries[1] and queries[1].event == "Blizzard CDM Buff" then
+    SettleTarget()
+    return false
+  end
   local outputs = listOutputs[allstates]
   if outputs then wipe(outputs) else outputs = {}; listOutputs[allstates] = outputs end
   local clones = listClones[allstates]
@@ -1644,18 +1761,25 @@ Private.CooldownViewerPrototype = {
   internal_events = function(trigger)
     -- A standard-path trigger is driven by the spell service (loadInternalEventFunc).
     if Private.CDMStandardSpellTrigger(trigger) then return {"FA_CDM_TARGET_SETTLED"} end
+    if trigger.event == "Blizzard Cooldown Manager" and trigger.cdmTrack ~= "charges" then
+      return {"FA_CDM_REFRESH", "FA_CDM_LAYOUT_CHANGED", "FA_CDM_TARGET_SETTLED", "FA_CDM_SPELL_COOLDOWN_TEST"}
+    end
     return {"FA_CDM_REFRESH", "FA_CDM_LAYOUT_CHANGED", "FA_CDM_TARGET_SETTLED"}
   end,
   loadInternalEventFunc = function(trigger)
     if not Private.CDMStandardSpellTrigger(trigger) then return {} end
     local events = {"FA_WAND_TEXT_REFRESH", "WA_DELAYED_PLAYER_ENTERING_WORLD", "WA_SPELL_RANGECHECK"}
+    local unresolved
     for _, query in ipairs(Private.CDMStandardSpellQueries(trigger)) do
       local id = Private.CDMResolveStandardSpell(query)
       if id then
         events[#events + 1] = "SPELL_COOLDOWN_CHANGED:" .. id
         events[#events + 1] = "COOLDOWN_REMAINING_CHECK:" .. id
+      else
+        unresolved = true
       end
     end
+    if unresolved and trigger.cdmTrack ~= "charges" then events[#events + 1] = "FA_CDM_SPELL_COOLDOWN_TEST" end
     if trigger.use_cdmShowGCD then
       for _, e in ipairs({"GCD_START", "GCD_CHANGE", "GCD_END", "GCD_UPDATE"}) do events[#events + 1] = e end
     end
@@ -1702,7 +1826,18 @@ Private.CooldownViewerPrototype = {
       events[#events + 1] = "COOLDOWN_VIEWER_TABLE_HOTFIXED"
       events[#events + 1] = "COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED"
     end
-    return {events = events, unit_events = {player = {"UNIT_AURA"}, target = {"UNIT_AURA", "UNIT_FACTION", "UNIT_FLAGS"}}}
+    local units = {player = {"UNIT_AURA"}, target = {"UNIT_AURA", "UNIT_FACTION", "UNIT_FLAGS"}}
+    if trigger and trigger.event == "Blizzard CDM Buff" and not trigger.cdmUseNames and not trigger.cdmUseExactIDs then
+      for key, enabled in pairs(trigger.cdmSpells and trigger.cdmSpells.multi or {}) do
+        local mapping = appliedAuras[tonumber(key)]
+        if enabled and mapping and mapping.unit == "pet" then
+          units.pet = {"UNIT_AURA"}
+          units.player[2] = "UNIT_PET"
+          break
+        end
+      end
+    end
+    return {events = events, unit_events = units}
   end,
   triggerFunction = function(trigger)
     -- Install buff observers when configuring the trigger, before its first activation.
@@ -1759,9 +1894,18 @@ Private.CooldownViewerPrototype = {
     local selected = {}
     for key, enabled in pairs(trigger.cdmSpells and trigger.cdmSpells.multi or {}) do
       local id = tonumber(key)
-      if enabled and id then selected[#selected + 1] = ("[%d]=true"):format(id) end
+      if enabled and id then
+        selected[#selected + 1] = ("[%d]=true"):format(id)
+      end
     end
-    return ("local config={type='cdm',event=%q,cdmSpells={multi={%s}}}\nreturn function(allstates,event,...) local selected=Private.ExecEnv.GetCDMPickerSelections(config,event); return Private.ExecEnv.UpdateCooldownViewerStates(allstates,selected,event,%s,%q,%s,%q,nil,%s,%s) end"):format(trigger.event or "Blizzard Cooldown Manager", table.concat(selected, ","), tostring(trigger.use_cdmShowGCD == true), trigger.cdmTrack or "auto", tostring(trigger.cdmHideGCDText ~= false), trigger.event == "Blizzard CDM Buff" and (trigger.cdmBuffShow or "active") or (trigger.cdmShow or "always"), tostring(trigger.event == "Blizzard CDM Buff" and trigger.cdmRequireTarget == true), tostring(trigger.use_ignoreSpellKnown == true))
+    local picker = "multi={" .. table.concat(selected, ",") .. "}"
+    if trigger.event == "Blizzard CDM Buff" and (trigger.cdmAutoClone == false or trigger.cdmBuffShow == "missing") then
+      return ("local config={type='cdm',event=%q,cdmSpells={%s},showMode=%q,combineMode=%q,showGCD=%s,track=%q,hideGCDText=%s,requireTarget=%s,use_ignoreSpellKnown=%s}\nreturn function(allstates,event) return Private.ExecEnv.UpdateSingleCDMPickerBuff(allstates,config,event) end"):format(
+        trigger.event, picker, trigger.cdmBuffShow or "active", trigger.cdmCombineMode or "showLowest",
+        tostring(trigger.use_cdmShowGCD == true), trigger.cdmTrack or "auto", tostring(trigger.cdmHideGCDText ~= false),
+        tostring(trigger.cdmRequireTarget == true), tostring(trigger.use_ignoreSpellKnown == true))
+    end
+    return ("local config={type='cdm',event=%q,cdmSpells={%s}}\nreturn function(allstates,event,...) local selected=Private.ExecEnv.GetCDMPickerSelections(config,event); return Private.ExecEnv.UpdateCooldownViewerStates(allstates,selected,event,%s,%q,%s,%q,nil,%s,%s) end"):format(trigger.event or "Blizzard Cooldown Manager", picker, tostring(trigger.use_cdmShowGCD == true), trigger.cdmTrack or "auto", tostring(trigger.cdmHideGCDText ~= false), trigger.event == "Blizzard CDM Buff" and (trigger.cdmBuffShow or "active") or (trigger.cdmShow or "always"), tostring(trigger.event == "Blizzard CDM Buff" and trigger.cdmRequireTarget == true), tostring(trigger.use_ignoreSpellKnown == true))
   end,
   args = {
     {

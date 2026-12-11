@@ -126,6 +126,7 @@ ZoneDB.private.subZoneToParentZoneOverride = [[return {
     [10117] = 3457, -- Karazhan - The Power Station (Dungeon/Raid)
     [10118] = 3457, -- Karazhan - Netherspace (Dungeon/Raid)
     [16169] = 331, -- Ashenvale (SoD map ID) - Ashenvale
+    [16560] = 36, -- City of Dalaran (outside location) - Alterac Mountains
 }]]
 
 --! Generated table, add something manually here and i'll kill you //Logon
@@ -688,7 +689,7 @@ ZoneDB.private.subZoneToParentZone = [[return {
   [1137] = 357, -- Lower Wilds -> Feralas
   [1156] = 17, -- Southern Barrens -> The Barrens
   [1157] = 17, -- Southern Gold Road -> The Barrens
-  [1216] = 16, -- Timbermaw Hold -> Azshara
+  [1216] = 16, -- Blackmaw Hold -> Azshara
   [1217] = 16, -- Vanndir Encampment -> Azshara
   [1218] = 16, -- TESTAzshara -> Azshara
   [1219] = 16, -- Legash Encampment -> Azshara

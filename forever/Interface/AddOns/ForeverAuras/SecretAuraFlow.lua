@@ -64,6 +64,51 @@ local function Place(frame, point, rel, relPoint, x, y)
   if not ok then frame.faPlaceError = err end
   return ok, err
 end
+-- ForeverAuras 1.2.9 (Dan's "ClearAllPoints on bad self" when combat began as the editor closed;
+-- Astra's 1.2.7 review): a shadow is placed on its one point (sh.start) through Place, which replaces
+-- that point without clearing first, so no clear can leave a live layout anchorless; under
+-- restrictions a placement the record already holds is kept (Place), out of them it is written. A
+-- locked container is skipped by Place itself. (1.2.5 cleared the frame first out of combat; 1.2.7
+-- cleared it in combat too and then trusted the record: a reproduced anchor loss.)
+-- A shadow frame keeps ONE wanted anchor point, recorded in frame.faPoint, and a set of other
+-- points still installed on it (frame.faStalePoints), owed a removal. The same point is replaced
+-- by Place in one write. A changed point (a Centered growth edited from horizontal to vertical) is
+-- a staged replacement: the new point is placed first, so the frame is never without a resolvable
+-- anchor; the point it replaces joins the owed set; then every owed point is removed on its own
+-- (ClearPoint, the client's method for one point). A refused removal keeps the point owed, and a
+-- later growth change back keeps every owed point owed: ownership is only dropped by a removal
+-- that succeeded. The next pass through here (the regular rechains) tries again. (Astra's dev.1
+-- and dev.2 reviews.)
+local function Repoint(frame, point, rel, relPoint, x, y)
+  local ok = Place(frame, point, rel, relPoint, x, y)
+  if not ok then return false end
+  local held = frame.faPoint
+  if held and held ~= point then
+    frame.faStalePoints = frame.faStalePoints or {}
+    frame.faStalePoints[held] = true
+  end
+  frame.faPoint = point
+  local stale = frame.faStalePoints
+  if stale then
+    stale[point] = nil   -- wanted again: not owed a removal
+    if not Busy(frame) and frame.ClearPoint then
+      for old in pairs(stale) do
+        if pcall(frame.ClearPoint, frame, old) then stale[old] = nil end
+      end
+    end
+    if next(stale) == nil then frame.faStalePoints = nil end
+  end
+  return true
+end
+-- A row start owns one point. Clear while unrestricted; under restrictions
+-- replace the point in place so a cached or refused write keeps its anchor.
+local function PlaceRowPoint(frame, point, rel, relPoint, x, y)
+  if not RestrictedNow() then
+    frame:ClearAllPoints()
+    frame.faPlace, frame.faPoint, frame.faStalePoints = nil, nil, nil
+  end
+  return Repoint(frame, point, rel, relPoint, x, y)
+end
 local function SetShown(frame, shown)
   if not frame or Busy(frame) or frame:IsShown() == shown then return end
   if shown then frame:Show() else frame:Hide() end
@@ -196,6 +241,30 @@ end
 
 Display.PixelsPerUnit = PixelsPerUnit
 
+-- Pixel sizing can wait when the client's scale read is refused during setup.
+function Display.CarrierPixelScale(region)
+  local ok, px = pcall(PixelsPerUnit, region)
+  if ok then return px end
+end
+
+-- The measured row advances by a whole number of physical pixels. Its
+-- independent artwork needs the same size rule, while the translation's
+-- corner and its compensating offsets stay exact.
+function Display.CarrierIconDimensions(region, width, height)
+  local px = Display.CarrierPixelScale(region)
+  -- All buttons in this display use the owner's effective scale. Preserve its
+  -- last valid value if a subsequent style or placement cannot read it.
+  local owner = region and region.blizzardAuraDisplay
+  if owner then
+    if px then owner.rowArtworkPixelScale = px else px = owner.rowArtworkPixelScale end
+  end
+  if not px then return width, height end
+  local w = math.floor(width * px + 0.5)
+  local h = math.floor(height * px + 0.5)
+  if w < 1 or h < 1 then return width, height end
+  return w / px, h / px
+end
+
 -- The spacing the row uses after a display of the given size along it: the
 -- group's spacing, made a whole number of screen pixels on top of a whole
 -- pixel icon (the icon boxes round to pixels). On a scaled group a step of
@@ -220,16 +289,25 @@ end
 -- The offset that puts a frame's start corner on a whole screen pixel. The
 -- row's origin is a display's own frame, whose place is readable; every step
 -- after it is a whole number of pixels, so this one nudge grids the whole row.
-local function SnapOffset(frame, point)
+local function SnapOffset(frame, point, requireOrigin)
   local px = PixelsPerUnit(frame)
-  if not px or not frame or not frame.GetLeft then return 0, 0 end
+  if not px or not frame or not frame.GetLeft then
+    if requireOrigin then return end
+    return 0, 0
+  end
   local left, right, top, bottom = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
   -- Each checked by name: a frame not laid out yet returns nil, and a nil
   -- ends ipairs before the values after it are seen.
   for _, value in pairs({left = left, right = right, top = top, bottom = bottom}) do
-    if type(value) ~= "number" or issecretvalue(value) then return 0, 0 end
+    if type(value) ~= "number" or issecretvalue(value) then
+      if requireOrigin then return end
+      return 0, 0
+    end
   end
-  if left == nil or right == nil or top == nil or bottom == nil then return 0, 0 end
+  if left == nil or right == nil or top == nil or bottom == nil then
+    if requireOrigin then return end
+    return 0, 0
+  end
   point = point or "TOPLEFT"
   local x = point:find("LEFT") and left or point:find("RIGHT") and right or (left + right) / 2
   local y = point:find("TOP") and top or point:find("BOTTOM") and bottom or (top + bottom) / 2
@@ -444,7 +522,7 @@ function Display.AnchorToContent(container, point, region, relativePoint, x, y)
   -- ForeverAuras (cell chain): a chained list's container is pinned too; its
   -- artwork follows the row through its chain, not through the carriers.
   local chained = native and native.data and Display.FlowChain ~= nil and Display.FlowChain(native.data) ~= nil
-  if native and native.data and (chained or Display.FlowIndependent(native.data)) then
+  if native and native.data and container.faRole ~= "missing" and (chained or Display.FlowIndependent(native.data)) then
     local pin = Display.CarrierPin(native.data)
     local ok, err = false, "no group frame"
     if pin then ok, err = Place(container, point, pin, "TOPLEFT", 0, 0) end
@@ -559,8 +637,7 @@ function Display.PrewireFollower(region, data, endOwner)
   local point, rel, relPoint, x, y = g.start, endFrame, endPoint or g.start, 0 - px, 0 - py
   local last = nextFlow.start.faPlace
   if not (last and last[1] == point and last[2] == rel and last[3] == relPoint and last[4] == x and last[5] == y) then
-    if not RestrictedNow() then nextFlow.start:ClearAllPoints() end
-    local ok = Place(nextFlow.start, point, rel, relPoint, x, y)
+    local ok = PlaceRowPoint(nextFlow.start, point, rel, relPoint, x, y)
     if not ok then return false, "the next member's start could not be prewired: " .. tostring(nextFlow.start.faPlaceError) end
   end
   nextFlow.startPrewired = true
@@ -701,12 +778,119 @@ function Display.FlowIndependentGroupProblem(group)
   end
 end
 
+-- A filtered cell chain must never hang downstream of a moving container
+-- edge. Check the saved members too, since a gated sibling may load later.
+local alwaysGroups = setmetatable({}, {__mode = "k"})
+local waitingChains = setmetatable({}, {__mode = "k"})
+function Display.FlowCanCloneAlways(data, group)
+  -- The editor asks this too. Remember checked groups so a later sibling edit can repair the layout.
+  alwaysGroups[group] = true
+  if not Display.FlowIndependentGroup(group) then return false end
+  for _, id in ipairs(group.controlledChildren or {}) do
+    local child = WeakAuras.GetData(id)
+    if child and child.id ~= data.id then
+      -- A fixed progress source cannot switch to another saved trigger.
+      -- Automatic source selection still accounts for every possible chain.
+      local source = child.progressSource and child.progressSource[1] or -1
+      if source < 0 then source = child.triggers and child.triggers.activeTriggerMode or -1 end
+      for index, entry in ipairs(child.triggers or {}) do
+        local trigger = entry.trigger
+        if (source < 0 or source == index) and trigger and trigger.type == "secretAura"
+          and Display.RawShowOn(trigger) == "showOnActive" then
+          local duration = Display.TotalFilter(trigger)
+          if duration == "=" or duration == ">=" or Display.StackFilter(trigger) or Display.RemainingWindow(trigger) then return false end
+        end
+      end
+      -- A sibling being edited can still have its old construction until its
+      -- queued rebuild finishes. Both the old and new graphs must be safe.
+      local entry = Private.regions[id]
+      local native = entry and entry.region and entry.region.blizzardAuraDisplay
+      local first = native and native.active and native.instances and native.instances[1]
+      if first and first.chained then return false end
+    end
+  end
+  return true
+end
+
+function Display.FlowAlwaysBlocksChain(group, data)
+  if not (group and alwaysGroups[group]) then return false end
+  for _, id in ipairs(group.controlledChildren or {}) do
+    local entry = id ~= data.id and Private.regions[id]
+    local native = entry and entry.region and entry.region.blizzardAuraDisplay
+    local first = native and native.active and native.instances and native.instances[1]
+    if first and first.container and first.container.faAlwaysFlowPadding then
+      waitingChains[data] = true
+      return true
+    end
+  end
+  return false
+end
+
+function Display.ClonesFlowAlways(data)
+  local trigger = Display.GetTrigger(data)
+  return trigger and Display.RawShowOn(trigger) == "showAlways"
+    and Display.FlowGroup(data) ~= nil and not Display.IsSingle(trigger, data)
+end
+
+-- Edits, imports and progress-source changes can switch a sibling's shape.
+-- Repair a live or reactivated member through the existing paced build
+-- queue. The caller checks this only for an Always member or a blocked chain.
+function Display.AlwaysRowNeedsRebuild(data, native)
+  local flow = native and native.flow
+  if not flow or not (flow.alwaysMember or waitingChains[data] or native.instances and native.instances[1] and native.instances[1].chained) then return false end
+  local first = native.instances and native.instances[1]
+  if not (first and first.container) then return false end
+  if flow.alwaysMember then
+    return (first.container.faAlwaysFlowPadding ~= nil) ~= (Display.ClonesFlowAlways(data) == true)
+  end
+  if first.chained then return Display.FlowAlwaysBlocksChain(Display.FlowGroup(data), data) end
+  return waitingChains[data] and not Display.FlowAlwaysBlocksChain(Display.FlowGroup(data), data) or false
+end
+
+local function RepairAlwaysRow(region, native)
+  local flow, data = native.flow, native.data
+  if not (flow and data and (flow.alwaysMember or waitingChains[data])) then return end
+  if not Display.AlwaysRowNeedsRebuild(data, native) then flow.alwaysRepair = nil; return end
+  if flow.alwaysRepair then return end
+  flow.alwaysRepair = true
+  C_Timer.After(0, function()
+    if region.blizzardAuraDisplay == native and native.data == data and native.active and Display.AlwaysRowNeedsRebuild(data, native) then
+      Display.SharedRowRestore(region, data)
+    else
+      flow.alwaysRepair = nil
+    end
+  end)
+end
+
+function Display.ReconcileAlwaysGroup(group)
+  if not (group and alwaysGroups[group]) then return end
+  for _, id in ipairs(group.controlledChildren or {}) do
+    local entry = Private.regions[id]
+    local region = entry and entry.region
+    local native = region and region.blizzardAuraDisplay
+    if native and native.active then RepairAlwaysRow(region, native) end
+  end
+end
+
+-- Native layout bounds never shrink below one UI unit. The trailing padding
+-- takes one whole step off the compact list's 1 + N * step extent. Its
+-- endpoint is consequently identical at zero and one matches. No aura
+-- count, native size or position is read back into Lua.
+function Display.SetAlwaysFlowPadding(container, growth, step)
+  local padding = step and -step or 0
+  if container.faAlwaysFlowPadding == growth and container.faAlwaysFlowStep == step then return end
+  container:SetFlowLayoutPadding(growth == "LEFT" and padding or 0, growth == "RIGHT" and padding or 0,
+    growth == "UP" and padding or 0, growth == "DOWN" and padding or 0)
+  container.faAlwaysFlowPadding, container.faAlwaysFlowStep = growth, step
+end
+
 function Display.FlowIndependent(data)
   local group = Display.FlowGroup(data)
   if not Display.FlowIndependentGroup(group) then return false end
   if Display.FlowFrameMode(data) then return false end
   if Display.IconsPerRow and Display.IconsPerRow(data) then return false end
   local trigger = Display.GetTrigger(data)
+  if trigger and Display.RawShowOn(trigger) == "showAlways" then return Display.ClonesFlowAlways(data) end
   if not trigger or Display.ShowOn(trigger) ~= "showOnActive" or Display.UsesGate(data) then return false end
   if Display.RemainingRange and Display.RemainingRange(trigger) then return false end
   return SingleUnitMember(data)
@@ -851,6 +1035,9 @@ function Display.PlaceCarrierBox(native, region, data)
   local g = flow.growth
   local M = CarrierM(flow, data)
   local width, height = Display.Dimensions(data)
+  if data.regionType == "icon" and Display.CarrierIconDimensions then
+    width, height = Display.CarrierIconDimensions(region, width, height)
+  end
   local placed = native.carrierPlaced
   if placed and placed.complete and placed.content == flow.content and placed.pin == pin and placed.start == g.start
     and placed.M == M and placed.width == width and placed.height == height and placed.box == native.box then
@@ -954,20 +1141,30 @@ end
 -- SetFlowEnd has already refreshed the member's boxes.
 -- Returns the end frame (its TOPLEFT is the
 -- point) or nil and why when the client refused.
-local function TranslateEnd(region, flow, container, g, data)
+local function TranslateEnd(region, flow, container, g, data, shadow)
   local pin = Display.CarrierPin(data)
   if not pin then return nil, "no group frame" end
-  if not flow.carrierEnd or Locked(flow.carrierEnd.h) or Locked(flow.carrierEnd.p) or Locked(flow.carrierEnd.out) then
-    flow.carrierEnd = CarrierFrames(region)
-    flow.carrierEnd.out = CreateFrame("Frame", nil, region, "DisableUntrustedLayoutScriptsTemplate")
-    flow.carrierEnd.out:EnableMouse(false)
-    flow.carrierEnd.out:SetSize(1, 1)
+  local key = shadow and "alwaysShadowEnd" or "carrierEnd"
+  local start = shadow and flow.shadowStart or flow.start
+  local frames = flow[key]
+  local padding = CarrierM(flow, data)
+  if shadow and frames and frames.source == container and frames.pin == pin and frames.start == start
+    and frames.direction == g and frames.padding == padding then return frames.out end
+  if not frames or Locked(frames.h) or Locked(frames.p) or Locked(frames.out) then
+    frames = CarrierFrames(region)
+    frames.out = CreateFrame("Frame", nil, region, "DisableUntrustedLayoutScriptsTemplate")
+    frames.out:EnableMouse(false)
+    frames.out:SetSize(1, 1)
+    flow[key] = frames
   end
-  local ok, op, err = Translate(flow.carrierEnd, flow.start, g.start, container, g.listEnd, pin, flow.carrierM, flow.carrierEnd.out, "TOPLEFT")
+  local ok, op, err = Translate(frames, start, g.start, container, g.listEnd, pin, padding, frames.out, "TOPLEFT")
   -- ForeverAuras (dev.31 diagnostics): the build history notes the end.
   if Display.NoteCarrierEvent then Display.NoteCarrierEvent(region, "end", ok and "ok" or tostring(op)) end
   if not ok then return nil, tostring(op) .. ": " .. tostring(err) end
-  return flow.carrierEnd.out
+  if shadow then
+    frames.source, frames.pin, frames.start, frames.direction, frames.padding = container, pin, start, g, padding
+  end
+  return frames.out
 end
 
 -- ForeverAuras (development, dev.31): the build history of a display, for
@@ -1420,7 +1617,7 @@ function Display.EnsureFlowStart(region, data)
   if not flow.startPrewired then
     flow.start:ClearAllPoints()
     flow.start:SetPoint(flow.growth.start, region, flow.growth.start)
-    flow.start.faPlace = nil   -- the placement record (Place) is stale now
+    flow.start.faPlace, flow.start.faPoint, flow.start.faStalePoints = nil, flow.growth.start, nil
   end
   -- ForeverAuras: group-owned row: the content frame carries the display's
   -- own offset (FlowContent); a legacy row draws from the start frame.
@@ -1452,6 +1649,11 @@ function Display.SetFlowEnd(region, data, presence)
   local _, spacing = Display.FlowGrowth(data)
   local width, height = Display.Dimensions(data)
   local showOn = Display.ShowOn(trigger)
+  flow.alwaysMember = showOn == "showAlways" or nil
+  if waitingChains and waitingChains[data] and (native.instances[1] and native.instances[1].chained
+    or showOn ~= "showOnActive" or not (Display.StackFilter(trigger) or Display.TotalFilter(trigger) or Display.RemainingWindow(trigger))) then
+    waitingChains[data] = nil
+  end
   -- ForeverAuras: group-owned row: only the aura containers hang from the
   -- content frame (AnchorToContent) and so carry the display's own offset;
   -- the Remaining Time text and the Missing presence container are measured
@@ -1462,6 +1664,29 @@ function Display.SetFlowEnd(region, data, presence)
   -- Only the ordinary Found-list fallback publishes the native one-unit
   -- allowance. Presence, gated, remaining-time and measured ends differ.
   flow.legacyListEnd = nil
+  if native.screenMemberMode then
+    if not native.memberEnd then
+      native.memberEnd = CreateFrame("Frame", nil, region, "DisableUntrustedLayoutScriptsTemplate")
+      native.memberEnd:SetSize(1, 1)
+      native.memberEnd:EnableMouse(false)
+    end
+    flow.endFrame, flow.endPoint, flow.x, flow.y = native.memberEnd, "TOPLEFT", 0, 0
+    flow.endInContent, flow.remain = true, nil
+    return
+  end
+  -- The aggregate's entire drawing and any public count occupy one fixed
+  -- space. Private match changes do not enter the group's layout.
+  if native.groupResultOwned then
+    local endFrame = native.groupResultOwned ~= "aggregate" and Display.GroupCloneFlowEnd and Display.GroupCloneFlowEnd(region)
+    if endFrame then
+      flow.endFrame, flow.endPoint, flow.x, flow.y = endFrame, "TOPLEFT", 0, 0
+      flow.endInContent = true
+    else
+      flow.endFrame, flow.endPoint, flow.x, flow.y = flow.start, g.start, g.sign[1] * (width + spacing), g.sign[2] * (height + spacing)
+    end
+    flow.remain = nil
+    return
+  end
   -- ForeverAuras (independent carriers): decided here for the whole display,
   -- so a display that left the experiment by any route (flag off, or its
   -- trigger changed to Missing or Remaining Time) drops the experiment's
@@ -1516,7 +1741,7 @@ function Display.SetFlowEnd(region, data, presence)
   elseif showOn == "showOnMissing" and presence then
     flow.endFrame, flow.endPoint, flow.x, flow.y = presence, g.start, 0, 0
   -- A gate (Total Duration or Stack Count) keeps the candidates on one spot.
-  elseif showOn == "showOnActive" and not Display.UsesGate(data) and native.instances[1] then
+  elseif (showOn == "showOnActive" and not Display.UsesGate(data) or showOn == "showAlways" and Display.ClonesFlowAlways(data)) and native.instances[1] then
     -- Several units are chained one after another; the last one ends the display.
     local last = native.instances[#native.instances].container
     -- ForeverAuras (independent carriers): the pinned carrier's end is
@@ -1534,12 +1759,23 @@ function Display.SetFlowEnd(region, data, presence)
     if translated then
       flow.endFrame, flow.endPoint = translated, "TOPLEFT"
       flow.x, flow.y = g.pixel[1], g.pixel[2]
+      if last.faAlwaysFlowStep then
+        flow.x, flow.y = g.sign[1] * (last.faAlwaysFlowStep - 1), g.sign[2] * (last.faAlwaysFlowStep - 1)
+      end
       flow.endInContent = false
       flow.carrierProblem = nil
     else
-      flow.endFrame, flow.endPoint = last, g.listEnd
-      flow.x, flow.y = g.pixel[1], g.pixel[2]
-      flow.endInContent = true
+      if last.faAlwaysFlowStep then
+        -- A refused translation leaves the row resolvable. Reserve the
+        -- full capacity until the existing repair queue can wire the end.
+        local reserve = last.faAlwaysFlowStep * Display.MaxAuras(data)
+        flow.endFrame, flow.endPoint = flow.start, g.start
+        flow.x, flow.y = g.sign[1] * reserve, g.sign[2] * reserve
+      else
+        flow.endFrame, flow.endPoint = last, g.listEnd
+        flow.x, flow.y = g.pixel[1], g.pixel[2]
+        flow.endInContent = true
+      end
       if not independent then flow.legacyListEnd = last end
       if independent then
         -- A refused pin or end: the wrong end is in use until the paced
@@ -1565,6 +1801,10 @@ end
 function Display.FlowPresenceSize(data)
   local growth, spacing = Display.FlowGrowth(data)
   local width, height = Display.Dimensions(data)
+  if not growth then
+    local settings = data.blizzardAuraDisplay
+    growth, spacing = settings and settings.growth or "RIGHT", settings and settings.spacing or 6
+  end
   local along = GROWTH[growth].sign[1] ~= 0
   local size = (along and width or height) + spacing + 1
   return along and {elementWidth = size, elementHeight = height} or {elementWidth = width, elementHeight = size}
@@ -1578,20 +1818,53 @@ local OPPOSITE = {TOPLEFT = "TOPRIGHT", TOPRIGHT = "TOPLEFT", BOTTOMLEFT = "TOPL
 local function AnchorBackwards(container, g, startFrame, size, region)
   local along = g.sign[1] ~= 0
   local point = along and OPPOSITE[g.start] or (g.start == "TOPLEFT" and "BOTTOMLEFT" or "TOPLEFT")
-  container:ClearAllPoints()
-  local ok = Place(container, point, startFrame, g.start, g.sign[1] * size, g.sign[2] * size)
+  -- Keep an already placed edge through a restricted reapply. Clearing it
+  -- first would also invalidate the placement that Place can reuse.
+  local ok = Repoint(container, point, startFrame, g.start, g.sign[1] * size, g.sign[2] * size)
   if not ok then
-    container:ClearAllPoints()
-    container:SetPoint("TOPLEFT", region, "TOPLEFT")
+    Repoint(container, "TOPLEFT", region, "TOPLEFT")
   end
-  return ok
+  return ok and not container.faStalePoints
+end
+
+-- Screen member slots have fixed public identities. A native presence
+-- container supplies the inverse width/height of a Missing entry. An Always
+-- entry uses one fixed cell shared by its real debuff and its empty sample.
+function Display.LayoutMemberDebuffs(region)
+  local native = region.blizzardAuraDisplay
+  local data, mode = native.data, native.screenMemberMode
+  local direction, spacing = Display.FlowGrowth(data)
+  local settings = data.blizzardAuraDisplay
+  local g = GROWTH[direction or (settings and settings.growth) or "RIGHT"]
+  local width, height = Display.Dimensions(data)
+  local dx, dy = g.sign[1], g.sign[2]
+  local step = (dx ~= 0 and width or height) + (spacing or (settings and settings.spacing) or 6)
+  local prev, point, x, y = Display.ContentAnchor(region), g.start, 0, 0
+  for _, instance in ipairs(native.instances) do
+    local missing = instance.single and instance.single.missing
+    if missing and missing.active and instance.visible and instance.boundUnit and not instance.statusHidden
+      and not instance.retainedMuted and not instance.previewMuted then
+      local slot = missing.slot
+      if not slot or not Repoint(slot, g.start, prev, point, x, y) or slot.faStalePoints
+        or not Repoint(instance.container, g.start, slot, g.start, 0, 0) or instance.container.faStalePoints then return false end
+      if mode == "showOnMissing" then
+        local presence = missing.presence
+        if not presence or not Repoint(presence, g.far, slot, g.start, dx * (step + 1), dy * (step + 1))
+          or presence.faStalePoints then return false end
+        prev, point, x, y = presence, g.start, 0, 0
+      else
+        prev, point, x, y = slot, g.start, dx * step, dy * step
+      end
+    end
+  end
+  return not native.memberEnd or Repoint(native.memberEnd, "TOPLEFT", prev, point, x, y)
 end
 
 -- Returns false when Blizzard refuses it.
-function Display.AnchorFlowPresence(region, data, container)
+function Display.AnchorFlowPresence(region, data, container, layout)
   local flow = region.blizzardAuraDisplay and region.blizzardAuraDisplay.flow
   if not flow then return false end
-  local layout = Display.FlowPresenceSize(data)
+  layout = layout or Display.FlowPresenceSize(data)
   local along = flow.growth.sign[1] ~= 0
   -- The empty container is one unit wide (measured), so anchoring its far
   -- edge icon + spacing + 1 on puts its near edge, where the next display
@@ -1603,8 +1876,32 @@ end
 -- An invisible container with the display's filters that measures presence:
 -- maxCount elements of the given size, laid out towards g.
 local SHADOW_GROUP = "FAShadow"
-local function MeasureContainer(existing, region, data, g, layout, maxCount, filter, candidates)
-  local container = existing
+-- These tables contain only our authored settings and resolved spell IDs.
+-- Repassing an identical candidate set asks Blizzard to parse every aura.
+local function SameMeasureSettings(a, b)
+  if a == b then return true end
+  if type(a) ~= "table" or type(b) ~= "table" then return false end
+  for key, value in pairs(a) do
+    if not SameMeasureSettings(value, b[key]) then return false end
+  end
+  for key in pairs(b) do
+    if a[key] == nil then return false end
+  end
+  return true
+end
+local function SetMeasureFilters(holder, container, candidates)
+  if SameMeasureSettings(holder.flowShadowFilters, candidates) then return end
+  holder.flowShadowFilters = nil
+  container:SetAuraGroupCandidateFilters(SHADOW_GROUP, candidates)
+  holder.flowShadowFilters = candidates
+end
+local function MeasureContainer(holder, region, data, g, layout, maxCount, filter, candidates)
+  local container = holder.flowShadow
+  if container and container.faMeasureChain then
+    -- The old invisible list owns FAMeasure, not FAShadow.
+    Display.RetireFrame(container)
+    container = nil
+  end
   if not container then
     container = Display.CreateAuraContainer(region, data, nil, "measure")
     container:SetEnabled(false)
@@ -1624,12 +1921,18 @@ local function MeasureContainer(existing, region, data, g, layout, maxCount, fil
       end,
     })
     if not ok then container:Hide(); Display.RetireFrame(container); return nil end
+    holder.flowShadowFilters, holder.flowShadowLayout = candidates, layout
   else
     container:SetAuraGroupFilterString(SHADOW_GROUP, filter)
-    container:SetAuraGroupCandidateFilters(SHADOW_GROUP, candidates)
-    container:SetAuraGroupLayout(SHADOW_GROUP, layout)
+    SetMeasureFilters(holder, container, candidates)
+    if not SameMeasureSettings(holder.flowShadowLayout, layout) then
+      holder.flowShadowLayout = nil
+      container:SetAuraGroupLayout(SHADOW_GROUP, layout)
+      holder.flowShadowLayout = layout
+    end
     container:SetAuraGroupMaxFrameCount(SHADOW_GROUP, maxCount)
-    container:SetAuraGroupEnabled(SHADOW_GROUP, true)
+    -- FAShadow starts enabled and only its owning container is toggled.
+    -- SetAuraGroupEnabled(true) would force a second full aura update.
   end
   local vertical = g.sign[2] ~= 0
   container:SetFlowLayoutAxis(vertical and AnchorUtil.FlowLayoutAxis.Vertical or AnchorUtil.FlowLayoutAxis.Horizontal)
@@ -1661,7 +1964,10 @@ local notAppearance = {id = true, uid = true, parent = true, triggers = true, tr
   url = true, desc = true, version = true, preferToUpdate = true, sortHybridTable = true, controlledChildren = true,
   frameStrata = true, frameLevel = true, anchorFrameParent = true, anchorFramePoint = true, anchorFrameOffset = true,
   anchorPerUnit = true, useAnchorPerUnit = true, animation = true, source = true, wagoID = true,
-  ignoreWagoUpdate = true, skipWagoUpdate = true}
+  -- ForeverAuras (1.4.39-dev.2, Astra's dev.1 review): flowOne is how many
+  -- auras a member shows, not how it looks; a saved choice that is not being
+  -- applied must not stop two otherwise identical displays merging.
+  ignoreWagoUpdate = true, skipWagoUpdate = true, flowOne = true, alwaysOne = true, alwaysClone = true, alwaysMax = true}
 local appearanceKeys = setmetatable({}, {__mode = "k"})
 
 -- Data can change in place without the options (imports, other addons): Apply forgets its key.
@@ -1687,6 +1993,7 @@ end
 
 function Display.MergeKey(data)
   local trigger = Display.GetTrigger(data)
+  if Display.GroupMatchMode and Display.GroupMatchMode(data, trigger) then return end
   if type(trigger) ~= "table" or Display.ShowOn(trigger) ~= "showOnActive" or Display.IsSingle(trigger, data)
     or Display.UsesGate(data) or Display.UsesApproximate(trigger)
     or not (Display.UsesSpellIDs(trigger) or Display.UsesRankSpellIDs(trigger)) then return end
@@ -1707,6 +2014,21 @@ function Display.MergeKey(data)
   })
   return table.concat({tostring(trigger.unit), tostring((Display.SpecificUnit(trigger))), tostring((Display.IncludesPets(trigger))),
     units, Display.FilterString(trigger), Serialize(filters), tostring(op), tostring(x), AppearanceKey(data)}, "|")
+end
+
+-- ForeverAuras (1.4.39-dev.2, Astra's dev.1 review): why a member of a Modern
+-- Aura Group cannot be limited to one aura by its Auto-Clone box, or nil when
+-- it can. "filter": a stack, total duration or remaining time filter looks at
+-- several candidates before it picks, so a cap of one could hide the aura that
+-- passes. "sorted": the group sorts this display together with others, which
+-- one host then draws from the joined spell list with a single maximum, so no
+-- member has a count of its own. The options lock the box with the reason and
+-- Display.RawMaxAuras ignores a saved choice while either holds.
+function Display.FlowOneProblem(data)
+  local group = Display.FlowGroup(data)
+  if not group then return end
+  if Display.UsesGate(data) then return "filter" end
+  if Display.MergesAcross(group) and Display.MergeKey(data) then return "sorted" end
 end
 
 local merged = setmetatable({}, {__mode = "k"})
@@ -1739,7 +2061,7 @@ local function PushFilters(region, data, filters, max)
     ok = pcall(instance.container.SetAuraGroupCandidateFilters, instance.container, "Auras", filters) and ok
     ok = pcall(instance.container.SetAuraGroupMaxFrameCount, instance.container, "Auras", max) and ok
     if instance.flowShadowActive and instance.flowShadow then
-      ok = pcall(instance.flowShadow.SetAuraGroupCandidateFilters, instance.flowShadow, SHADOW_GROUP, filters) and ok
+      ok = pcall(SetMeasureFilters, instance, instance.flowShadow, filters) and ok
       ok = pcall(instance.flowShadow.SetAuraGroupMaxFrameCount, instance.flowShadow, SHADOW_GROUP, max) and ok
     end
   end
@@ -1845,6 +2167,19 @@ function Display.EnsureFlowShadows(region, data)
   -- two pixels, where 1 px borders draw 2 px wide. The row may sit up to half
   -- a unit per display off centre instead, which nothing can see.
   flow.half = Display.FlowHalf(region, (along and width or height) + spacing)
+  if native.groupResultOwned then
+    -- Centered rows also measure each member backwards at half size.
+    -- Use the public single-icon extent for this result, including after a
+    -- setting change from a per-member row with older cached shadow frames.
+    for _, instance in ipairs(native.instances) do
+      HideShadow(instance, "flowShadow")
+      HideShadow(instance.single and instance.single.missing, "flowShadow")
+    end
+    if flow.shadowChain and Display.ReleaseChainSpine then Display.ReleaseChainSpine(flow.shadowChain) end
+    flow.shadowKind = native.groupResultOwned ~= "aggregate" and Display.GroupCloneShadowEnd and "groupClones" or "fixed"
+    flow.shadowList, flow.shadowChainProblem = nil, nil
+    return
+  end
   local size = flow.half + 1
   local layout = along and {elementWidth = size, elementHeight = height, elementSpacing = -1}
     or {elementWidth = width, elementHeight = size, elementSpacing = -1}
@@ -1886,11 +2221,38 @@ function Display.EnsureFlowShadows(region, data)
   end
   if chainShadow then
     for index = 2, #native.instances do HideShadow(native.instances[index], "flowShadow") end
+  elseif showOn == "showAlways" and Display.ClonesFlowAlways(data) then
+    -- The shadow uses the same compact bounds at half a step. Keep its
+    -- list at the group's pin and translate its end, as for the live row.
+    local instance = native.instances[1]
+    local pin = Display.CarrierPin(data)
+    local container = instance and MeasureContainer(instance, region, data, sh, layout,
+      Display.MaxAuras(data), filter, candidates)
+    if instance then
+      if instance.flowShadow ~= container then instance.flowShadowUnit = nil end
+      instance.flowShadow, instance.flowShadowActive = container, false
+    end
+    if container and pin then
+      Display.SetAlwaysFlowPadding(container, flow.growth.shadowKey, flow.half)
+      if Repoint(container, sh.start, pin, "TOPLEFT") then
+        local endpoint = TranslateEnd(region, flow, container, sh, data, true)
+        if endpoint then
+          flow.shadowKind, instance.flowShadowActive = "always", true
+        end
+      end
+    end
+    if flow.shadowKind ~= "always" then
+      HideShadow(instance, "flowShadow")
+      if Display.NotePendingRelayout then Display.NotePendingRelayout(region) end
+    end
   -- Gated lists (Total Duration, Stack Count) keep a fixed spot.
   elseif showOn == "showOnActive" and not Display.UsesGate(data) then
     flow.shadowList = {}
     for _, instance in ipairs(native.instances) do
-      instance.flowShadow = MeasureContainer(instance.flowShadow, region, data, sh, layout, Display.MaxAuras(data), filter, candidates)
+      local previous = instance.flowShadow
+      instance.flowShadow = MeasureContainer(instance, region, data, sh, layout, Display.MaxAuras(data), filter, candidates)
+      if previous ~= instance.flowShadow then instance.flowShadowUnit = nil end
+      if instance.flowShadow and instance.flowShadow.faAlwaysFlowPadding then Display.SetAlwaysFlowPadding(instance.flowShadow) end
       instance.flowShadowActive = instance.flowShadow ~= nil
       if instance.flowShadow then flow.shadowList[#flow.shadowList + 1] = instance.flowShadow end
     end
@@ -1901,7 +2263,7 @@ function Display.EnsureFlowShadows(region, data)
   if flow.shadowKind ~= "chain" and flow.shadowChain and Display.ReleaseChainSpine then Display.ReleaseChainSpine(flow.shadowChain) end
   if not chainShadow and showOn == "showOnMissing" and missing and missing.active and not missing.slot then
     local single = {elementWidth = along and size or width, elementHeight = along and height or size}
-    missing.flowShadow = MeasureContainer(missing.flowShadow, region, data, sh, single, 1, filter, candidates)
+    missing.flowShadow = MeasureContainer(missing, region, data, sh, single, 1, filter, candidates)
     missing.flowShadowActive = missing.flowShadow ~= nil
       and AnchorBackwards(missing.flowShadow, sh, flow.shadowStart, size, region)
     missing.flowShadowBoundUnit = nil
@@ -2221,45 +2583,20 @@ end
 
 -- Chains one display's shadows from its shadow start; returns where the next
 -- display's shadows start.
--- ForeverAuras 1.2.9 (Dan's "ClearAllPoints on bad self" when combat began as the editor closed;
--- Astra's 1.2.7 review): a shadow is placed on its one point (sh.start) through Place, which replaces
--- that point without clearing first, so no clear can leave a live layout anchorless; under
--- restrictions a placement the record already holds is kept (Place), out of them it is written. A
--- locked container is skipped by Place itself. (1.2.5 cleared the frame first out of combat; 1.2.7
--- cleared it in combat too and then trusted the record: a reproduced anchor loss.)
--- A shadow frame keeps ONE wanted anchor point, recorded in frame.faPoint, and a set of other
--- points still installed on it (frame.faStalePoints), owed a removal. The same point is replaced
--- by Place in one write. A changed point (a Centered growth edited from horizontal to vertical) is
--- a staged replacement: the new point is placed first, so the frame is never without a resolvable
--- anchor; the point it replaces joins the owed set; then every owed point is removed on its own
--- (ClearPoint, the client's method for one point). A refused removal keeps the point owed, and a
--- later growth change back keeps every owed point owed: ownership is only dropped by a removal
--- that succeeded. The next pass through here (the regular rechains) tries again. (Astra's dev.1
--- and dev.2 reviews.)
-local function Repoint(frame, point, rel, relPoint, x, y)
-  local ok = Place(frame, point, rel, relPoint, x, y)
-  if not ok then return false end
-  local held = frame.faPoint
-  if held and held ~= point then
-    frame.faStalePoints = frame.faStalePoints or {}
-    frame.faStalePoints[held] = true
-  end
-  frame.faPoint = point
-  local stale = frame.faStalePoints
-  if stale then
-    stale[point] = nil   -- wanted again: not owed a removal
-    if not Busy(frame) and frame.ClearPoint then
-      for old in pairs(stale) do
-        if pcall(frame.ClearPoint, frame, old) then stale[old] = nil end
-      end
-    end
-    if next(stale) == nil then frame.faStalePoints = nil end
-  end
-  return true
-end
 local function ChainShadows(flow)
   local sh = flow.growth.shadow
-  if flow.shadowKind == "list" then
+  if flow.shadowKind == "groupClones" then
+    local edge, point = Display.GroupCloneShadowEnd(flow.region,flow.shadowStart,sh.start)
+    return {edge,point,0,0}
+  elseif flow.shadowKind == "always" then
+    -- A reimport or layout edit can replace the row's pin or start, or
+    -- enlarge the padding. Reuse a correct translation even if it is locked.
+    local native = flow.region.blizzardAuraDisplay
+    local ending = TranslateEnd(flow.region, flow, native.instances[1].flowShadow, sh, native.data, true)
+    if ending then return {ending, "TOPLEFT", sh.sign[1] * (flow.half - 1), sh.sign[2] * (flow.half - 1)} end
+    local reserve = flow.half * Display.MaxAuras(native.data)
+    return {flow.shadowStart, sh.start, sh.sign[1] * reserve, sh.sign[2] * reserve}
+  elseif flow.shadowKind == "list" then
     for index, container in ipairs(flow.shadowList) do
       local ok
       if index == 1 then
@@ -2613,21 +2950,42 @@ local function NameplateAnchor(unit)
 end
 Display.NameplateAnchor = NameplateAnchor
 
-local function UnitAnchor(mode, unit)
-  local frame = mode == "UNITFRAME" and WeakAuras.GetUnitFrame(unit) or (mode == "NAMEPLATE" and NameplateAnchor(unit))
+local frameFinder = LibStub("LibGetFrame-1.0", true)
+function Display.ResolveUnitFrame(unit, frames)
+  if not frames or type(unit) ~= "string" or issecretvalue(unit) then return WeakAuras.GetUnitFrame(unit) end
+  local frame = frames[unit]
+  if not frame then
+    if frameFinder and frameFinder.GetUnitFrameForRoster and WeakAuras.GetUnitFrame == frameFinder.GetUnitFrame then
+      frame = frameFinder.GetUnitFrameForRoster(unit, frames)
+    else
+      frame = WeakAuras.GetUnitFrame(unit)
+    end
+    -- A provider can reassign a button while a combat-exit group is being placed.
+    -- Share the roster candidate list, but resolve the winning button live.
+    if not frames.recheckBindings then frames[unit] = frame end
+  end
+  return frame
+end
+
+local function UnitAnchor(mode, unit, frames)
+  local frame = mode == "UNITFRAME" and Display.ResolveUnitFrame(unit, frames) or (mode == "NAMEPLATE" and NameplateAnchor(unit))
   if frame and not frame:IsForbidden() then return frame end
 end
 
 -- While an event refreshes many displays, each group is re-anchored once at
 -- the end (EndFlowBatch) instead of once per display.
-local batch, gridBatch
-function Display.BeginFlowBatch() batch, gridBatch = batch or {}, gridBatch or {} end
-function Display.EndFlowBatch()
+local batching, batch, gridBatch
+function Display.BeginFlowBatch() batching = true end
+function Display.EndFlowBatch(frames)
   local groups, grids = batch, gridBatch
-  batch, gridBatch = nil, nil
+  batching, batch, gridBatch = false, nil, nil
   -- (1.3.8) a group noted for some units only is relinked for those; true means every unit
-  for group, units in pairs(groups or {}) do Display.RelinkFlowUnits(group, units ~= true and units or nil) end
-  for group in pairs(grids or {}) do Display.RefreshGrid(group) end
+  if groups then
+    for group, units in pairs(groups) do Display.RelinkFlowUnits(group, units ~= true and units or nil, frames) end
+  end
+  if grids then
+    for group in pairs(grids) do Display.RefreshGrid(group) end
+  end
 end
 
 -- ForeverAuras (1.3.8, Dan's combat garbage; the nameplate handlers at
@@ -2646,7 +3004,8 @@ end
 
 -- During a batch, each grid is refreshed once at its end.
 function Display.DeferGridRefresh(group)
-  if not gridBatch then return false end
+  if not batching then return false end
+  gridBatch = gridBatch or {}
   gridBatch[group] = true
   return true
 end
@@ -2655,11 +3014,62 @@ function Display.FlowUnitStart(group)
   return (AlignedPoints(group, GROWTH[GrowthKey(group)]))
 end
 
-function Display.RelinkFlowUnits(group, onlyUnits)
+-- Unit frames can be replaced between roster events. Compare the live anchor,
+-- including the effective offsets. A remembered SetPoint can outlive the point.
+local function InspectUnitPoint(frame, point, rel, relPoint, x, y)
+  local count = frame:GetNumPoints()
+  if issecretvalue(count) or type(count) ~= "number" then return false, true end
+  if count ~= 1 then return false, count > 1 end
+  local p, r, rp, dx, dy = frame:GetPoint(1)
+  if issecretvalue(p) or p ~= point then return false, true end
+  if issecretvalue(r) or issecretvalue(rp) or issecretvalue(dx) or issecretvalue(dy) then return false end
+  return r == rel and rp == relPoint and dx == x and dy == y
+end
+
+local function RemoveOtherUnitPoints(frame, wanted)
+  local count = frame:GetNumPoints()
+  if issecretvalue(count) or type(count) ~= "number" then return false end
+  if count <= 1 then return true end
+  local complete = true
+  for i = count, 1, -1 do
+    local point = frame:GetPoint(i)
+    if issecretvalue(point) or type(point) ~= "string" then complete = false
+    elseif point ~= wanted then frame:ClearPoint(point) end
+  end
+  return complete
+end
+
+local function RetryUnitGroup(group)
+  if RestrictedNow() then afterCombat[group] = true end
+end
+
+local function PlaceFlowUnitPoint(group, frame, point, rel, relPoint, x, y)
+  if group.blizzardFlowFrames == "NAMEPLATE" then return Place(frame, point, rel, relPoint, x, y) end
+  if not rel then
+    if not pcall(frame.ClearAllPoints, frame) then RetryUnitGroup(group) end
+    return false
+  end
+  local readable, same, extra = pcall(InspectUnitPoint, frame, point, rel, relPoint, x, y)
+  if readable and same then return true end
+  -- SetPoint replaces a point of the same name. If the client refuses a new
+  -- anchor, keep the old one. Remove any other corners only after success.
+  if not pcall(frame.SetPoint, frame, point, rel, relPoint, x, y) then
+    RetryUnitGroup(group)
+    return false
+  end
+  if not readable or extra then
+    local ok, complete = pcall(RemoveOtherUnitPoints, frame, point)
+    if not ok or not complete then RetryUnitGroup(group) end
+  end
+  return true
+end
+
+function Display.RelinkFlowUnits(group, onlyUnits, frames)
   local mode = group and group.blizzardFlowFrames
   if mode ~= "UNITFRAME" and mode ~= "NAMEPLATE" then return end
-  if batch then
+  if batching then
     -- (1.3.8) the batch keeps the union of the units asked for; a request for every unit wins
+    batch = batch or {}
     local noted = batch[group]
     if onlyUnits == nil or noted == true then batch[group] = true
     else
@@ -2673,6 +3083,7 @@ function Display.RelinkFlowUnits(group, onlyUnits)
   Private.HitchCount("layout: flow relink run")
   if Private.HitchCounting() then Private.HitchCount("layout: flow relink run: " .. tostring(group.id or group:GetName())) end
   local g = GROWTH[GrowthKey(group)]
+  local unitFrames = mode == "UNITFRAME"
   -- The group's own Position and Size settings, relative to each frame.
   local point, frameX, frameY = FramePosition(group)
   local start, listEnd, far = AlignedPoints(group, g)
@@ -2693,10 +3104,13 @@ function Display.RelinkFlowUnits(group, onlyUnits)
           if unit and not UnitWanted(onlyUnits, unit) then unit = nil end   -- (1.3.8) another unit's row
           local shadow = unit and instance.flowShadowActive and instance.flowShadow
           if shadow and not Busy(shadow) then
-            shadow:ClearAllPoints()
-            local linked = lastShadow[unit] and Place(shadow, shStart, lastShadow[unit], shEnd, sh.pixel[1], sh.pixel[2])
-            local frame = not linked and UnitAnchor(mode, unit)
-            if frame then shadow:SetPoint(shStart, frame, point, frameX, frameY) end
+            if not unitFrames then shadow:ClearAllPoints() end
+            local linked = lastShadow[unit] and PlaceFlowUnitPoint(group, shadow, shStart, lastShadow[unit], shEnd, sh.pixel[1], sh.pixel[2])
+            if not linked then
+              local frame = UnitAnchor(mode, unit, frames)
+              if unitFrames then PlaceFlowUnitPoint(group, shadow, shStart, frame, point, frameX, frameY)
+              elseif frame then shadow:SetPoint(shStart, frame, point, frameX, frameY) end
+            end
             lastShadow[unit] = shadow
           end
         end
@@ -2740,16 +3154,16 @@ function Display.RelinkFlowUnits(group, onlyUnits)
         local unit = instance.visible and instance.boundUnit
         if unit and UnitWanted(onlyUnits, unit) and not Busy(instance.container) then
           local container = instance.container
-          container:ClearAllPoints()
+          if not unitFrames then container:ClearAllPoints() end
           local previous = last[unit]
-          local linked = previous and Place(container, start, previous[1], previous[2], previous[3] + ox, previous[4] + oy)
+          local linked = previous and PlaceFlowUnitPoint(group, container, start, previous[1], previous[2], previous[3] + ox, previous[4] + oy)
           if not linked and lastShadow[unit] then
             -- Centred: start where the shadows end, half a spacing on.
-            linked = Place(container, start, lastShadow[unit], shEnd,
+            linked = PlaceFlowUnitPoint(group, container, start, lastShadow[unit], shEnd,
               sh.pixel[1] + g.sign[1] * halfSpacing + ox, sh.pixel[2] + g.sign[2] * halfSpacing + oy)
           end
           if not linked then
-            local frame = UnitAnchor(mode, unit)
+            local frame = UnitAnchor(mode, unit, frames)
             if frame then
               -- Centred without a list shadow on this unit (Show On: Missing,
               -- or a gated list): nothing ran backwards from the frame point,
@@ -2763,23 +3177,36 @@ function Display.RelinkFlowUnits(group, onlyUnits)
                 back = Display.FlowHalf(entry.region, (along and width or height) + spacing)
                   - Display.FlowHalf(entry.region, Display.FlowSpacing(group, entry.region, 0))
               end
-              container:ClearAllPoints()
-              container:SetPoint(start, frame, point, ContainerUnits(container, frame, frameX - g.sign[1] * back + ox, frameY - g.sign[2] * back + oy))
+              local x, y = ContainerUnits(container, frame, frameX - g.sign[1] * back + ox, frameY - g.sign[2] * back + oy)
+              if unitFrames then PlaceFlowUnitPoint(group, container, start, frame, point, x, y)
+              else
+                container:ClearAllPoints()
+                container:SetPoint(start, frame, point, x, y)
+              end
+            elseif unitFrames then
+              PlaceFlowUnitPoint(group, container)
             end
           end
-          last[unit] = {container, listEnd, g.pixel[1] - ox, g.pixel[2] - oy}
+          local tail, endPoint = container, listEnd
+          local dx, dy = g.pixel[1] - ox, g.pixel[2] - oy
           local missing = instance.single and instance.single.missing
           local slot = missing and missing.active and missing.slot
           if slot then
             local size = (along and width or height) + spacing
-            last[unit] = {slot, listEnd, g.sign[1] * spacing - ox, g.sign[2] * spacing - oy}
+            tail = slot
+            dx, dy = g.sign[1] * spacing - ox, g.sign[2] * spacing - oy
             local presence = missingOnly and missing.presenceActive and missing.presence
-            if presence then
-              presence:ClearAllPoints()
-              if Place(presence, far, slot, start, g.sign[1] * (size + 1), g.sign[2] * (size + 1)) then
-                last[unit] = {presence, start, -ox, -oy}
+            if presence and (not unitFrames or not Busy(presence)) then
+              if not unitFrames then presence:ClearAllPoints() end
+              if PlaceFlowUnitPoint(group, presence, far, slot, start, g.sign[1] * (size + 1), g.sign[2] * (size + 1)) then
+                tail, endPoint, dx, dy = presence, start, -ox, -oy
               end
             end
+          end
+          if previous then
+            previous[1], previous[2], previous[3], previous[4] = tail, endPoint, dx, dy
+          else
+            last[unit] = {tail, endPoint, dx, dy}
           end
         end
       end
@@ -2980,6 +3407,7 @@ function ArrangeFlowPreviewNow(group)
   -- The row's cross size as the live chain takes it (RowStep: the first
   -- Modern display's, else the first copied icon's, else the first display's).
   local sampleCross, iconCross, anyCross
+  local mixedSampleSteps = false
   local leadSteps = {}
   -- The last display's spacing is not part of the row; the row's lengths
   -- were summed with the pixel gaps, so the gap taken off is the same kind.
@@ -3030,11 +3458,15 @@ function ArrangeFlowPreviewNow(group)
           local key = Key(sample)
           firstKey = firstKey or key
           local width, height = button:GetWidth() or 0, button:GetHeight() or 0
-          sampleStep = sampleStep or (along and width or height) + Spaced(along and width or height)
+          local size = along and width or height
+          local gap = Spaced(size)
+          local step = size + gap
+          sampleStep = sampleStep or step
+          if math.abs(step - sampleStep) > 0.000001 then mixedSampleSteps = true end
           sampleCross = sampleCross or (along and height or width)
-          length[key] = (length[key] or 0) + (along and width or height) + Spaced(along and width or height)
-          lastSpacing[key] = Spaced(along and width or height)
-          halves[key] = (halves[key] or 0) + Half((along and width or height) + Spaced(along and width or height))
+          length[key] = (length[key] or 0) + step
+          lastSpacing[key] = gap
+          halves[key] = (halves[key] or 0) + Half(step)
           cross[key] = math.max(cross[key] or 0, along and height or width)
         end
       end
@@ -3076,7 +3508,15 @@ function ArrangeFlowPreviewNow(group)
       local px = PixelsPerUnit(groupRegionForHalf)
       -- Half a pixel comes out a hair under it in floating point (109.49999
       -- for 109.5); the small addition rounds it up like the live cap.
-      if px then window = math.floor(window * px + 0.5 + 0.001) / px end
+      if px then
+        window = math.floor(window * px + 0.5 + 0.001) / px
+        if not owned and not framed and not anyStep and not mixedSampleSteps then
+          -- The group and a selected child can fill the same window. Round
+          -- the visible span once so clipped samples cannot shift its centre.
+          local span = (length[key] or 0) - (lastSpacing[key] or spacing)
+          half = math.floor(span * px / 2 + 0.5 + 0.001) / px
+        end
+      end
       half = math.min(half, window)
     end
     half = math.max(0, half)
@@ -3581,7 +4021,6 @@ local function CapRowStart(group, g, flows, previous, combat, snapX, snapY, orig
   -- (the options preview caps its row the same way).
   local px = PixelsPerUnit(origin)
   if px then back = math.floor(back * px + 0.5 + 0.001) / px end
-  if not combat then cap.left:ClearAllPoints() end
   -- From the same whole-pixel centre the shadows start from (snapX, snapY),
   -- so a capped row starts on the pixel the options preview puts it on.
   Place(cap.left, "TOPLEFT", origin, centerPoint, (vertical and 0 or -back) + (snapX or 0), (vertical and back or 0) + (snapY or 0))
@@ -3639,6 +4078,45 @@ local function SetWindow(clip, g, point, anchor, length, width, height, spacing,
   else
     clip:SetSize(width + 2 * CLIP_MARGIN, after)
   end
+end
+
+-- The shared native list and the ordinary row use the same physical origin,
+-- far-edge rounding, and space above and below the visible cells for text.
+Display.SharedRowWrapSpacing = 2 * CLIP_MARGIN
+
+function Display.SharedRowOrigin(group, firstRegion, cellHeight)
+  local g = GROWTH[GrowthKey(group)]
+  if not firstRegion or not (g == GROWTH.RIGHT or g == GROWTH.CENTER_HORIZONTAL) then return end
+  local origin, point = RowOrigin(group)
+  if not origin or Locked(origin) then return end
+  local sx, sy = SnapOffset(origin, point, true)
+  if sx == nil then return end
+  local cx, cy = CrossOffset(group, g, cellHeight)
+  local x, y = sx + cx, sy + cy
+  if g.shadow then
+    local px = PixelsPerUnit(firstRegion)
+    if not px or PixelsPerUnit(origin) ~= px then return end
+    -- The ordinary chain starts with a quarter-pixel phase and adds only
+    -- whole pixels for half the gap. The native width omits the last gap.
+    local gapPx = math.floor(Display.FlowSpacing(group, firstRegion, 0) * px + 0.5)
+    return origin, point, x + (0.25 + math.floor(gapPx / 2) - gapPx / 2) / px, y, x
+  end
+  return origin, point, x, y
+end
+
+function Display.SharedRowClip(clip, group, firstRegion, data)
+  local width, height = Display.Dimensions(data)
+  local origin, point, x, y, capOrigin = Display.SharedRowOrigin(group, firstRegion, height)
+  if not origin then return false end
+  local spacing = Display.FlowSpacing(group, firstRegion, width)
+  local length = WindowLength(Limit(group), {}, width + spacing, spacing)
+  if capOrigin then
+    local px = PixelsPerUnit(origin)
+    x = capOrigin - math.floor(length * px / 2 + 0.501) / px
+  end
+  local g = GROWTH[GrowthKey(group)]
+  SetWindow(clip, g, "TOPLEFT", origin, length, width, height, spacing, point, x, y)
+  return true
 end
 
 -- Options preview: the samples are placed in Lua, so the cut starts at the
@@ -3777,14 +4255,20 @@ combatWatcher:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
 combatWatcher:SetScript("OnEvent", function(_, event)
   if InCombatLockdown() or (event == "ADDON_RESTRICTION_STATE_CHANGED" and RestrictedNow()) then return end
   if pendingLegacyJoinMode ~= nil and not RestrictedNow() then QueueLegacyJoinMode(pendingLegacyJoinMode, afterCombat) end
+  if not next(afterCombat) then return end
   local groups = afterCombat
   afterCombat = {}
   local attempted = {}
+  local exitFrames
   for group in pairs(groups) do
     local current = WeakAuras.GetData(group.id)
     if current and current.regionType == "group" and current.blizzardFlow and not attempted[current] then
       attempted[current] = true
-      local ok, result = xpcall(Display.RechainFlow, geterrorhandler(), current)
+      if not exitFrames and event == "PLAYER_REGEN_ENABLED" and current.blizzardFlowFrames == "UNITFRAME"
+          and frameFinder and frameFinder.NewLiveRosterLookup then
+        exitFrames = frameFinder.NewLiveRosterLookup()
+      end
+      local ok, result = xpcall(Display.RechainFlow, geterrorhandler(), current, exitFrames)
       -- A held pass belongs to the normal queue; failed work stays owed.
       if not ok or result == false then afterCombat[current] = true end
     end
@@ -3851,6 +4335,7 @@ function QueueRechain(region)
   -- could fall into combat, where a row with clickable copies cannot be moved,
   -- and leave a display where the row last put it until combat ends.
   if loadScan == 0 and not (WeakAuras.IsOptionsOpen() and lastFlush[group] == GetTime()) then FlushQueued() end
+  return group
 end
 
 function Display.BeginFlowLoad()
@@ -3872,8 +4357,15 @@ end
 function Display.WatchFlowVisibility(region)
   if region.flowVisibilityHooked then return end
   region.flowVisibilityHooked = true
-  TimedHookScript(region, "OnShow", QueueRechain)
-  TimedHookScript(region, "OnHide", QueueRechain)
+  TimedHookScript(region, "OnShow", function(self)
+    if self.flowNormal then self.flowNormal.hiddenGroup = nil end
+    QueueRechain(self)
+  end)
+  TimedHookScript(region, "OnHide", function(self)
+    local group = QueueRechain(self)
+    local normal = self.flowNormal
+    if normal and normal.active then normal.hiddenGroup = group and not self:IsShown() and group or nil end
+  end)
   TimedHookScript(region, "OnSizeChanged", function(self)
     -- Only a normal display's size moves the row (texts resize as they change).
     local normal = self.flowNormal
@@ -3958,6 +4450,60 @@ function PlaceNormalRegion(region, normal, origin, x, y, originPoint)
   region:SetAnchor(g.start, origin or normal.home, originPoint or g.start)
 end
 
+local function HideRetiredFlowPart(frame)
+  if not frame then return true end
+  if Busy(frame) then return false end
+  local shown = frame:IsShown()
+  if issecretvalue(shown) then return false end
+  if shown then frame:Hide() end
+  shown = frame:IsShown()
+  return not issecretvalue(shown) and shown == false
+end
+
+local function FinishCloneFlowRetirement(region, normal)
+  if not Display.FinishDetachedStands(region) then return false end
+  local stand = normal.stand
+  if stand then
+    if Display.StandLocked(normal) or Busy(stand.frame) then return false end
+    if not HideRetiredFlowPart(normal.flow.start) then return false end
+  end
+  if not HideRetiredFlowPart(normal.flow.shadowStart) then return false end
+  if stand then
+    Display.ReleaseStand(normal)
+    if next(stand.secure) or not Display.ClearRetiredStandActions(stand) then return false end
+    -- WoW retains created frames. Keep one dormant set of hidden copies with
+    -- its source region, so repeated clone retirements can reuse them.
+    stand.unread, stand.replays = nil, nil
+    normal.parkedStand, normal.stand = stand, nil
+  end
+  NormalWarning(normal, nil)
+  -- The ordinary hide before ReleaseClone has already queued (or completed)
+  -- this row with the hidden member excluded. Type changes and deferred
+  -- protected hides can reach retirement before that hook.
+  if normal.group and (normal.hiddenGroup ~= normal.group or region:IsShown()) then
+    Display.RechainFlow(normal.group)
+  end
+  normal.data, normal.group, normal.hiddenGroup, normal.retiring = nil, nil, nil, nil
+  return true
+end
+
+function Display.RetireCloneFlow(region)
+  local normal = region and region.flowNormal
+  if not normal then return true end
+  if not normal.active and not normal.retiring and not normal.stand then
+    -- A layout edit can detach a secure stand before the clone retires.
+    local ok, done = pcall(Display.FinishDetachedStands, region)
+    return ok and done
+  end
+  normal.retiring = true
+  normal.active = false
+  if normal.stand then normal.stand.active = false end
+  -- Keep the frame out of both clone pools until all privileged parts can
+  -- be released. A refused write leaves the same record available to retry.
+  local ok, done = pcall(FinishCloneFlowRetirement, region, normal)
+  return ok and done
+end
+
 function Display.AnchorFlowNormal(data, region, anchorParent, anchorPoint)
   local normal = region.flowNormal
   local group = Display.FlowNormal(data)
@@ -3983,12 +4529,12 @@ function Display.AnchorFlowNormal(data, region, anchorParent, anchorPoint)
     region.flowNormal = normal
   end
   normal.data, normal.group, normal.active = data, group, true
+  normal.hiddenGroup = nil
   if not InCombatLockdown() then
     local parent = region:GetParent() or UIParent
     if normal.home:GetParent() ~= parent then normal.home:SetParent(parent) end
-    normal.home:ClearAllPoints()
   end
-  Place(normal.home, data.selfPoint or "CENTER", anchorParent, anchorPoint or "CENTER", data.xOffset or 0, data.yOffset or 0)
+  PlaceRowPoint(normal.home, data.selfPoint or "CENTER", anchorParent, anchorPoint or "CENTER", data.xOffset or 0, data.yOffset or 0)
   local g = GROWTH[group.blizzardFlowGrowth] or GROWTH.RIGHT
   -- ForeverAuras: group-owned row: the content frame carries the display's
   -- own offset, and a stand's copies draw in it (SecretAuraStand.lua), so it
@@ -4019,7 +4565,10 @@ function Display.AnchorFlowNormal(data, region, anchorParent, anchorPoint)
     region:SetOffset(0, 0)
     Display.ArrangeFlowPreview(group)
   else
-    if not normal.flow.start:GetPoint() then normal.flow.start:SetPoint(g.start, normal.home, g.start) end
+    if not normal.flow.start:GetPoint() then
+      normal.flow.start:SetPoint(g.start, normal.home, g.start)
+      normal.flow.start.faPlace, normal.flow.start.faPoint, normal.flow.start.faStalePoints = nil, g.start, nil
+    end
     if not region.relativeTo then PlaceNormalRegion(region, normal) end
   end
   QueueRechain(region)
@@ -4088,15 +4637,14 @@ local function SetLegacyJoinAnchor(join, owner, previous)
 end
 
 local function OriginalLegacyJoin(flow, previous, ox, oy, px, py)
-  return Place(flow.start, flow.growth.start, previous.endFrame, previous.endPoint, previous.x + ox - px, previous.y + oy - py)
+  return PlaceRowPoint(flow.start, flow.growth.start, previous.endFrame, previous.endPoint, previous.x + ox - px, previous.y + oy - py)
 end
 
-local function PlaceLegacyJoin(flow, previous, ox, oy, px, py, group, clear)
+local function PlaceLegacyJoin(flow, previous, ox, oy, px, py, group)
   local point = flow.growth.start
   if not legacyJoinEnabled or not (flow.legacyListEnd and previous.legacyListEnd and previous.legacyListEnd == previous.endFrame)
     or flow.home or previous.home or not flow.start.SetRoundLayoutToNearestPixel or tonumber(group.blizzardFlowSpacing) ~= 0
     or Display.FlowGroupOwned(group) or WeakAuras.IsOptionsOpen() then
-    if clear then flow.start:ClearAllPoints() end
     return OriginalLegacyJoin(flow, previous, ox, oy, px, py)
   end
 
@@ -4111,10 +4659,8 @@ local function PlaceLegacyJoin(flow, previous, ox, oy, px, py, group, clear)
     if matches and placed and placed[1] == point and placed[2] == join.frame
       and placed[3] == "CENTER" and placed[4] == ox - px and placed[5] == oy - py then return true end
     afterCombat[group] = true
-    if clear then flow.start:ClearAllPoints() end
     return OriginalLegacyJoin(flow, previous, ox, oy, px, py)
   end
-  if clear then flow.start:ClearAllPoints() end
   -- Compare ordinary display scales only. Mixed-scale or unavailable values
   -- keep the original join; never query the native list's dimensions.
   local okA, a = pcall(PixelsPerUnit, owner)
@@ -4128,7 +4674,7 @@ local function PlaceLegacyJoin(flow, previous, ox, oy, px, py, group, clear)
       return OriginalLegacyJoin(flow, previous, ox, oy, px, py)
     end
   end
-  if Place(flow.start, point, join.frame, "CENTER", ox - px, oy - py) then return true end
+  if PlaceRowPoint(flow.start, point, join.frame, "CENTER", ox - px, oy - py) then return true end
   join.target = nil
   -- The native endpoint remains published, giving this pass its original
   -- fallback. A normal rechain, including restriction end, retries it.
@@ -4137,7 +4683,8 @@ local function PlaceLegacyJoin(flow, previous, ox, oy, px, py, group, clear)
 end
 
 local committingChains = false -- ForeverAuras (cell chain): a commit's own re-chain does not commit again
-function Display.RechainFlow(group)
+local presenceRetries = setmetatable({}, {__mode = "k"})
+function Display.RechainFlow(group, exitFrames)
   if not group then return end
   if loadScan > 0 then queued[group] = true; return end
   -- Profiling breakdown of a rechain (no cost unless profiling runs).
@@ -4150,19 +4697,38 @@ function Display.RechainFlow(group)
   if Display.FlowGrid(group) then Display.UpdateFlowClip(group) return end
   if group.blizzardFlowFrames == "UNITFRAME" or group.blizzardFlowFrames == "NAMEPLATE" then
     Display.UpdateFlowClip(group)
-    if not InCombatLockdown() then
-      for _, childID in ipairs(group.controlledChildren or {}) do
-        if StaleGrowth(group, childID) and not staleRebuilds[childID] then
-          staleRebuilds[childID] = true
-          C_Timer.After(0, function()
-            staleRebuilds[childID] = nil
-            local child = WeakAuras.GetData(childID)
-            if child and not InCombatLockdown() and StaleGrowth(group, childID) then WeakAuras.Add(child) end
-          end)
-        end
+    local combat, needsRetry = InCombatLockdown(), false
+    for _, childID in ipairs(group.controlledChildren or {}) do
+      local entry = Private.regions[childID]
+      local native = entry and entry.region and entry.region.blizzardAuraDisplay
+      if native and native.active and native.soloUnitFrame ~= nil
+        and (group.blizzardFlowFrames == "UNITFRAME" or native.soloUnitFrame)
+        and not Display.SyncUnitGroupPresence(entry.region, group) then
+        needsRetry = true
+      end
+      if not combat and StaleGrowth(group, childID) and not staleRebuilds[childID] then
+        staleRebuilds[childID] = true
+        C_Timer.After(0, function()
+          staleRebuilds[childID] = nil
+          local child = WeakAuras.GetData(childID)
+          if child and not InCombatLockdown() and StaleGrowth(group, childID) then WeakAuras.Add(child) end
+        end)
       end
     end
-    Display.RelinkFlowUnits(group)
+    if needsRetry then
+      afterCombat[group] = true
+      -- An unrestricted frame can refuse once, too. Allow one next-frame
+      -- retry, then wait for a real edit, layout, or restriction change.
+      if not RestrictedNow() and not presenceRetries[group] then
+        presenceRetries[group] = true
+        C_Timer.After(0, function()
+          if presenceRetries[group] and WeakAuras.GetData(group.id) == group then Display.RechainFlow(group) end
+        end)
+      end
+    else
+      presenceRetries[group] = nil
+    end
+    Display.RelinkFlowUnits(group, nil, exitFrames)
     return
   end
   local combat = InCombatLockdown()
@@ -4431,27 +4997,24 @@ function Display.RechainFlow(group)
       local locked = combat and flow.stand and Display.StandLocked(flow.normal)
       if flow.home and not flow.stand then
         local x, y = g.sign[1] * lead, g.sign[2] * lead
-        if not combat then flow.start:ClearAllPoints() end
-        Place(flow.start, g.start, originFrame, originPoint, x + snapX, y + snapY)
+        PlaceRowPoint(flow.start, g.start, originFrame, originPoint, x + snapX, y + snapY)
         local ox, oy = OwnOffset(flow.normal.data)
         PlaceNormalRegion(region, flow.normal, originFrame, x + snapX + ox, y + snapY + oy, originPoint)
         lead = lead + math.abs(flow.x) + math.abs(flow.y)
         previous = flow
       elseif not locked then
-        if not combat then flow.start:ClearAllPoints() end
         local px, py = 0, 0
         if previous and previous.region and previous.content and previous.endInContent then
           px, py = OwnOffset(FlowData(previous))
         end
-        local chained = previous and Place(flow.start, g.start, previous.endFrame, previous.endPoint, previous.x - px, previous.y - py)
+        local chained = previous and PlaceRowPoint(flow.start, g.start, previous.endFrame, previous.endPoint, previous.x - px, previous.y - py)
         if previous then previous.followerPlaced = chained and true or false end
         if not chained then
           -- (dev.80) said in chat with "/fa cells debug on"
           if previous and Display.BuildReport then Display.BuildReport(("%s could not be placed on %s's end: %s"):format(tostring(FlowData(flow) and FlowData(flow).id), tostring(previous.region and FlowData(previous) and FlowData(previous).id), tostring(flow.start.faPlaceError))) end
-          if not combat then flow.start:ClearAllPoints() end
           -- The first member sits on the row's origin; a refused member too,
           -- which is then the wrong place (startPlaced = false).
-          local onOrigin = Place(flow.start, g.start, originFrame, originPoint, snapX, snapY)
+          local onOrigin = PlaceRowPoint(flow.start, g.start, originFrame, originPoint, snapX, snapY)
           flow.startPlaced = (previous == nil and onOrigin) and true or false
         else
           flow.startPlaced = true
@@ -4467,8 +5030,7 @@ function Display.RechainFlow(group)
     elseif flow.home and not flow.stand then
       origin = origin or flow.home
       local x, y = g.sign[1] * lead, g.sign[2] * lead
-      if not combat then flow.start:ClearAllPoints() end
-      Place(flow.start, g.start, origin, g.start, x + snapX, y + snapY)
+      PlaceRowPoint(flow.start, g.start, origin, g.start, x + snapX, y + snapY)
       PlaceNormalRegion(region, flow.normal, origin, x + snapX, y + snapY)
       lead = lead + math.abs(flow.x) + math.abs(flow.y)
       previous = flow
@@ -4485,25 +5047,23 @@ function Display.RechainFlow(group)
       else
         -- ForeverAuras: at the reference display's frame (rowFlow), not
         -- necessarily this display's own.
-        Place(flow.start, flow.growth.start, rowFrame, flow.growth.start, snapX + ox, snapY + oy)
+        PlaceRowPoint(flow.start, flow.growth.start, rowFrame, flow.growth.start, snapX + ox, snapY + oy)
       end
       previous = flow
     else
       -- A matching helper may already be bound after combat drops while
       -- aura restrictions are still active; let the join preserve it.
-      if not previous then flow.start:ClearAllPoints() end
       -- As in combat above: this display's own offset on, the previous one's off.
       local ox, oy = RowOffset(flow, rowFlow)
       local px, py = RowOffset(previous, rowFlow)
-      local chained = previous and PlaceLegacyJoin(flow, previous, ox, oy, px, py, group, true)
+      local chained = previous and PlaceLegacyJoin(flow, previous, ox, oy, px, py, group)
       if previous then previous.followerPlaced = chained and true or false end
       if not chained then
         -- First display: start at the reference display's frame (rowFlow,
         -- not necessarily this display's own); Blizzard refused the anchor:
         -- start at the display's own region.
-        flow.start:ClearAllPoints()
-        flow.start:SetPoint(flow.growth.start, previous and (flow.home or region) or rowFrame, flow.growth.start, snapX + ox, snapY + oy)
-        flow.startPlaced = previous == nil
+        local onOrigin = PlaceRowPoint(flow.start, flow.growth.start, previous and (flow.home or region) or rowFrame, flow.growth.start, snapX + ox, snapY + oy)
+        flow.startPlaced = previous == nil and onOrigin or false
       else
         flow.startPlaced = true
       end

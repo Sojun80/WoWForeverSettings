@@ -37,10 +37,10 @@
 ## Category-zhTW: 戰利品
 
 ## Author: sliccer
-## Version: v1.4.9
+## Version: v1.6.5
 ## Group: AtlasLootClassic
 ## IconTexture: Interface\Icons\INV_Box_01
-## SavedVariables: AtlasLootClassicDB
+## SavedVariables: AtlasLootClassicDB, AtlasLootForeverTweaksDB
 ## OptionalDeps: Ace3, LibSharedMedia-3.0, AceGUI-3.0-SharedMediaWidgets, LibDBIcon-1.0, LibDataBroker-1.1, Atlas, DevTool
 ## X-Curse-Project-ID: 1422985
 ## X-Localizations: enUS, deDE, frFR, esES, koKR, zhCN, zhTW, esMX, ptBR, ruRU, itIT
@@ -112,3 +112,20 @@ Addons\Addons.lua
 Addons\Sources.lua
 Addons\Favourites.lua
 Addons\Favourites_GUI.lua
+
+Advanced\SkillData_Tailoring.lua
+Advanced\SkillData_Leatherworking.lua
+Advanced\SkillData_Blacksmithing.lua
+Advanced\SkillData_Cooking.lua
+Advanced\SkillData_FirstAid.lua
+Advanced\SkillData_Fishing.lua
+Advanced\SkillData_Herbalism.lua
+Advanced\SkillData_Mining.lua
+Advanced\SkillData_Enchanting.lua
+Advanced\SkillData_Alchemy.lua
+Advanced\SkillData_Engineering.lua
+Advanced\ReagentData.lua
+Advanced\CookClassify.lua
+Advanced\CookTips.lua
+Advanced\Core.lua
+SourceTips.lua

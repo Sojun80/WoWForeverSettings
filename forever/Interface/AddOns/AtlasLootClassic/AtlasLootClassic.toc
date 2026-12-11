@@ -25,8 +25,8 @@
 ## Notes-zhTW: 顯示首領與小怪可能掉落的物品，並可查詢各陣營與戰場的獎勵物品、套裝物品等資訊。
 
 ## Author: sliccer
-## Version: v1.4.9
-## SavedVariables: AtlasLootClassicDB
+## Version: v1.6.5
+## SavedVariables: AtlasLootClassicDB, AtlasLootForeverTweaksDB
 ## OptionalDeps: Ace3, LibSharedMedia-3.0, AceGUI-3.0-SharedMediaWidgets, LibDBIcon-1.0, LibDataBroker-1.1, Atlas, DevTool
 ## X-Curse-Project-ID: 1422985
 ## IconTexture: Interface\Icons\INV_Box_01
@@ -99,3 +99,20 @@ Addons\Addons.lua
 Addons\Sources.lua
 Addons\Favourites.lua
 Addons\Favourites_GUI.lua
+
+Advanced\SkillData_Tailoring.lua
+Advanced\SkillData_Leatherworking.lua
+Advanced\SkillData_Blacksmithing.lua
+Advanced\SkillData_Cooking.lua
+Advanced\SkillData_FirstAid.lua
+Advanced\SkillData_Fishing.lua
+Advanced\SkillData_Herbalism.lua
+Advanced\SkillData_Mining.lua
+Advanced\SkillData_Enchanting.lua
+Advanced\SkillData_Alchemy.lua
+Advanced\SkillData_Engineering.lua
+Advanced\ReagentData.lua
+Advanced\CookClassify.lua
+Advanced\CookTips.lua
+Advanced\Core.lua
+SourceTips.lua

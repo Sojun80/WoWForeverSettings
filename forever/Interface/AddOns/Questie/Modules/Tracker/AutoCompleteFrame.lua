@@ -1,5 +1,7 @@
 ---@type QuestieCompat
 local QuestieCompat = QuestieLoader:ImportModule("QuestieCompat")
+---@type TaintWatch
+local TaintWatch = QuestieLoader:ImportModule("TaintWatch")
 
 ---@class AutoCompleteFrame
 local AutoCompleteFrame = QuestieLoader:CreateModule("AutoCompleteFrame")
@@ -52,6 +54,7 @@ function AutoCompleteFrame.Initialize(baseFrame)
     autoCompleteFrame.hintText:SetPoint("TOP", 0, -25)
 
     autoCompleteFrame:SetScript("OnClick", function()
+        TaintWatch.Note("ShowQuestComplete", autoCompleteFrame.questId)
         ShowQuestComplete(QuestieCompat.GetQuestLogIndexByID(autoCompleteFrame.questId))
         autoCompleteFrame:Hide()
     end)
@@ -67,12 +70,21 @@ function AutoCompleteFrame.ShowAutoComplete(questId)
     autoCompleteFrame.questTitle:SetText(questTitle)
     autoCompleteFrame.questId = questId
 
-    local anchor, _, _, xOfs, _ = trackerBaseFrame:GetPoint()
-    local screenCenter = (GetScreenWidth() * UIParent:GetEffectiveScale()) / 2
-
-    local isTrackerOnTheRight = xOfs > screenCenter
-    if anchor == "BOTTOMRIGHT" or anchor == "TOPRIGHT" or anchor == "TOP" or anchor == "BOTTOM" then
-        isTrackerOnTheRight = xOfs > -screenCenter
+    local parentScale = UIParent:GetEffectiveScale()
+    local screenCenter = (GetScreenWidth() * parentScale) / 2
+    local trackerCenter = trackerBaseFrame.GetCenter and trackerBaseFrame:GetCenter()
+    local isTrackerOnTheRight
+    if trackerCenter then
+        local frameScale = (trackerBaseFrame.GetEffectiveScale and trackerBaseFrame:GetEffectiveScale()) or parentScale
+        local parentCenter = UIParent.GetCenter and UIParent:GetCenter()
+        local centerX = parentCenter and (parentCenter * parentScale) or screenCenter
+        isTrackerOnTheRight = (trackerCenter * frameScale) > centerX
+    else
+        local anchor, _, _, xOfs = trackerBaseFrame:GetPoint()
+        isTrackerOnTheRight = xOfs > screenCenter
+        if anchor == "BOTTOMRIGHT" or anchor == "TOPRIGHT" or anchor == "TOP" or anchor == "BOTTOM" then
+            isTrackerOnTheRight = xOfs > -screenCenter
+        end
     end
 
     autoCompleteFrame:ClearAllPoints()

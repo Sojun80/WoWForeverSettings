@@ -174,6 +174,13 @@ X: 404
 Y: -80
 W: 172
 H: 60
+Frame: BagnonInventory1
+FrameLevel: 1
+Anchor: BOTTOMRIGHT
+X: -247
+Y: 105
+W: 404
+H: 369
 Frame: XPerl_Target
 FrameLevel: 1
 Anchor: CENTER
@@ -181,10 +188,3 @@ X: 420
 Y: -208
 W: 222
 H: 62
-Frame: BagnonInventory1
-FrameLevel: 1
-Anchor: BOTTOMRIGHT
-X: -349
-Y: 88
-W: 404
-H: 369

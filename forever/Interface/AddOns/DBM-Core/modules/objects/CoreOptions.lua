@@ -129,6 +129,7 @@ DBM.DefaultOptions = {
 	EventSoundDungeonBGM = "None",
 	EventSoundMusicCombined = false,
 	EventMusicNoBuiltIn = false,
+	EventMusicRandomNext = false,
 	EventDungMusicMythicFilter = true,
 	EventMusicMythicFilter = true,
 	Enabled = true,
@@ -445,7 +446,11 @@ DBM.DefaultOptions = {
 	LastRevision = 0,
 	DebugMode = false,
 	DebugLogBinaryFont = false,
+	DebugLogAutoScreenshot = false,
+	DebugLogMaxSegments = 10,
+	DebugLogOpenMode = "auto",
 	DebugLevel = 1,
+	LogFilterLevel = private.isForever and 3 or 2,
 	DebugSound = true,
 	AutoSetRole = playerClass ~= "DRUID",
 	RoleSpecAlert = true,
@@ -568,6 +573,7 @@ function DBM:CreateProfile(name)
 		self:AddMsg(L.PROFILE_CREATE_ERROR_D:format(self:GetLocalizedProfileName(name)))
 		return
 	end
+	self:CancelEventMusicRotation()
 	-- create profile
 	usedProfile = name
 	DBM_UsedProfile = usedProfile
@@ -578,6 +584,7 @@ function DBM:CreateProfile(name)
 		self.Options.SpellRenames = {}
 	end
 	self:RefreshSpellRenames()
+	private:GetModule("DevToolsModule"):OnDebugToggle()
 	-- rearrange position
 	DBT:CreateProfile("DBM")
 	self:RepositionFrames()
@@ -589,6 +596,7 @@ function DBM:ApplyProfile(name)
 		self:AddMsg(L.PROFILE_APPLY_ERROR:format(self:GetLocalizedProfileName(name) or CL.UNKNOWN))
 		return
 	end
+	self:CancelEventMusicRotation()
 	usedProfile = name
 	DBM_UsedProfile = usedProfile
 	self:AddDefaultOptions(DBM_AllSavedOptions[usedProfile], self.DefaultOptions)
@@ -597,6 +605,7 @@ function DBM:ApplyProfile(name)
 		self.Options.SpellRenames = {}
 	end
 	self:RefreshSpellRenames()
+	private:GetModule("DevToolsModule"):OnDebugToggle()
 	-- rearrange position
 	DBT:ApplyProfile("DBM", true)
 	self:RepositionFrames()
@@ -611,6 +620,7 @@ function DBM:CopyProfile(name)
 		self:AddMsg(L.PROFILE_COPY_ERROR_SELF)
 		return
 	end
+	self:CancelEventMusicRotation()
 	DBM_AllSavedOptions[usedProfile] = CopyTable(DBM_AllSavedOptions[name])
 	self:AddDefaultOptions(DBM_AllSavedOptions[usedProfile], self.DefaultOptions)
 	self.Options = DBM_AllSavedOptions[usedProfile]
@@ -618,6 +628,7 @@ function DBM:CopyProfile(name)
 		self.Options.SpellRenames = {}
 	end
 	self:RefreshSpellRenames()
+	private:GetModule("DevToolsModule"):OnDebugToggle()
 	-- rearrange position
 	DBT:CopyProfile(name, "DBM", true)
 	self:RepositionFrames()
@@ -632,6 +643,7 @@ function DBM:DeleteProfile(name)
 		self:AddMsg(L.PROFILE_CANNOT_DELETE:format(DEFAULT))
 		return
 	end
+	self:CancelEventMusicRotation()
 	--Delete
 	DBM_AllSavedOptions[name] = nil
 	usedProfile = "Default"--Restore to default
@@ -641,10 +653,12 @@ function DBM:DeleteProfile(name)
 		-- the default profile got lost somehow (maybe WoW crashed and the saved variables file got corrupted)
 		self:CreateProfile("Default")
 	else
+		self:AddDefaultOptions(self.Options, self.DefaultOptions)
 		if type(self.Options.SpellRenames) ~= "table" then
 			self.Options.SpellRenames = {}
 		end
 		self:RefreshSpellRenames()
+		private:GetModule("DevToolsModule"):OnDebugToggle()
 	end
 	-- rearrange position
 	DBT:DeleteProfile(name, "DBM")

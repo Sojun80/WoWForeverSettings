@@ -527,4 +527,10 @@ for k, v in pairs({
     ["The creature is not named yet."] = "Существо пока не названо.",
     ["The chain starts with Word of the Woods, from Mithera in Shen'dralas."] = "Цепочка начинается с Word of the Woods, у Mithera в Shen'dralas.",
     ["This step sends you into Maraudon."] = "Этот шаг отправляет вас в Maraudon.",
+    ["Reward from the quest 'Broken Alliances'."] = "Награда за задание «Разорванные союзы».",
+    ["Starts with Gorn in the Badlands."] = "Начинается у Горна в Бесплодных землях.",
+    ["Use the Sign of the Earth to activate the Pillars of Diamond, Opal, and Amethyst and obtain the Runestones."] = "Используйте Знак Земли, чтобы активировать алмазный, опаловый и аметистовый столпы и получить рунные камни.",
+    ["Place the runestones in the Seal of the Earth to free Blacklash and Hematus."] = "Поместите рунные камни в Печать Земли, чтобы освободить Blacklash и Hematus.",
+    ["Slay them and return Blacklash's Bindings, the Chains of Hematus, and the Sign of the Earth to Gorn."] = "Убейте их и верните Горну оковы Blacklash, цепи Hematus и Знак Земли.",
+    ["Requires Elemental Leatherworking."] = "Требуется кожевничество силы стихий.",
 }) do sentences[k] = v end

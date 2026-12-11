@@ -24,6 +24,51 @@ function OptionsPrivate.QueueOptionsRefresh(id)
   pendingRefresh[id] = true
 end
 
+-- Both editor controls write the same cap. Remember the previous list size
+-- while at one so turning Auto-Clone back on restores the user's choice.
+function OptionsPrivate.SetModernAuraMaximum(data, limit)
+  data.blizzardAuraDisplay = data.blizzardAuraDisplay or {}
+  local settings = data.blizzardAuraDisplay
+  if limit == 1 and (settings.maxIcons or 10) > 1 then
+    settings.previousMaxIcons = settings.maxIcons
+  elseif limit > 1 then
+    settings.previousMaxIcons = nil
+  end
+  settings.maxIcons = limit
+end
+
+function OptionsPrivate.ModernAuraLimitNotice(data, maximum)
+  local display = OptionsPrivate.Private.BlizzardAuraDisplay
+  local trigger = display.GetTrigger(data)
+  local showOn = display.RawShowOn(trigger)
+  if showOn == "showOnMissing" then
+    if maximum then return L["Aura(s) Missing limits this to 1. Choose Aura(s) Found to change it."] end
+    return L["Auto-Clone is off for Aura(s) Missing. Choose Aura(s) Found to use it."]
+  elseif showOn == "showAlways" then
+    if not display.IsSingleUnit(trigger) or display.UnitPlacedMissing(data, trigger) then
+      return L["Always shows one icon per unit in this layout."]
+    elseif display.StackFilter(trigger) or display.TotalFilter(trigger) == "=" or display.TotalFilter(trigger) == ">=" then
+      return L["Always shows one icon with this stack or duration filter."]
+    elseif not display.CanCloneAlways(data, trigger) then
+      return L["Always shows one icon in this group layout."]
+    elseif display.FlowLimit(data) == 1 then
+      return L["The group's maximum is one icon."]
+    elseif display.IsSingle(trigger, data) then
+      return L["Turn on Auto-Clone on the Trigger tab to show more matches."]
+    end
+    return ""
+  elseif display.StackGate(data, trigger) then
+    if maximum then return L["Locked at 1. Untick Stack Count to change it."] end
+    return L["Auto-Clone is off. Untick Stack Count to use it."]
+  elseif display.DurationGate(data, trigger) then
+    if maximum then return L["Locked at 1. Untick Total Duration to change it."] end
+    return L["Auto-Clone is off. Untick Total Duration to use it."]
+  else
+    if maximum then return L["Locked at 1. Untick Remaining Time to change it."] end
+    return L["Auto-Clone is off. Untick Remaining Time to use it."]
+  end
+end
+
 function OptionsPrivate.GetSecretAuraSettings(data)
   local Display = OptionsPrivate.Private.BlizzardAuraDisplay
   local function Settings() return data.blizzardAuraDisplay or {} end
@@ -37,8 +82,12 @@ function OptionsPrivate.GetSecretAuraSettings(data)
   end
   local function Disabled() return not Display.Enabled(data) end
   local args = {__title = L["Aura (Modern) Settings"], __order = 8, __collapsed = true}
+  local function GroupResult()
+    local trigger = Display.GetSavedTrigger(data)
+    return Display.GroupMatchControls(data, trigger)
+  end
   args.sortMethod = {
-    type = "select", name = L["Sort by"], disabled = Disabled, values = Display.sortMethods,
+    type = "select", name = L["Sort by"], disabled = Disabled, hidden = GroupResult, values = Display.sortMethods,
     sorting = {"Default", "ExpirationOnly", "Expiration", "NameOnly", "Name", "ImportantOnly", "BigDefensive", "UnitFrameDebuff", "AuraInstanceIDOnly"},
     -- The saved trigger: GetTrigger returns a copy when a Blizzard
     -- classification is set, and a choice written there was lost.
@@ -55,7 +104,7 @@ function OptionsPrivate.GetSecretAuraSettings(data)
     end,
   }
   args.sortReverse = {
-    type = "toggle", name = L["Reverse Sort"], disabled = Disabled,
+    type = "toggle", name = L["Reverse Sort"], disabled = Disabled, hidden = GroupResult,
     desc = L["Reverse the selected order. For Remaining time, later expirations and permanent auras come first."],
     get = function() local trigger = Display.GetSavedTrigger(data); return trigger and trigger.sortReverse or false end,
     set = function(_, value)
@@ -105,27 +154,40 @@ function OptionsPrivate.GetSecretAuraSettings(data)
   args.maxIcons = {
     type = "range", name = L["Maximum icons"], order = 3.3, min = 1, softMax = 40, step = 1, disabled = Disabled,
     desc = L["Maximum auras per unit. Drag up to 40, or type a larger number."],
-    get = function() return Settings().maxIcons or 10 end,
-    set = function(_, value) Save("maxIcons", value, true) end,
+    get = function()
+      if Display.PreviewUsesOnePosition(data) then return 1 end
+      if Display.RawShowOn(Display.GetSavedTrigger(data)) == "showAlways" then return data.alwaysMax or Settings().maxIcons or 10 end
+      return Settings().maxIcons or 10
+    end,
+    set = function(_, value)
+      if Display.RawShowOn(Display.GetSavedTrigger(data)) == "showAlways" then
+        data.alwaysMax = value
+      else
+        OptionsPrivate.SetModernAuraMaximum(data, value)
+      end
+      WeakAuras.Add(data)
+    end,
   }
 
   -- Show On Missing/Always and Remaining Time draw one aura: the list
   -- settings stay visible but greyed out.
-  local function Single() return Display.DrawsOne(data) end
+  local function Single() return Display.PreviewUsesOnePosition(data) end
   for _, key in ipairs({"growth", "spacing", "maxIcons", "perRow", "rowGrowth"}) do
     local disabled = args[key].disabled
     args[key].disabled = function()
-      if Single() then return true end
+      if Single() then
+        if key ~= "growth" or Display.DrawsOne(data) or Display.IsSingleUnit(Display.GetTrigger(data)) then return true end
+      end
       if type(disabled) == "function" then return disabled() end
       return disabled
     end
   end
   args.singleNotice = {type = "description", width = "full", fontSize = "small",
-    name = function()
-      if Display.InDynamicGroup(data) then return Display.dynamicGroupWarning end
-      return L["Show On Always and Remaining Time show one aura in this display's position; use Aura(s) Found with a Limit to show several. Sort by chooses which aura is shown when several match."]
-    end,
-    hidden = function() return not (Single() or Display.InDynamicGroup(data)) end}
+    name = function() return Display.dynamicGroupWarning end,
+    hidden = function() return not Display.InDynamicGroup(data) end}
+  args.maxIconsNotice = {type = "description", width = "full", fontSize = "small",
+    name = function() return OptionsPrivate.ModernAuraLimitNotice(data, true) end,
+    hidden = function() return not Single() end}
   args.growth.name = L["Aura growth direction"]
   args.spacing.name = L["Aura spacing"]
   args.maxIcons.name = L["Maximum auras"]
@@ -143,13 +205,29 @@ function OptionsPrivate.GetSecretAuraSettings(data)
     set = function(_, value) Save("textHeight", value, true) end}
   args.status = {type = "description", width = "full", name = function() return Display.Validate(data) or "" end,
     hidden = function() return Display.Validate(data) == nil end}
-  local order = {"status", "singleNotice", "growth", "spacing", "perRow", "rowGrowth", "maxIcons", "sortMethod", "sortReverse", "sortNotice", "textHeight"}
+  local order = {"status", "singleNotice", "growth", "spacing", "perRow", "rowGrowth", "maxIcons", "maxIconsNotice", "sortMethod", "sortReverse", "sortNotice", "textHeight"}
   for index, key in ipairs(order) do
     args[key].order = index
     args[key].width = args[key].width or WeakAuras.normalWidth
   end
   return args
 end
+
+-- Only a member-bound label has a recipient whose name can be formatted.
+function OptionsPrivate.MemberLabelFormat(data, element)
+  local display = OptionsPrivate.Private.BlizzardAuraDisplay
+  if not element or element.type ~= "subtext" or not display.Enabled(data)
+      or display.IsDetachedElement(data, element) then return end
+  local token = display.GroupRosterTextToken(element.text_text, data)
+  if (token == "%unit" or token == "%unitName") and display.TextKind(element.text_text, data) then
+    return display.GroupRosterNameFormat(element)
+  end
+end
+
+local memberFormatDefaults = {
+  color = "none", realm_name = "never", abbreviate = false, abbreviate_max = 8,
+  pad = false, pad_mode = "left", pad_max = 8,
+}
 
 -- Keep the standard editor and its getters/setters; restrict only unsupported native features.
 function OptionsPrivate.PrepareSecretDisplayOptions(data, groups)
@@ -195,7 +273,10 @@ function OptionsPrivate.PrepareSecretDisplayOptions(data, groups)
   local timeFields = {p_format = true, p_time_format = true, p_time_precision = true, p_time_dynamic_threshold = true, p_time_legacy_floor = true}
   for groupKey, group in pairs(groups) do
     local index = tonumber(groupKey:match("^sub%.(%d+)%."))
-    local detached = index and Display.IsDetachedElement(data, data.subRegions and data.subRegions[index])
+    local element = index and data.subRegions and data.subRegions[index]
+    local detached = index and Display.IsDetachedElement(data, element)
+    local memberFormat, memberPrefix = OptionsPrivate.MemberLabelFormat(data, element)
+    if memberPrefix then memberPrefix = memberPrefix .. "_" end
     if detached then
       group.__title = "Detached " .. group.__title
       if group.text_text then group.text_text.desc = L["Hardcoded text. Use Conditions from other triggers to show, hide or change this message."] end
@@ -232,10 +313,30 @@ function OptionsPrivate.PrepareSecretDisplayOptions(data, groups)
             end
             option.values = points
           elseif key == "text_text" or key == "displayText" then
-            option.desc = L["Use %p for duration, %s for stacks or %n for the aura name. Each code needs its own text element. Literal text is also supported."]
+            local trigger = Display.GetSavedTrigger(data)
+            if not Display.GroupMatchControls(data, trigger) then
+              option.desc = L["Use %p for duration, %s for stacks or %n for the aura name. Each code needs its own text element. Literal text is also supported."]
+            end
           end
           local formatKey = key:match("^text_text_format_(.+)$") or key:match("^displayText_format_(.+)$")
-          if formatKey and not timeFields[formatKey] and not formatKey:match("^footer") then
+          local memberField = memberPrefix and key:sub(1, #memberPrefix) == memberPrefix and key:sub(#memberPrefix + 1)
+          if memberField == "format" then
+            local formats = OptionsPrivate.Private.format_types_display
+            option.values = {none = formats.none, Unit = formats.Unit, string = formats.string}
+            option.get = function() return element[key] or memberFormat end
+            -- A mixed selection can also contain ordinary text with other formatters.
+            local save, supported = option.set, option.values
+            option.set = function(info, value)
+              if supported[value] then save(info, value) end
+            end
+          elseif memberFormatDefaults[memberField] ~= nil and (memberFormat == "Unit" or memberFormat == "string") then
+            option.get = function()
+              local value = element[key]
+              if value ~= nil then return value end
+              return memberFormatDefaults[memberField]
+            end
+          elseif formatKey and memberField ~= "name_part" and not timeFields[formatKey] and not formatKey:match("^footer")
+              and not formatKey:match("_caster_color$") and not formatKey:match("_caster_realm$") then
             if option.type ~= "execute" and option.type ~= "description" then option.disabled = true; option.desc = L["Not supported by native aura text."] end
           elseif formatKey == "p_format" then
             option.values = {timed = L["Time Format"]}
@@ -333,7 +434,7 @@ function OptionsPrivate.PrepareSecretActionOptions(data, action)
     type = "input", name = "Recorded phrase", width = "full", order = 41.41,
     hidden = function() return (data.actions.stack or {}).sound ~= " Fojji" end,
     disabled = function() return not stackOn() end,
-    desc = "Exact phrase in your selected FojjiCore recorded voice pack. Live TTS is not supported.",
+    desc = L["Type a phrase from your FojjiCore voice pack. Only recorded phrases can play."],
   }
   -- Reuse the native unit-glow settings, never the Lua On Show glow action.
   local settings = data.blizzardAuraDisplay

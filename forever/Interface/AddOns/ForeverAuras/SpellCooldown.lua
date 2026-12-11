@@ -19,7 +19,7 @@ local ReadSpellCooldownInfo
 
 -- isOnGCD is authoritative only while handling SPELL_UPDATE_COOLDOWN.
 function Private.UpdateSpellCooldownGCD(spellID)
-  local info = ReadSpellCooldownInfo(spellID)
+  local info = ReadSpellCooldownInfo(spellID, "cooldown info query (GCD flags)")
   local wasOnGCD = gcdStates[spellID] == true
   gcdStates[spellID] = nil
   -- Only cache an explicit public flag; an unavailable/secret value is unknown.
@@ -38,11 +38,20 @@ function Private.GetSpellCooldownGCDFlag(spellID)
 end
 
 -- Prefer the fresh filtered timer; the event-scoped flag may be stale.
-function Private.IsSpellCooldownGCD(spellID)
-  local duration = C_Spell.GetSpellCooldownDuration(spellID, true)
+function Private.IsSpellCooldownGCD(spellID, freshGeneration)
+  -- The built-in spell trigger may have read both answers in this invocation.
+  -- Discard its generation if another cooldown event or frame intervened.
+  local duration, info
+  if freshGeneration and freshGeneration == cacheGeneration and cooldownCacheFrame == GetTime() then
+    local base = baseCache[spellID]
+    if base and base.generation == freshGeneration then
+      duration, info = base.cooldown, base.info
+    end
+  end
+  duration = duration or C_Spell.GetSpellCooldownDuration(spellID, true)
   if duration then
     local zero = duration:IsZero()
-    if not issecretvalue(zero) then return zero end
+    if not issecretvalue(zero) then return zero, info end
     return nil
   end
   return gcdStates[spellID]
@@ -97,14 +106,24 @@ end
 -- restriction event since - each of those invalidates the cache, so a second
 -- event in the same frame reads afresh). The answer is stored as given, nil
 -- included; nothing in it is compared here. No update is delayed by this.
-function ReadSpellCooldownInfo(spellID)
+function ReadSpellCooldownInfo(spellID, counter)
   BeginCacheFrame()
   local base = baseCache[spellID]
   if not base then base = {}; baseCache[spellID] = base end
   local info = C_Spell.GetSpellCooldown(spellID)
   base.rawInfo, base.rawGeneration = info, cacheGeneration
-  Private.HitchCount("cooldown info query (GCD flags)")
+  Private.HitchCount(counter)
   return info
+end
+
+-- The immediate numeric check for the named spell can use this callback's raw answer.
+-- Full sweeps and independent public callers read the game again.
+function Private.NamedEventCooldownInfo(spellID)
+  local base = baseCache[spellID]
+  if cooldownCacheFrame == GetTime() and base and base.rawGeneration == cacheGeneration then
+    local info = base.rawInfo
+    if info and not hasanysecretvalues(info.startTime, info.duration, info.isEnabled, info.modRate) then return info end
+  end
 end
 
 -- Called when a cooldown event arrives: a cast finishing and the cooldown it
@@ -118,30 +137,44 @@ local cooldownCacheFields = {"cooldown", "wandLockout", "lockoutGate", "conditio
   "wandAppearanceDuration", "duration"}
 local ReadSpellBase, FillSpellCooldownData
 
--- Returns the data table for the spell and variant; it belongs to this cache
--- and is refilled on a later frame, so callers that keep it pass `into`.
-function Private.GetSpellCooldownData(spellID, track, showGCD, showLossOfControl, into)
+-- A test override or the current variant. The next cache refresh may refill either table.
+local function ReadSpellCooldownVariant(spellID, track, showGCD, showLossOfControl, realOnly, wantFreshGCD)
+  local test = Private.testSpellCooldown
+  if test and test.id == spellID and track ~= "charges" and not realOnly then
+    return test.data, nil, true
+  end
   BeginCacheFrame()
   local variant = (track == "charges" and 1 or track == "cooldown" and 2 or 0) + (showGCD and 4 or 0) + (showLossOfControl and 8 or 0)
   local bySpell = cooldownCache[spellID]
   if not bySpell then bySpell = {}; cooldownCache[spellID] = bySpell end
   local entry = bySpell[variant]
   if not entry then entry = {generation = 0, data = {}, present = false}; bySpell[variant] = entry end
+  local freshGeneration
   if entry.generation ~= cacheGeneration then
     entry.generation = cacheGeneration
-    local base = ReadSpellBase(spellID)
+    local base
+    base, freshGeneration = ReadSpellBase(spellID, wantFreshGCD)
     entry.present = base ~= nil and FillSpellCooldownData(entry.data, base, spellID, track, showGCD, showLossOfControl)
   else
     Private.HitchCount("cooldown data reused")   -- (dev.104) a second request this frame, no client query
   end
   if not entry.present then return end
-  local cached = entry.data
-  if into then
-    wipe(into)
-    for _, key in ipairs(cooldownCacheFields) do into[key] = cached[key] end
-    return into
+  return entry.data, freshGeneration
+end
+
+-- Pass an output table to retain a copy across later cache refreshes.
+function Private.GetSpellCooldownData(spellID, track, showGCD, showLossOfControl, into, realOnly, wantFreshGCD)
+  local data, generation, isTest = ReadSpellCooldownVariant(spellID, track, showGCD, showLossOfControl, realOnly, wantFreshGCD)
+  if not data then return end
+  if not into then return data end
+  wipe(into)
+  if isTest then
+    for key, value in pairs(data) do into[key] = value end
+  else
+    for _, key in ipairs(cooldownCacheFields) do into[key] = data[key] end
   end
-  return cached
+  if generation then return into, generation end
+  return into
 end
 
 -- ForeverAuras (dev.104, Astra's combat polish candidate): borrow only this
@@ -159,19 +192,21 @@ end
 -- The client's answers for a spell, read once per frame and shared by every
 -- variant: the cooldown info and charges tables, the filtered (GCD-free) and
 -- unfiltered duration objects, the charge duration and the cast count.
-function ReadSpellBase(spellID)
+function ReadSpellBase(spellID, wantFreshGCD)
   local base = baseCache[spellID]
   if base and base.generation == cacheGeneration then return base.valid and base or nil end
   if not base then base = {}; baseCache[spellID] = base end
   base.generation = cacheGeneration
   local info
-  if base.rawGeneration == cacheGeneration then
-    -- (1.3.6-cd.1) the GCD sweep read this spell in this generation: its answer is reused
+  local rawAvailable = base.rawGeneration == cacheGeneration
+  if rawAvailable then
+    -- The GCD sweep or the displayed wand comparison already read the raw clock.
     info = base.rawInfo
-    Private.HitchCount("cooldown info shared (GCD flags)")
+    Private.HitchCount("cooldown raw info shared")
     Private.HitchCount("cooldown base query", 1)
   else
     info = C_Spell.GetSpellCooldown(spellID)
+    if spellID == 5019 then base.rawInfo, base.rawGeneration = info, cacheGeneration end
     Private.HitchCount("cooldown base query", 2)
   end
   local charges = C_Spell.GetSpellCharges(spellID)
@@ -187,14 +222,35 @@ function ReadSpellBase(spellID)
   base.chargeDuration = charges and C_Spell.GetSpellChargeDuration(spellID) or nil
   base.count = C_Spell.GetSpellCastCount(spellID)
   local zero
-  if base.cooldown then
+  -- Only an enabled, active spell uses the filtered timer to distinguish its
+  -- own cooldown from the GCD. Keep the timer itself for every display.
+  if base.cooldown and info and info.isEnabled and info.isActive then
     local result = base.cooldown:IsZero()
     if not issecretvalue(result) then zero = result end
   end
   base.zero = zero
   Private.HitchCount("cooldown spell read")
   Private.HitchCount("cooldown base query", charges and 3 or 2)
+  -- An earlier GCD sweep may predate the first swipe, even in this frame.
+  if wantFreshGCD and not rawAvailable and info and base.cooldown then
+    return base, cacheGeneration
+  end
   return base
+end
+
+-- The wand comparison only uses Shoot's start and duration. Keep the same
+-- snapshot as other displayed cooldowns without fetching its charges, count
+-- and filtered duration. A configured Shoot icon still requests those itself.
+local function ReadShootCooldownInfo()
+  local base = baseCache[5019]
+  local info
+  if base and base.rawGeneration == cacheGeneration then
+    info = base.rawInfo
+  else
+    info = ReadSpellCooldownInfo(5019, "cooldown wand comparison query")
+  end
+  if not info then knownOnCooldown[5019] = nil end
+  return info
 end
 
 -- Fills `result` for one variant from the spell's base reads. Returns true
@@ -218,13 +274,12 @@ function FillSpellCooldownData(result, base, spellID, track, showGCD, showLossOf
   -- the desaturation; it takes no part in the ready/on-cooldown answer.
   -- Unresolved, and stated: when the client hides cooldown numbers (in combat, for many spells) the
   -- answer is the live one, and an icon shown only on cooldown can still follow the wand.
-  local heldDuration, held = Private.GetWandCooldownDuration(spellID, cooldown)
+  local heldDuration, held, holding = Private.GetWandCooldownDuration(spellID, cooldown)
   local wandLockout = false
-  if info and info.isEnabled and spellID ~= 5019 and Private.IsWandHeldSpell and Private.IsWandHeldSpell(spellID) then
+  if info and info.isEnabled and holding then
     local start, length = info.startTime, info.duration
     if not issecretvalue(start) and not issecretvalue(length) and type(start) == "number" and type(length) == "number" and length > 0 then
-      local shootBase = ReadSpellBase(5019)
-      local shoot = shootBase and shootBase.info
+      local shoot = ReadShootCooldownInfo()
       if shoot and not issecretvalue(shoot.startTime) and not issecretvalue(shoot.duration)
          and shoot.startTime == start and shoot.duration == length then
         wandLockout = true
@@ -280,7 +335,7 @@ function FillSpellCooldownData(result, base, spellID, track, showGCD, showLossOf
   result.lockoutGate = nil
   if cooldown and info and info.isEnabled and info.isActive and onCooldown ~= false and not wandLockout
      and (issecretvalue(info.startTime) or issecretvalue(info.duration))
-     and spellID ~= 5019 and Private.IsWandHeldSpell and Private.IsWandHeldSpell(spellID) then
+     and holding then
     result.lockoutGate = cooldown
   end
   local useCharges = track == "charges"
@@ -327,12 +382,22 @@ function FillSpellCooldownData(result, base, spellID, track, showGCD, showLossOf
 end
 
 Private.ExecEnv.GetSpellCooldownData = Private.GetSpellCooldownData
-Private.ExecEnv.spellCooldownTriggerScratch = {}
+-- Copy values onto the evaluating trigger's Lua stack. A nested trigger or an
+-- invalidation may refill the cached table before the outer trigger finishes.
+function Private.ExecEnv.GetSpellCooldownTriggerValues(spellID, track, showGCD, showLossOfControl)
+  local data, generation, isTest = ReadSpellCooldownVariant(spellID, track, showGCD, showLossOfControl, nil, showGCD)
+  if not data then return end
+  return true, generation, isTest and data.testCooldown, data.duration, data.ready, data.onCooldown,
+    data.charges, data.maxCharges, data.count, data.paused, data.gcdOnly, data.conditionDuration,
+    data.conditionOnCooldown, data.wandAppearanceDuration, data.lockoutGate, data.textDuration
+end
+-- Identify the built-in caller without passing its mutable state to public hooks.
+Private.ExecEnv.spellCooldownReadMarker = function() end
 
 local customStateScratch = {}
 function WeakAuras.SetSpellCooldownState(state, spellID, showGCD, showGCDText)
   local cooldown = Private.GetSpellCooldownData(spellID, nil, showGCD, nil, customStateScratch)
-  local hideGCDText = not showGCDText
+  local hideGCDText = not showGCDText and not (cooldown and cooldown.testCooldown)
   state.changed = true
   state.progressType = "durationObject"
   state.expirationTime, state.duration, state.modRate = nil, nil, nil

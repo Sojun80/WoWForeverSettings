@@ -12,6 +12,8 @@ local QuestieOptionsUtils = QuestieLoader:ImportModule("QuestieOptionsUtils")
 local QuestieOptionsWindow = QuestieLoader:ImportModule("QuestieOptionsWindow")
 ---@type QuestieJourney
 local QuestieJourney = QuestieLoader:ImportModule("QuestieJourney")
+---@type JourneyWindow
+local JourneyWindow = QuestieLoader:ImportModule("JourneyWindow")
 ---@type ThreadLib
 local ThreadLib = QuestieLoader:ImportModule("ThreadLib")
 ---@type l10n
@@ -54,7 +56,10 @@ local coYield = coroutine.yield
 --   "dropdown"      Lets you pick a single value from a preset list.
 --   "fontDropdown"  Nearly identical to a dropdown, except it assumes the values are fonts, and renders each entry with that font.
 --   "divider"       Simple horizontal divider. Title optional.
---   "container"     Container to group and nest other controls together.
+--   "container"     Container to group and nest other controls together. Fills its row, unless it gives a width;
+--                   two containers of half width share a row. Containers sharing a row end together, keep their
+--                   controls off their border, and line up when both or neither have a title. A row with containers
+--                   is meant for containers only.
 --   "text"          Simple text label.
 --   "button"        A button. The 'btnLabel' field is what appears on the button; 'title' is only used for the tooltip.
 --   "soundButton"   A button, but instead of using a label field, it's square and shows a play symbol.
@@ -75,11 +80,11 @@ local RenderMode = {
     POPUP = 2,
 }
 
+local POPUP_WIDTH = 675
 local CANVAS_WIDTH = 625
 
--- How long canvas builds can run per frame, together. Keeps a slow client far from the script time limit, which
--- is much stricter in Hardcore, however long a single control takes to create and however many tabs are building.
-local BUILD_BUDGET_SECONDS = 0.004
+-- However long a single control takes to create and however many tabs are building
+local buildBudget = ThreadLib.CreateFrameBudget(0.004)
 
 ---@class QuestieOptionsTab
 ---@field key string
@@ -107,80 +112,46 @@ local _BuildCanvas
 -- Canvases
 -------------------------
 
----@param controls QuestieOptionsControl[]
-local function _RefreshControls(controls)
-    for _, control in ipairs(controls) do
+---@param canvas Frame
+local function _RefreshCanvas(canvas)
+    for _, control in ipairs(canvas.controls) do
         QuestieOptionsControls.Refresh(control)
     end
 end
 
+---Throws away what a failed build created, so the tab is built from scratch the next time it is shown.
+---Not right away, because an error that isn't a passing one would then repeat every frame.
 ---@param canvas Frame
-local function _RefreshCanvas(canvas)
-    _RefreshControls(canvas.controls)
-    if canvas.pendingControls and canvas.pendingControls ~= canvas.controls then
-        _RefreshControls(canvas.pendingControls)
-    end
-end
-
----Throws away what a failed or superseded build created, so the tab is built from scratch the next time it is shown.
----The finished content is kept while a replacement is being built, so a search update cannot blank the active tab.
----@param canvas Frame
----@param keepContent boolean? Keep the currently displayed content while discarding a replacement.
-local function _DiscardFailedBuild(canvas, keepContent)
-    if canvas.buildTimer then
-        canvas.buildTimer:Cancel()
-        canvas.buildTimer = nil
-    end
-    canvas.buildGeneration = (canvas.buildGeneration or 0) + 1
-
-    if canvas.pendingContent then
-        canvas.pendingContent:Hide()
-        canvas.pendingContent:SetParent(nil)
-        canvas.pendingContent = nil
-    end
-    canvas.pendingControls = nil
-
-    if not keepContent and canvas.content then
+local function _DiscardFailedBuild(canvas)
+    if canvas.content then
         canvas.content:Hide()
         canvas.content:SetParent(nil)
         canvas.content = nil
     end
-    if not keepContent then
-        canvas.controls = {}
-        canvas.UpdateScrollLayout = nil
-    end
+    canvas.controls = {}
+    canvas.UpdateLayout = nil
+    canvas.UpdateShownControls = nil
     canvas.isBuildStarted = false
 end
 
----A canvas is built the first time it is shown. After that, each time it is shown it catches up on
----settings that changed while it was hidden, because RefreshStates skips hidden canvases.
+---A canvas is built the first time it is shown. After that, each time it is shown it catches up on settings and
+---searches that changed while it was hidden, because RefreshStates and SetSearchText skip hidden canvases.
 ---@param canvas Frame
 local function _OnCanvasShown(canvas)
     if not canvas.isBuildStarted then
         canvas.isBuildStarted = true
-        canvas.buildGeneration = (canvas.buildGeneration or 0) + 1
-        local buildGeneration = canvas.buildGeneration
-        local buildTimer
-        local function IsCurrentBuild()
-            return canvas.buildGeneration == buildGeneration and canvas.buildTimer == buildTimer
-        end
-        buildTimer = ThreadLib.Thread(
-            function() _BuildCanvas(canvas, buildGeneration) end, 0, "Error while building a Questie settings tab:", nil,
-            function()
-                if IsCurrentBuild() then
-                    _DiscardFailedBuild(canvas, canvas.content ~= nil)
-                end
-            end, "QuestieOptionsEngine.BuildCanvas"
+        ThreadLib.Thread(
+            function() _BuildCanvas(canvas) end, 0, "Error while building a Questie settings tab:", nil,
+            function() _DiscardFailedBuild(canvas) end, "QuestieOptionsEngine.BuildCanvas"
         )
-        canvas.buildTimer = buildTimer
         return
     end
 
     _RefreshCanvas(canvas)
 
     -- While the build is still running this is not set yet, and the build lays itself out when it finishes
-    if canvas.UpdateScrollLayout then
-        canvas.UpdateScrollLayout()
+    if canvas.UpdateLayout then
+        canvas.UpdateLayout()
     end
 end
 
@@ -215,9 +186,7 @@ local function _CreateCanvasHeader(canvas, content, leftInset)
     headerWrapper:SetAllPoints(canvas)
     headerWrapper:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, -4)
 
-    local subtitle = content:CreateFontString(nil, "OVERLAY", "Game13Font")
-    subtitle:SetPoint("TOPLEFT", canvas, "TOPLEFT", 8 + leftInset, -10)
-    subtitle:SetTextColor(0.9, 0.9, 0.9, 1.0)
+    local subtitle = QuestieOptionsWindow.CreatePageTitle(content, canvas, leftInset)
     subtitle:SetText(l10n(tabData.subtitle or tabData.title))
 
     headerWrapper:SetPoint("BOTTOM", subtitle, "BOTTOM", 0, 0)
@@ -259,91 +228,27 @@ local function _CreateScrollFrames(parent, name, header, mode)
     return scrollBox, scrollChild
 end
 
-local budgetFrameTime, budgetStartedAt
-
----Starts the budget of this frame, unless another build already did earlier in the frame.
-local function _StartFrameBudget()
-    -- GetTime only changes between frames, which tells this apart from other builds earlier in the same frame
-    local frameTime = GetTime()
-    if frameTime ~= budgetFrameTime then
-        budgetFrameTime = frameTime
-        budgetStartedAt = GetTimePreciseSec()
-    end
-end
-
----Continues in a later frame once this frame's budget is spent. A resumed build starts the budget before it does
----anything, so its first control counts as well, and it waits for another frame if other builds already spent it.
----@async
-local function _YieldIfFrameBudgetSpent()
-    _StartFrameBudget()
-    while GetTimePreciseSec() - budgetStartedAt >= BUILD_BUDGET_SECONDS do
-        coYield()
-        _StartFrameBudget()
-    end
-end
-
----Continues in a later frame that no other build has used yet, and keeps the other builds out of the rest of it.
----@async
-local function _YieldForFrameOfItsOwn()
-    repeat
-        coYield()
-    until GetTime() ~= budgetFrameTime
-    budgetFrameTime = GetTime()
-    budgetStartedAt = GetTimePreciseSec() - BUILD_BUDGET_SECONDS
-end
-
 ---Creates everything on a canvas, pausing whenever the frame's budget is used up.
 ---Each control shows the current setting from the moment it exists, so settings changing mid-build are no problem.
+---Neither is a search, because the controls are only placed at the end.
 ---@async
 ---@param canvas Frame
----@param buildGeneration number
-_BuildCanvas = function(canvas, buildGeneration)
+_BuildCanvas = function(canvas)
     local isPopup = canvas.mode == RenderMode.POPUP
-    local searchText = isPopup and QuestieOptionsEngine.searchText or nil
-    local tabTitleMatches = isPopup and QuestieOptionsLayout.MatchesSearch({
-        title = canvas.tab.data.title,
-        description = canvas.tab.data.subtitle,
-    }, searchText)
 
-    local controls = {}
-    if not canvas.content then
-        -- During the first build there is no committed content to refresh yet, so expose the
-        -- controls as they are created. Replacement builds keep the old controls until commit.
-        canvas.controls = controls
-    end
-    canvas.pendingControls = controls
     local function AddControl(control)
-        table.insert(controls, control)
-        _YieldIfFrameBudgetSpent()
+        table.insert(canvas.controls, control)
+        buildBudget.YieldIfSpent()
     end
 
-    _YieldIfFrameBudgetSpent()
+    buildBudget.YieldIfSpent()
 
-    -- Everything the build creates goes on here, so a failed or superseded build can be thrown away.
-    -- Keep the previously committed content visible until this replacement is complete.
+    -- Everything the build creates goes on here, so a failed build can be thrown away
     local content = CreateFrame("Frame", nil, canvas)
     content:SetAllPoints(canvas)
-    content:Hide()
-    canvas.pendingContent = content
+    canvas.content = content
 
-    local headerWrapper = _CreateCanvasHeader(canvas, content, isPopup and 44 or 0)
-    local searchAnchor
-
-    if isPopup then
-        local journeyButton = QuestieOptionsControls.Create(content, {
-            title = "My Journey",
-            type = "button",
-            align = "RIGHT",
-            func = function()
-                QuestieOptionsEngine:ToggleConfigWindow()
-                QuestieJourney:ToggleJourneyWindow()
-            end,
-            btnLabel = l10n("My Journey"),
-        }, 240, 1)
-        journeyButton:SetPoint("TOPRIGHT", canvas, "TOPRIGHT", -36, 7)
-        searchAnchor = journeyButton.widget
-        AddControl(journeyButton)
-    end
+    local headerWrapper = _CreateCanvasHeader(canvas, content, isPopup and QuestieOptionsWindow.HEADER_INSET or 8)
 
     local scrollBox, scrollChild = _CreateScrollFrames(content, canvas:GetName() .. "_Scroll", headerWrapper, canvas.mode)
 
@@ -358,62 +263,68 @@ _BuildCanvas = function(canvas, buildGeneration)
     QuestieOptionsUtils.DisableSnapping(divider)
 
     local contentWidth = CANVAS_WIDTH - QuestieOptionsControls.ROOT_INDENT * 2
-    local contentHeight, visibleCount = QuestieOptionsLayout.Build(
-        scrollChild, canvas.tab.data.items, contentWidth, 1, AddControl, searchText, tabTitleMatches
-    )
-    scrollChild:SetHeight(contentHeight + 20)
+    local area = QuestieOptionsLayout.Build(scrollChild, canvas.tab.data.items, contentWidth, 1, AddControl)
 
     local noResults
-    if isPopup and searchText ~= "" and visibleCount == 0 then
+    if isPopup then
         noResults = scrollChild:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         noResults:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", 10, 0)
         noResults:SetText(l10n("No matching options"))
+        noResults:Hide()
+        canvas.noResults = noResults
     end
 
     -- Laying out a finished tab is a lot of work at once, so it gets a frame of its own
-    _YieldForFrameOfItsOwn()
+    buildBudget.YieldForFrameOfItsOwn()
 
-    if canvas.buildGeneration ~= buildGeneration then
-        content:Hide()
-        if canvas.pendingContent == content then
-            canvas.pendingContent = nil
+    local placedSearchText, placedShownState
+
+    ---Places the controls matching the current search and shown now, unless they already are.
+    ---@return boolean isSearchChanged
+    local function PlaceControls()
+        -- Only Questie's own window can be searched
+        local searchText = isPopup and QuestieOptionsEngine.searchText or ""
+        local shownState = QuestieOptionsLayout.GetShownState(area)
+        if searchText == placedSearchText and shownState == placedShownState then
+            return false
         end
-        if canvas.pendingControls == controls then
-            canvas.pendingControls = nil
+        local isSearchChanged = searchText ~= placedSearchText
+        placedSearchText = searchText
+        placedShownState = shownState
+
+        local tabTitleMatches = QuestieOptionsLayout.MatchesSearch({
+            title = canvas.tab.data.title,
+            description = canvas.tab.data.subtitle,
+        }, searchText)
+        local contentHeight, visibleCount = QuestieOptionsLayout.Place(area, searchText, tabTitleMatches)
+        scrollChild:SetHeight(contentHeight + 20)
+        if noResults then
+            noResults:SetShown(searchText ~= "" and visibleCount == 0)
         end
-        return
+        return isSearchChanged
     end
 
-    if canvas.content then
-        canvas.content:Hide()
-        canvas.content:SetParent(nil)
-    end
-    canvas.content = content
-    canvas.pendingContent = nil
-    canvas.pendingControls = nil
-    canvas.controls = controls
-    canvas.noResults = noResults
-
+    -- Showing the scroll child makes Blizzard lay it out, which needs every control to have its position
+    PlaceControls()
     scrollBox:Show()
 
-    -- Updates the scroll child's resizable layout height, and then the scroll box to match
-    canvas.UpdateScrollLayout = function()
+    -- Updates the scroll child's resizable layout height, and then the scroll box to match. Hidden controls don't count
+    -- towards that height. Checked in Blizzard's source for every supported client (see AGENTS.md).
+    canvas.UpdateLayout = function()
+        local isSearchChanged = PlaceControls()
         scrollChild:Layout()
         scrollBox:FullUpdate(true)
+        if isSearchChanged then
+            scrollBox:ScrollToBegin()
+        end
     end
-    canvas.UpdateScrollLayout()
-    content:Show()
-    if searchAnchor and canvas:IsShown() then
-        local window = canvas:GetParent():GetParent()
-        if not window.searchAnchor then
-            -- The Journey button belongs to the canvas and is replaced on every search. Copy
-            -- its geometry to a window-owned anchor so the search box never follows a transient
-            -- or hidden button during a rebuild.
-            local stableAnchor = CreateFrame("Frame", nil, window)
-            stableAnchor:SetSize(searchAnchor:GetSize())
-            stableAnchor:SetPoint("TOPRIGHT", canvas, "TOPRIGHT", -36, 7)
-            window.searchAnchor = stableAnchor
-            QuestieOptionsWindow.AnchorSearchTo(window, window.searchAnchor)
+    canvas.UpdateLayout()
+
+    -- A setting can show or hide other controls. Placing them again is only needed then, and not on every refresh,
+    -- which runs for each step of a dragged slider.
+    canvas.UpdateShownControls = function()
+        if QuestieOptionsLayout.GetShownState(area) ~= placedShownState then
+            canvas.UpdateLayout()
         end
     end
 end
@@ -433,7 +344,14 @@ end
 
 ---@return Frame window
 local function _CreatePopup()
-    local window = QuestieOptionsWindow.Create(function(searchText)
+    local window = QuestieOptionsWindow.Create({
+        name = "QuestieStandaloneSettings",
+        title = "Questie",
+        strata = "HIGH",
+        width = POPUP_WIDTH,
+        height = math.floor(GetScreenHeight() * 0.7),
+    })
+    QuestieOptionsWindow.AddSearchBox(window, function(searchText)
         QuestieOptionsEngine:SetSearchText(searchText)
     end)
     -- Reset the search and selected tab for every close path, including Escape and the close button.
@@ -449,6 +367,15 @@ local function _CreatePopup()
         sideTabs[tab.key] = QuestieOptionsWindow.CreateSideTab(window, tab.key, tab.data, previousSideTab, _SelectPopupTab)
         previousSideTab = sideTabs[tab.key]
     end
+
+    QuestieOptionsWindow.CreateLinkTab(window, "journey", {
+        title = "My Journey", icon = JourneyWindow.ICON, iconCrop = JourneyWindow.ICON_CROP,
+    }, function()
+        -- Stays open when the Journey doesn't, like in combat
+        if QuestieJourney.OpenTab() then
+            QuestieOptionsEngine:HideFrame()
+        end
+    end)
 
     _SelectPopupTab(visibleTabs[1].key)
 
@@ -489,7 +416,7 @@ function QuestieOptionsEngine:Initialize()
         if mainCategory then
             category = Settings.RegisterCanvasLayoutSubcategory(mainCategory, canvas, l10n(tab.data.title))
         else
-            category = Settings.RegisterCanvasLayoutCategory(canvas, l10n("Questie"))
+            category = Settings.RegisterCanvasLayoutCategory(canvas, "Questie")
             mainCategory = category
         end
         Settings.RegisterAddOnCategory(category)
@@ -506,6 +433,10 @@ function QuestieOptionsEngine:RefreshStates()
     for _, canvas in ipairs(canvases) do
         if canvas:IsVisible() then
             _RefreshCanvas(canvas)
+            -- While the build is still running this is not set yet, and the build places what is shown when it finishes
+            if canvas.UpdateShownControls then
+                canvas.UpdateShownControls()
+            end
         end
     end
 end
@@ -529,19 +460,7 @@ local function _UpdatePopupTabVisibility()
     end
 end
 
-local function _RebuildPopupCanvases()
-    for _, canvas in pairs(popupCanvases) do
-        local wasShown = canvas:IsShown()
-        _DiscardFailedBuild(canvas, wasShown)
-        if wasShown then
-            -- Start the replacement directly. The old content remains visible until the new
-            -- content is committed, so restarting a search build must not hide the canvas.
-            _OnCanvasShown(canvas)
-        end
-    end
-end
-
----Changes the popup's option search and rebuilds every matching tab with matching items.
+---Changes the popup's option search, and shows only the matching tabs and options.
 ---@param searchText string
 function QuestieOptionsEngine:SetSearchText(searchText)
     searchText = strtrim(searchText or "")
@@ -570,7 +489,13 @@ function QuestieOptionsEngine:SetSearchText(searchText)
     end
 
     _UpdatePopupTabVisibility()
-    _RebuildPopupCanvases()
+
+    -- Hidden tabs catch up when they are next shown, also while the whole window is hidden
+    for _, canvas in pairs(popupCanvases) do
+        if canvas:IsVisible() and canvas.UpdateLayout then
+            canvas.UpdateLayout()
+        end
+    end
 end
 
 local isRefreshQueued = false

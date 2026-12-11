@@ -1,21 +1,27 @@
-# QuestieDB 1.1.6
+# QuestieDB 1.1.12
+
+### New features
+
+- Addons ask QuestieDB for a contract by name with GetLibQuestieDB; the LibQuestieDB global is going away ([Logonz](https://github.com/Questie/QuestieDB/commit/0de66dd60a46a159ea2a879779c521e692defb15))
 
 ### Quest fixes
 
-- Fix tooltips for A Moon-Kissed Blade ([Cabro](https://github.com/Questie/QuestieDB/commit/b1ea7bf239a2ed71e28397bfc86225ea46faeee8))
-- Glue quests in chain for Breaking the Keystone ([Cabro](https://github.com/Questie/QuestieDB/commit/afddbf2e71866158b6798375463b643ad0fbf503))
-- [Forever] Add starter for "Tattered Journal" ([BreakBB](https://github.com/Questie/QuestieDB/commit/0fca8318009043dfc79429a2d46ac30ae80d74cc))
-- [Forever] Update quest XP data ([BreakBB](https://github.com/Questie/QuestieDB/commit/4d170ef7f914c345776781a5b94f5e083a1af0ed))
+- [Forever] Add objective location for "Helping Hands" ([BreakBB](https://github.com/Questie/QuestieDB/commit/d65410be9b67fbd3f07f0038d27ad86f2ce69827))
+- [Forever] Add objective location for "Rescue Roundup" ([BreakBB](https://github.com/Questie/QuestieDB/commit/f6192072275b54a910ce0d50873fd17e0356e0aa))
+- [Forever] Add objective locations for "Abominable Magics" ([BreakBB](https://github.com/Questie/QuestieDB/commit/2857c24ddfd52971841598812c8a5741c6fa2706))
+- [Forever] Add objective locations for "From Seed to Sprout" ([BreakBB](https://github.com/Questie/QuestieDB/commit/43f2f575427cc34384ecab64ad77da79ca58a9fe))
+- [Forever] Add objective locations for "In Memoriam" ([BreakBB](https://github.com/Questie/QuestieDB/commit/5e069c1a3fce8be0cb9bda886a9f5f9f7cedf332))
+- [Forever] Update The Battle of/for Alterac quests ([Cabro](https://github.com/Questie/QuestieDB/commit/2195a06f166570e59081c423a2812488d34b97ee))
+- [Forever] Update quest XP data ([BreakBB](https://github.com/Questie/QuestieDB/commit/d06dba59035cb0316b963c634f1e72a6b76068ea))
 
 ### Database fixes
 
-- [Forever] Adjust drop rate for Thunder Lizard Blood and Super Reaper 6000 Blueprints ([Cabro](https://github.com/Questie/QuestieDB/commit/268f30b6a3307b522cf749dca3c8190703fbaaf3))
-- [Forever] Adjust faction for Arille Azuregaze, Alfred Copperworth, Paige and Angelique Butler ([Cabro](https://github.com/Questie/QuestieDB/commit/74109eb7f00e0b3697c2ac6692c9236744c14ffb))
-- [Forever] Update quests, NPCs, objects and items data ([BreakBB](https://github.com/Questie/QuestieDB/commit/b9aa3789371920aa64f282f0cf3fc3c6f955c354))
+- [Forever] Craftsman's Writ quests are no longer daily ([Cabro](https://github.com/Questie/QuestieDB/commit/4486af0c456b77c257eb665b1f8ede2f881dd984))
+- [Forever] Fix spawn location of "Lost Horse" ([BreakBB](https://github.com/Questie/QuestieDB/commit/82b17de33ba4d9642d4607e034b36851205becea))
+- [Forever] Update quests, NPCs, objects and items data ([BreakBB](https://github.com/Questie/QuestieDB/commit/12b511ba361425d600d040964b112a1a4be67ff6))
 
 ### Localization fixes
 
-- [Forever] Update NPC subnames ([BreakBB](https://github.com/Questie/QuestieDB/commit/a69fedc4de47fc05a9cd00d07bb2062b6c18eeca))
-- [Forever] Update all translations ([BreakBB](https://github.com/Questie/QuestieDB/commit/3fb2fdaa18262617cb811f108548d868106f4f2f))
+- [Forever] Update all translations ([BreakBB](https://github.com/Questie/QuestieDB/commit/e1fa5a7e1fe1595decf3a1b202c26cebe49aeafd))
 
-[All changes since v1.1.5](https://github.com/Questie/QuestieDB/compare/v1.1.5..4377c981ac368d1593ec92788218e0a689a6a02b)
+[All changes since v1.1.11](https://github.com/Questie/QuestieDB/compare/v1.1.11..5f7377e1cf3d971e70dbcd754d791879d55d57d6)

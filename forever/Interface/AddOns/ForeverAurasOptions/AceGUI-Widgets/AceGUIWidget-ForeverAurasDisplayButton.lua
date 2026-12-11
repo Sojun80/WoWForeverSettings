@@ -10,7 +10,7 @@ local tinsert, tremove = table.insert, table.remove
 local select, pairs, type, unpack = select, pairs, type, unpack
 local error = error
 
-local Type, Version = "WeakAurasDisplayButton", 62
+local Type, Version = "WeakAurasDisplayButton", 65
 local AceGUI = LibStub and LibStub("AceGUI-3.0", true)
 if not AceGUI or (AceGUI:GetWidgetVersion(Type) or 0) >= Version then return end
 local LibDD = LibStub:GetLibrary("LibUIDropDownMenu-4.0")
@@ -25,6 +25,9 @@ end
 
 local ignoreForCopyingDisplay = {
   triggers = true,
+  alwaysClone = true,
+  alwaysMax = true,
+  flowOne = true,
   conditions = true,
   load = true,
   actions = true,
@@ -108,7 +111,7 @@ local function FitDisplayToNativeAura(destination)
       removed = removed + 1
     else
       if element.type == "subtext" and element.text_visible ~= false and element.secretAuraDetached ~= true then
-        local kind = Display.TextKind(element.text_text)
+        local kind = Display.TextKind(element.text_text, destination)
         if not kind or (kind ~= "literal" and used[kind]) then
           element.text_visible = false
           hidden = hidden + 1
@@ -178,8 +181,14 @@ local function copyAuraPart(source, destination, part)
       if from and to then to.sortMethod, to.sortReverse = from.sortMethod, from.sortReverse end
     end
   end
+  if all or (part == "display" and sourceKind == "aura" and destinationKind == "aura") then
+    destination.alwaysMax = source.alwaysMax
+  end
   if (part == "trigger" or all) and not IsRegionAGroup(source) then
     destination.triggers = CopyTable(source.triggers);
+    -- The two Trigger-tab checkboxes are saved on the display. An absent value is a choice too.
+    destination.alwaysClone = source.alwaysClone
+    destination.flowOne = source.flowOne
   end
   if (part == "condition" or all) and not IsRegionAGroup(source) then
     destination.conditions = CopyTable(source.conditions);
@@ -579,6 +588,109 @@ local function IsParentRecursive(needle, parent)
   end
 end
 
+-- Build the right-click menu only for the row the player opens.
+local function BuildContextMenu(self)
+  local copyEntries = {};
+  tinsert(copyEntries, clipboard.copyEverythingEntry);
+  tinsert(copyEntries, clipboard.copyGroupEntry);
+  tinsert(copyEntries, clipboard.copyDisplayEntry);
+
+  tinsert(copyEntries, clipboard.copyTriggerEntry);
+  tinsert(copyEntries, clipboard.copyConditionsEntry);
+  tinsert(copyEntries, clipboard.copyLoadEntry);
+  tinsert(copyEntries, clipboard.copyActionsEntry);
+  tinsert(copyEntries, clipboard.copyAnimationsEntry);
+  tinsert(copyEntries, clipboard.copyAuthorOptionsEntry);
+  tinsert(copyEntries, clipboard.copyUserConfigEntry);
+
+  local menu = {
+    {
+      text = L["Rename"],
+      notCheckable = true,
+      func = self.callbacks.OnRenameClick
+    },
+    {
+      text = L["Copy settings..."],
+      notCheckable = true,
+      hasArrow = true,
+      menuList = copyEntries;
+    },
+  };
+
+  tinsert(menu, clipboard.pasteMenuEntry);
+
+  if (not self.data.controlledChildren) then
+    local convertMenu = {};
+    for regionType, regionData in pairs(OptionsPrivate.Private.regionOptions) do
+      if(regionType ~= "group" and regionType ~= "dynamicgroup" and regionType ~= self.data.regionType) then
+        tinsert(convertMenu, {
+          text = regionData.displayName,
+          notCheckable = true,
+          func = function()
+            OptionsPrivate.ConvertDisplay(self.data, regionType);
+            LibDD:CloseDropDownMenus()
+          end
+        });
+      end
+    end
+    tinsert(menu, {
+      text = L["Convert to..."],
+      notCheckable = true,
+      hasArrow = true,
+      menuList = convertMenu
+    });
+  end
+
+  tinsert(menu, {
+    text = L["Duplicate"],
+    notCheckable = true,
+    func = self.callbacks.OnDuplicateClick
+  });
+
+  tinsert(menu, {
+    text = L["Export..."],
+    notCheckable = true,
+    func = function() OptionsPrivate.ExportToString(self.data.id) end
+  });
+  tinsert(menu, {
+    text = L["Export debug table..."],
+    notCheckable = true,
+    func = function() OptionsPrivate.ExportToTable(self.data.id) end
+  });
+
+  tinsert(menu, {
+    text = " ",
+    notClickable = true,
+    notCheckable = true,
+  });
+  if not self.data.controlledChildren then
+    tinsert(menu, {
+      text = L["Delete"],
+      notCheckable = true,
+      func = self.callbacks.OnDeleteClick
+    });
+  end
+
+  if (self.data.controlledChildren) then
+    tinsert(menu, {
+      text = L["Delete children and group"],
+      notCheckable = true,
+      func = self.callbacks.OnDeleteAllClick
+    });
+  end
+  tinsert(menu, {
+    text = " ",
+    notClickable = true,
+    notCheckable = true,
+  });
+  tinsert(menu, {
+    text = L["Close"],
+    notCheckable = true,
+    func = function() LibDD:CloseDropDownMenus() end
+  });
+  return menu
+end
+
 local tabsForWarning = {
   tts_condition = "conditions",
   sound_condition = "conditions",
@@ -644,7 +756,7 @@ local methods = {
             LibDD:EasyMenu(OptionsPrivate.MultipleDisplayTooltipMenu(), WeakAuras_DropDownMenu, self.frame, 0, 0, "MENU");
           else
             UpdateClipboardMenuEntry(self.data);
-            LibDD:EasyMenu(self.menu, WeakAuras_DropDownMenu, self.frame, 0, 0, "MENU");
+            LibDD:EasyMenu(BuildContextMenu(self), WeakAuras_DropDownMenu, self.frame, 0, 0, "MENU");
             if not(OptionsPrivate.IsDisplayPicked(self.data.id)) then
               if self.data.controlledChildren then
                 WeakAuras.PickDisplay(self.data.id, "group")
@@ -906,11 +1018,7 @@ local methods = {
         self:PriorityHide(2)
       else
         for child in OptionsPrivate.Private.TraverseAllChildren(self.data) do
-          -- ForeverAuras: the group's eye shows what a player sees; a child a
-          -- backend loads through a Load Flag joins only while it is loaded.
-          -- Its own eye still shows it on its own.
-          local flagged = child.load and child.load.use_loadFlag and OptionsPrivate.Private.loaded[child.id] ~= true
-          if not flagged then OptionsPrivate.GetDisplayButton(child.id):PriorityShow(2) end
+          OptionsPrivate.GetDisplayButton(child.id):PriorityShow(2)
         end
         self:PriorityShow(2)
       end
@@ -972,107 +1080,7 @@ local methods = {
     end);
     self.frame:SetScript("OnLeave", Hide_Tooltip);
 
-    local copyEntries = {};
-    tinsert(copyEntries, clipboard.copyEverythingEntry);
-    tinsert(copyEntries, clipboard.copyGroupEntry);
-    tinsert(copyEntries, clipboard.copyDisplayEntry);
-
-    tinsert(copyEntries, clipboard.copyTriggerEntry);
-    tinsert(copyEntries, clipboard.copyConditionsEntry);
-    tinsert(copyEntries, clipboard.copyLoadEntry);
-    tinsert(copyEntries, clipboard.copyActionsEntry);
-    tinsert(copyEntries, clipboard.copyAnimationsEntry);
-    tinsert(copyEntries, clipboard.copyAuthorOptionsEntry);
-    tinsert(copyEntries, clipboard.copyUserConfigEntry);
-
     self:SetTitle(self.data.id);
-    self.menu = {
-      {
-        text = L["Rename"],
-        notCheckable = true,
-        func = self.callbacks.OnRenameClick
-      },
-      {
-        text = L["Copy settings..."],
-        notCheckable = true,
-        hasArrow = true,
-        menuList = copyEntries;
-      },
-    };
-
-    tinsert(self.menu, clipboard.pasteMenuEntry);
-
-    if (not self.data.controlledChildren) then
-      local convertMenu = {};
-      for regionType, regionData in pairs(OptionsPrivate.Private.regionOptions) do
-        if(regionType ~= "group" and regionType ~= "dynamicgroup" and regionType ~= self.data.regionType) then
-          tinsert(convertMenu, {
-            text = regionData.displayName,
-            notCheckable = true,
-            func = function()
-              OptionsPrivate.ConvertDisplay(self.data, regionType);
-              LibDD:CloseDropDownMenus()
-            end
-          });
-        end
-      end
-      tinsert(self.menu, {
-        text = L["Convert to..."],
-        notCheckable = true,
-        hasArrow = true,
-        menuList = convertMenu
-      });
-    end
-
-    tinsert(self.menu, {
-      text = L["Duplicate"],
-      notCheckable = true,
-      func = self.callbacks.OnDuplicateClick
-    });
-
-    tinsert(self.menu, {
-      text = L["Export..."],
-      notCheckable = true,
-      func = function() OptionsPrivate.ExportToString(self.data.id) end
-    });
-    tinsert(self.menu, {
-      text = L["Export debug table..."],
-      notCheckable = true,
-      func = function() OptionsPrivate.ExportToTable(self.data.id) end
-    });
-
-    -- })
-
-    tinsert(self.menu, {
-      text = " ",
-      notClickable = true,
-      notCheckable = true,
-    });
-    if not self.data.controlledChildren then
-      tinsert(self.menu, {
-        text = L["Delete"],
-        notCheckable = true,
-        func = self.callbacks.OnDeleteClick
-      });
-    end
-
-    if (self.data.controlledChildren) then
-      tinsert(self.menu, {
-        text = L["Delete children and group"],
-        notCheckable = true,
-        func = self.callbacks.OnDeleteAllClick
-      });
-    end
-    tinsert(self.menu, {
-      text = " ",
-      notClickable = true,
-      notCheckable = true,
-    });
-    tinsert(self.menu, {
-      text = L["Close"],
-      notCheckable = true,
-      func = function() LibDD:CloseDropDownMenus() end
-    });
     if(self.data.controlledChildren) then
       self.expand:Show();
       self.callbacks.UpdateExpandButton();
@@ -1701,11 +1709,7 @@ local methods = {
     if (not WeakAuras.IsOptionsOpen()) then
       return;
     end
-    -- ForeverAuras: a child a backend loads through a Load Flag is only
-    -- previewed while that flag is set (the picked group shows what a
-    -- player sees), unless the child itself is shown with the eye icon.
-    local flagged = self.data.load and self.data.load.use_loadFlag and OptionsPrivate.Private.loaded[self.data.id] ~= true
-    if self.view.visibility >= 1 and not (flagged and self.view.visibility < 2) then
+    if self.view.visibility >= 1 then
       if not OptionsPrivate.Private.IsGroupType(self.data) then
         OptionsPrivate.Private.FakeStatesFor(self.data.id, true)
       end

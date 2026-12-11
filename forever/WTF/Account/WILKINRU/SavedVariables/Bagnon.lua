@@ -1,13 +1,12 @@
 
 Bagnon_Sets = {
 ["latest"] = {
-["id"] = "12.1.12",
-["cooldown"] = 1795972906,
-["who"] = "Fig Jophie",
+["id"] = "12.1.16",
+["cooldown"] = 1797203744,
+["who"] = "Jhz Ht",
 },
 ["global"] = {
 ["inventory"] = {
-["y"] = 137.900146484375,
 ["rules"] = {
 ["sidebar"] = {
 "all",
@@ -16,18 +15,19 @@ Bagnon_Sets = {
 },
 },
 ["point"] = "BOTTOMRIGHT",
-["borderColor"] = {
-},
 ["color"] = {
 },
+["breaks"] = {
+},
+["y"] = 105.2335510253906,
+["x"] = -247.3887649849053,
 ["showBags"] = true,
 ["activeRules"] = {
 },
-["x"] = -336.7222610786553,
+["borderColor"] = {
+},
 },
 ["vault"] = {
-["color"] = {
-},
 ["rules"] = {
 ["sidebar"] = {
 "all",
@@ -38,14 +38,16 @@ Bagnon_Sets = {
 "miscellaneous",
 },
 },
+["borderColor"] = {
+},
+["color"] = {
+},
 ["activeRules"] = {
 },
-["borderColor"] = {
+["breaks"] = {
 },
 },
 ["guild"] = {
-["color"] = {
-},
 ["rules"] = {
 ["sidebar"] = {
 "all",
@@ -56,18 +58,16 @@ Bagnon_Sets = {
 "miscellaneous",
 },
 },
+["borderColor"] = {
+},
+["color"] = {
+},
 ["activeRules"] = {
 },
-["borderColor"] = {
+["breaks"] = {
 },
 },
 ["bank"] = {
-["y"] = -263.8689003735781,
-["x"] = 288.5674743652344,
-["point"] = "TOPLEFT",
-["showBags"] = true,
-["color"] = {
-},
 ["rules"] = {
 ["sidebar"] = {
 "all",
@@ -78,10 +78,18 @@ Bagnon_Sets = {
 "miscellaneous",
 },
 },
-["activeRules"] = {
+["point"] = "TOPLEFT",
+["color"] = {
 },
+["breaks"] = {
+},
+["y"] = -263.8689003735781,
+["x"] = 288.5674743652344,
 ["borderColor"] = {
 },
+["activeRules"] = {
+},
+["showBags"] = true,
 },
 },
 ["customRules"] = {

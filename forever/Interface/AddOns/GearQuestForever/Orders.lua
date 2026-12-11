@@ -318,6 +318,15 @@ end
 
 -- The parchment shows a price only after a full scan, and only when every
 -- material has one. A missing scan leaves the line out.
+function Orders:ShownItemPrice(itemId)
+    -- The parchment shows a price only after a full scan. A missing scan,
+    -- or an item with no stored price, leaves the line out.
+    if not self:FullScanTime() then
+        return nil
+    end
+    return self:UnitPrice(itemId)
+end
+
 function Orders:ShownCraftCost(itemId)
     if not self:FullScanTime() then
         return nil

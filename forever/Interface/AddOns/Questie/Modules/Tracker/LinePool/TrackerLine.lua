@@ -8,6 +8,8 @@ local TrackerLine = QuestieLoader:CreateModule("TrackerLine")
 local QuestieTracker = QuestieLoader:ImportModule("QuestieTracker") -- TODO: Remove this explicit dependency
 ---@type TrackerUtils
 local TrackerUtils = QuestieLoader:ImportModule("TrackerUtils")
+---@type ZoneDB
+local ZoneDB = QuestieLoader:ImportModule("ZoneDB")
 ---@type TrackerShortcuts
 local TrackerShortcuts = QuestieLoader:ImportModule("TrackerShortcuts")
 ---@type TrackerBaseFrame
@@ -46,6 +48,8 @@ local AchievementTracking = QuestieLoader:ImportModule("AchievementTracking")
 local TrackerRecipes = QuestieLoader:ImportModule("TrackerRecipes")
 ---@type QuestieMenuBuilder
 local QuestieMenuBuilder = QuestieLoader:ImportModule("QuestieMenuBuilder")
+---@type TrackerQuestLogButton
+local TrackerQuestLogButton = QuestieLoader:ImportModule("TrackerQuestLogButton")
 
 local LSM30 = LibStub("LibSharedMedia-3.0")
 
@@ -85,7 +89,7 @@ function TrackerLine.New(index, parent, previousLine, OnEnter, OnLeave, OnQuestA
         if type(zoneId) == "string" then
             self.expandZone.zoneId = zoneId
         elseif type(zoneId) == "number" then
-            self.ZoneId = TrackerUtils:GetZoneNameByID(zoneId)
+            self.ZoneId = ZoneDB.GetZoneName(zoneId)
             self.expandZone.zoneId = zoneId
         end
     end
@@ -152,6 +156,7 @@ function TrackerLine.New(index, parent, previousLine, OnEnter, OnLeave, OnQuestA
     line:RegisterForClicks("RightButtonUp", "LeftButtonUp")
 
     function line:SetOnClick(onClickMode)
+        self.onClickMode = onClickMode
         if onClickMode == "quest" then
             self:SetScript("OnClick", _OnClickQuest)
         elseif onClickMode == "achieve" then
@@ -168,9 +173,13 @@ function TrackerLine.New(index, parent, previousLine, OnEnter, OnLeave, OnQuestA
         OnEnter(self)
         TrackerFadeTicker.Unfade()
         TrackerQuestTooltip.Show(self)
+        TrackerQuestLogButton.Attach(self)
     end)
 
     line:SetScript("OnLeave", function(self)
+        if TrackerQuestLogButton.IsHovering(self) then
+            return
+        end
         OnLeave(self)
         TrackerFadeTicker.Fade()
         TrackerQuestTooltip.Hide(self)

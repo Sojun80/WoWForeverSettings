@@ -527,4 +527,10 @@ for k, v in pairs({
     ["The creature is not named yet."] = "어떤 생물인지는 아직 나와 있지 않습니다.",
     ["The chain starts with Word of the Woods, from Mithera in Shen'dralas."] = "사슬은 Shen'dralas의 Mithera에게서 받는 Word of the Woods에서 시작합니다.",
     ["This step sends you into Maraudon."] = "이 단계는 마라우돈으로 보냅니다.",
+    ["Reward from the quest 'Broken Alliances'."] = "'깨진 동맹'의 보상.",
+    ["Starts with Gorn in the Badlands."] = "황야의 땅의 고른에게서 시작합니다.",
+    ["Use the Sign of the Earth to activate the Pillars of Diamond, Opal, and Amethyst and obtain the Runestones."] = "대지의 인장을 사용해 다이아몬드, 오팔, 자수정 기둥을 활성화하고 룬석을 얻습니다.",
+    ["Place the runestones in the Seal of the Earth to free Blacklash and Hematus."] = "룬석을 대지의 봉인에 놓아 블랙래시와 헤마투스를 풀어 냅니다.",
+    ["Slay them and return Blacklash's Bindings, the Chains of Hematus, and the Sign of the Earth to Gorn."] = "그들을 처치하고 블랙래시의 결박, 헤마투스의 사슬, 대지의 인장을 고른에게 가져갑니다.",
+    ["Requires Elemental Leatherworking."] = "원소 가죽세공이 필요합니다.",
 }) do sentences[k] = v end
