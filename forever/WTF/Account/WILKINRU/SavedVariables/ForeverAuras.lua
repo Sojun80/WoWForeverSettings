@@ -1,24 +1,24 @@
 
 ForeverAurasSaved = {
-["totemSpells"] = {
-},
-["login_squelch_time"] = 10,
 ["dynamicIconCache"] = {
+},
+["displays"] = {
+},
+["totemSpells"] = {
 },
 ["lastArchiveClear"] = 1796433590,
 ["minimap"] = {
 ["hide"] = false,
 },
-["historyCutoff"] = 730,
+["lastUpgrade"] = 1796872392,
 ["dbVersion"] = 94,
 ["migrationCutoff"] = 730,
 ["features"] = {
 },
-["displays"] = {
-},
-["lastUpgrade"] = 1796872392,
-["totemNames"] = {
-},
+["login_squelch_time"] = 10,
 ["registered"] = {
 },
+["totemNames"] = {
+},
+["historyCutoff"] = 730,
 }

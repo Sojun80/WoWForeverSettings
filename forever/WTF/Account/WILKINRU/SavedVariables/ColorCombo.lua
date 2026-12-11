@@ -7,13 +7,13 @@ ColorComboDB = {
 ["y"] = 174.0001678466797,
 ["x"] = -9.999777793884277,
 ["showEnergy"] = true,
-["showEmpty"] = true,
+["showSnd"] = true,
 ["locked"] = true,
 ["sndDur"] = {
 9,
 12,
 15,
 },
-["showSnd"] = true,
+["showEmpty"] = true,
 ["size"] = 30,
 }

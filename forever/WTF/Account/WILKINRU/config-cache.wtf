@@ -1,6 +1,7 @@
 SET cameraDistanceMaxZoomFactor "2"
 SET playerIdentityDefaultChoices "v21###$##%h##%h##%h##%h"
 SET nameplateShowEnemies "1"
+SET auctionHouseDurationDropdown "1"
 SET profanityFilter "0"
 SET guildShowOffline "0"
 SET communitiesShowOffline "0"

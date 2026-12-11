@@ -8,11 +8,11 @@ PlaterDBChr = {
 ["first_run3"] = {
 ["Player-6925-013B4231"] = true,
 },
-["minimap"] = {
+["spellRangeCheckRangeEnemy"] = {
+[4] = 10,
 },
 ["debuffsBanned"] = {
 },
-["spellRangeCheckRangeEnemy"] = {
-[4] = 10,
+["minimap"] = {
 },
 }

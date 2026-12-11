@@ -3,22 +3,22 @@ GearQuestForeverDB = {
 ["dismissedItems"] = {
 },
 ["ui"] = {
-["hiddenVendors"] = {
-},
 ["hiddenProfessions"] = {
 },
-["collapsedSlots"] = {
-["Trinket"] = false,
+["hiddenQuests"] = {
+},
+["unsourcedDefaulted"] = true,
+["hiddenDungeons"] = {
 },
 ["hiddenSources"] = {
 ["unsourced"] = true,
 },
-["hiddenDungeons"] = {
+["collapsedSlots"] = {
+["Trinket"] = false,
 },
-["unsourcedDefaulted"] = true,
 ["hiddenTrashDungeons"] = {
 },
-["hiddenQuests"] = {
+["hiddenVendors"] = {
 },
 },
 ["dismissedCompleted"] = {
@@ -49,8 +49,8 @@ GearQuestForeverDB = {
 ["enabled"] = false,
 ["faction"] = "Alliance",
 ["level"] = 50,
-["class"] = "ROGUE",
 ["loginCharacterKey"] = "Player-6925-013B4231",
+["class"] = "ROGUE",
 },
 ["weaponFilter"] = {
 ["play:PALADIN:retribution"] = {

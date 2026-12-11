@@ -196,6 +196,44 @@ local CLASS_EXTRAS = {
         macros = {
             { "MB FrostBolt", 135846, "#showtooltip Frostbolt\n/target Revolver\n/follow Revolver\n/cast [@targettarget,harm] [] Frostbolt" },
         },
+        -- Spells placed to match the mage's keys (Tenergy-Gushnush's binding
+        -- set, same as the Classic mage's). The Classic spell placement was
+        -- server-side and lost, so this is a fresh layout. Run with
+        -- /fport layout ON THE MAGE ONLY. CLASS_UPDATE_VERSION is deliberately
+        -- not bumped for this, so it never reruns on the Rogue by itself.
+        -- Slots: 1-12 main bar (keys 1-7, G=8, F5=9, 0, -, =), 17 = Mouse 4,
+        -- 25-36 = Mouse5 R X Shift-Space T V F (8) Shift-C 9 F4 Z,
+        -- 37 = `, 44 = F9, 49 = Shift-F, 50 = Shift-W.
+        layout = {
+            [1] = { spell = "Frostbolt" },
+            [2] = { spell = "Fireball" },
+            [3] = { spell = "Fire Blast" },
+            [4] = { spell = "Arcane Missiles" },
+            [5] = { spell = "Scorch" },
+            [6] = { spell = "Arcane Explosion" },
+            [7] = { spell = "Frost Nova" },
+            [8] = { spell = "Polymorph" },          -- G
+            [9] = { spell = "Evocation" },          -- F5
+            [10] = { spell = "Conjure Water" },     -- 0
+            [11] = { spell = "Conjure Food" },      -- -
+            [12] = { spell = "Arcane Intellect" },  -- =
+            [17] = { spell = { "Ice Barrier", "Mana Shield" } }, -- Mouse 4
+            [25] = { spell = "Blink" },             -- Mouse 5
+            [26] = { spell = "Frostbolt" },         -- R
+            [27] = { spell = "Counterspell" },      -- X
+            [28] = { spell = "Ice Block" },         -- Shift-Space
+            [29] = { spell = "Fireball" },          -- T
+            [30] = { spell = "Cone of Cold" },      -- V
+            [31] = { spell = "Frost Nova" },        -- F
+            [33] = { spell = "Mana Shield" },       -- Shift-C
+            [34] = { spell = "Remove Lesser Curse" }, -- 9
+            [35] = { spell = { "Ice Armor", "Frost Armor" } }, -- F4
+            [36] = { spell = "Fire Blast" },        -- Z
+            [37] = { spell = "Shoot" },             -- ` (wand)
+            [44] = { spell = "Slow Fall" },         -- F9
+            [49] = { spell = "Frost Ward" },        -- Shift-F
+            [50] = { spell = "Fire Ward" },         -- Shift-W
+        },
     },
 }
 

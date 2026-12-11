@@ -1,5 +1,8 @@
 
 AtlasLootClassicDB = {
+["global"] = {
+["__addonrevision"] = 1060005,
+},
 ["profileKeys"] = {
 ["Tenergy - "] = "Tenergy - ",
 ["Tenergy - CAMWOW US2 Realm 8 PvP"] = "Tenergy - CAMWOW US2 Realm 8 PvP",
@@ -7,12 +10,9 @@ AtlasLootClassicDB = {
 ["Revolver - CAMWOW US1 Realm 7 PvE"] = "Revolver - CAMWOW US1 Realm 7 PvE",
 ["Scardie - "] = "Scardie - ",
 ["Revolver - "] = "Revolver - ",
-["Tenergy - CAMWOW US1 Realm 7 PvE"] = "Tenergy - CAMWOW US1 Realm 7 PvE",
 ["Tigress - CAMWOW US1 Realm 7 PvE"] = "Tigress - CAMWOW US1 Realm 7 PvE",
+["Tenergy - CAMWOW US1 Realm 7 PvE"] = "Tenergy - CAMWOW US1 Realm 7 PvE",
 ["Scardie - CAMWOW US1 Realm 7 PvE"] = "Scardie - CAMWOW US1 Realm 7 PvE",
-},
-["global"] = {
-["__addonrevision"] = 1060005,
 },
 ["profiles"] = {
 ["Tenergy - "] = {
@@ -27,9 +27,9 @@ AtlasLootClassicDB = {
 },
 ["Revolver - "] = {
 },
-["Tenergy - CAMWOW US1 Realm 7 PvE"] = {
-},
 ["Tigress - CAMWOW US1 Realm 7 PvE"] = {
+},
+["Tenergy - CAMWOW US1 Realm 7 PvE"] = {
 },
 ["Scardie - CAMWOW US1 Realm 7 PvE"] = {
 },
@@ -43,10 +43,10 @@ AtlasLootForeverTweaksDB = {
 },
 ["desc"] = true,
 ["hideBoP"] = false,
-["merge"] = true,
-["sort"] = "skill",
-["wheel"] = true,
+["infoVer"] = 4,
 ["info"] = {
 },
-["infoVer"] = 4,
+["wheel"] = true,
+["sort"] = "skill",
+["merge"] = true,
 }
